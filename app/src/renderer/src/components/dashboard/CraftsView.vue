@@ -132,7 +132,10 @@ function luckOf(got: number, expected: number): { text: string; class: string } 
               <td class="px-3 py-2 text-center">{{ r.crafts }}</td>
               <td class="px-3 py-2 text-center text-red">{{ r.fails || '–' }}</td>
               <td v-if="details" class="px-3 py-2 text-center text-dark">{{ r.canProc }}</td>
-              <td class="px-3 py-2 text-center text-green">{{ r.procs }}</td>
+              <td class="px-3 py-2 text-center text-green">
+                {{ r.procs }}
+                <LuckVerdict compact :verdict="luckVerdict([[r.procs, r.expected]])" what="crafts" about="" />
+              </td>
               <td class="px-3 py-2 text-center">{{ rate(r) }}</td>
               <td class="px-3 py-2 text-center text-dark">{{ r.canProc ? pct(r.expected / r.canProc) : '–' }}</td>
               <td v-if="details" class="px-3 py-2 text-center text-dark">{{ r.expected.toFixed(1) }}</td>
@@ -180,7 +183,10 @@ function luckOf(got: number, expected: number): { text: string; class: string } 
                 </span>
                 <span v-else class="text-xs text-darker">{{ t('No proc') }}</span>
               </td>
-              <td class="px-3 py-1.5 text-center text-green">{{ r.chance ? r.procs : '–' }}</td>
+              <td class="px-3 py-1.5 text-center text-green">
+                {{ r.chance ? r.procs : '–' }}
+                <LuckVerdict v-if="r.chance" compact :verdict="luckVerdict([[r.procs, r.crafts * r.chance]])" what="crafts" about="" />
+              </td>
               <td class="px-3 py-1.5 text-center">{{ r.chance ? pct(r.procs / r.crafts) : '–' }}</td>
               <td class="px-3 py-1.5 text-center text-dark">{{ r.chance ? pct(r.chance) : '–' }}</td>
               <td v-if="details" class="px-3 py-1.5 text-center">

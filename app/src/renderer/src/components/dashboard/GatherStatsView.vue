@@ -95,6 +95,7 @@ function luckOf(got: number, expected: number | null): { text: string; class: st
             <td class="px-3 py-1.5 text-center text-yellow">
               {{ r.doubled || '–' }} <span v-if="r.doubled" class="text-[11px] text-darker">{{ pct(r.doubled, r.done - r.failed) }}</span>
               <div v-if="details && r.expectedDoubled !== null" class="text-[10px] text-darker">{{ t('expected {n}', { n: r.expectedDoubled.toFixed(1) }) }}</div>
+              <LuckVerdict compact :verdict="luckVerdict([[r.doubled, r.expectedDoubled]])" what="gatherings" about="" />
             </td>
             <template v-if="details">
               <td class="px-3 py-1.5 text-center">
@@ -113,7 +114,10 @@ function luckOf(got: number, expected: number | null): { text: string; class: st
             <td class="px-3 py-2 text-center text-red">{{ total.failed }} <span class="text-[11px] font-normal text-darker">{{ pct(total.failed, total.done) }}</span></td>
             <td class="px-3 py-2 text-center text-green">{{ total.rankUps }} <span class="text-[11px] font-normal text-darker">{{ pct(total.rankUps, total.done - total.failed) }}</span></td>
             <td class="px-3 py-2 text-center">{{ total.multiplied }} <span class="text-[11px] font-normal text-darker">{{ pct(total.multiplied, total.done - total.failed) }}</span></td>
-            <td class="px-3 py-2 text-center text-yellow">{{ total.doubled }} <span class="text-[11px] font-normal text-darker">{{ pct(total.doubled, total.done - total.failed) }}</span></td>
+            <td class="px-3 py-2 text-center text-yellow">
+              {{ total.doubled }} <span class="text-[11px] font-normal text-darker">{{ pct(total.doubled, total.done - total.failed) }}</span>
+              <LuckVerdict compact :verdict="verdict" what="gatherings" about="" />
+            </td>
             <template v-if="details">
               <td class="px-3 py-2" />
               <td class="px-3 py-2 text-center">{{ total.luck }}</td>
