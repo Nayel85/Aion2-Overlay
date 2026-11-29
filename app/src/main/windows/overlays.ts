@@ -91,7 +91,8 @@ export function measuredOverlay(o: {
       retry = null
       if (!alive(w)) return
       const got = w.getBounds()
-      if (got.width === to.width && got.height === to.height) return
+      // A pixel off is the display's scaling rounding (297x81 for 296x80 at 125%), not a size kept.
+      if (Math.abs(got.width - to.width) <= 1 && Math.abs(got.height - to.height) <= 1) return
       log(`overlay ${o.route}: ${got.width}x${got.height} instead of ${to.width}x${to.height}${tries > 1 ? ', set again' : ''}`)
       if (tries > 1) setBounds(w, to, tries - 1)
     }, 150)
