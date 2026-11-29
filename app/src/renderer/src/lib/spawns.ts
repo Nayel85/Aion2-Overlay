@@ -5,6 +5,7 @@
  */
 import { computed, ref, shallowRef, watch, type ComputedRef } from 'vue'
 import type { Nearby } from '@shared/tracker.ts'
+import { ZONES } from '@shared/zones.ts'
 
 export interface World {
   name: string
@@ -144,11 +145,23 @@ export function nearbyPets(near: Nearby, data: SpawnData): NearbyPet[] {
 }
 
 /**
+ * The zone whose map shows `world`: itself, or the same dungeon in another mode (questlog maps one:
+ * the Fire Temple's normal 600022, not its exploration 600021 nor its advanced 600023), the same
+ * place with the same coordinates.
+ */
+export function mapWorld(world: number, data: SpawnData): number {
+  if (data.worlds[world]) return world
+  const name = ZONES[world]?.[0]
+  const same = name ? Object.keys(data.worlds).find((k) => ZONES[Number(k)]?.[0] === name) : undefined
+  return same === undefined ? world : Number(same)
+}
+
+/**
  * The zone you are in: the last zone load's, else the one the soul monsters around you spawn in
  * (a tracker started mid-session has not seen a zone load).
  */
 export function currentWorld(near: Nearby, data: SpawnData): number | null {
-  if (near.world !== null) return near.world
+  if (near.world !== null) return mapWorld(near.world, data)
   const votes = new Map<number, number>()
   for (const p of nearbyPets(near, data)) {
     for (const m of p.monsters) {
