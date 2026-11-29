@@ -1865,4 +1865,7 @@ export const FR: Record<string, string> = {
   'HUD: the corridors left count the closed ones out, as the Characters page does.': 'HUD : les couloirs restants ne comptent plus ceux qui sont fermés, comme la page Personnages.',
   'Enemies: every window and the alarm tell the same threats, the Abyss\'s other servers included.': 'Ennemis : toutes les fenêtres et l\'alarme montrent les mêmes menaces, autres serveurs de l\'Abysse compris.',
   'DPS meter: shows as you enter a dungeon, even when hidden while idle.': 'Compteur DPS : s\'affiche à l\'entrée d\'un donjon, même masqué pendant l\'inactivité.',
+  'Stats: Crafts and Gathering tell how lucky each row was, as Loot does.': 'Stats : Crafts et Gathering indiquent la chance de chaque ligne, comme Loot.',
+  'Stats: the loot luck leaves out the items that drop several at once (Amplify Stone Fragments), whose rates are unsure.': 'Stats : la chance du loot laisse de côté les objets qui tombent par plusieurs (fragments de pierre d\'amplification), dont les taux sont incertains.',
+  'DPS meter: just the size of your row alone or of your group, whatever the height set.': 'Compteur DPS : juste la taille de ta ligne en solo ou de ton groupe, quelle que soit la hauteur réglée.',
 }

@@ -11,6 +11,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.3.28',
+    items: [
+      "Stats: Crafts and Gathering tell how lucky each row was, as Loot does.",
+      "Stats: the loot luck leaves out the items that drop several at once (Amplify Stone Fragments), whose rates are unsure.",
+      "DPS meter: just the size of your row alone or of your group, whatever the height set.",
+    ],
+  },
+  {
     version: '0.3.27',
     items: [
       "Stats: how lucky you were for the filters picked, from no luck at all to very lucky, overall and for each loot category.",
