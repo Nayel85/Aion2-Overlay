@@ -2,11 +2,13 @@
 // join or a cancelled request (`applicantGone`) takes one out, and a while after the last
 // application (the setting) the list is cleared and the widget goes away. Your answer to one comes
 // with no name in it (`applicantAnswered`): an accept's join follows at once, so with none a moment
-// later it was a reject, of the one the game showed, the oldest.
+// later it was a reject, of the one the game showed, the oldest. Into a dungeon the requests are
+// done with: the list is cleared and the widget goes.
 import { broadcast } from './broadcast.ts'
 import { settings } from './settings.ts'
 import { log, tracker } from './tracker.ts'
 import { createApplicants } from './windows.ts'
+import { pveInstance } from '../shared/sessions.ts'
 import { NO_APPLICANTS, type Applicant, type Applicants } from '../shared/applicants.ts'
 
 let state: Applicants = NO_APPLICANTS
@@ -67,6 +69,13 @@ export function startApplicants(): void {
     createApplicants()
     rearm()
     changed()
+  })
+  // Into a PvE instance (the dungeon starting): no one joins any more, the list goes.
+  tracker.onEvent('nearby', (ev) => {
+    const world = ev.world ?? null
+    if (world === tracker.nearby().world || !pveInstance(world) || !state.list.length) return
+    log(`applicant: ${state.list.length} cleared, into ${world}`)
+    applicantStore.clear()
   })
   let answered: NodeJS.Timeout | null = null
   tracker.onEvent('applicantGone', (ev) => {
