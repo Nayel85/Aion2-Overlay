@@ -78,13 +78,31 @@ export function measuredOverlay(o: {
     const p = o.saved() ?? o.fallback(size)
     return o.centred ? { x: Math.round(p.x - size.width / 2), y: p.y } : p
   }
+  /**
+   * Its bounds set, and checked a moment after: Windows sometimes keeps a transparent window at its
+   * old size (the aggro window cut off under its rows, its border lost, 2026-11-29), and with no new
+   * size from the page nothing would set it again. Set again a few times, the miss logged.
+   */
+  let retry: ReturnType<typeof setTimeout> | null = null
+  const setBounds = (w: BrowserWindow, to: Rectangle, tries = 3): void => {
+    if (retry) clearTimeout(retry)
+    w.setBounds(to)
+    retry = setTimeout(() => {
+      retry = null
+      if (!alive(w)) return
+      const got = w.getBounds()
+      if (got.width === to.width && got.height === to.height) return
+      log(`overlay ${o.route}: ${got.width}x${got.height} instead of ${to.width}x${to.height}${tries > 1 ? ', set again' : ''}`)
+      if (tries > 1) setBounds(w, to, tries - 1)
+    }, 150)
+  }
   const refresh = (): void => {
     if (!alive(win)) return
     if (size.width > 0 && size.height > 0) {
       const p = position()
       const next = clampToDisplay({ x: p.x, y: p.y, ...size })
       const now = win.getBounds()
-      if (next.x !== now.x || next.y !== now.y || next.width !== now.width || next.height !== now.height) win.setBounds(next)
+      if (next.x !== now.x || next.y !== now.y || next.width !== now.width || next.height !== now.height) setBounds(win, next)
       if (!win.isVisible()) {
         reveal(win)
         log(`overlay ${o.route}: ${win.isVisible() ? 'shown' : `held hidden (${gameIsAway() ? 'game not in front' : 'overlays hidden by hand'})`} at ${p.x},${p.y} ${size.width}x${size.height}`)
