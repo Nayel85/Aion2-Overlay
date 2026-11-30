@@ -3,6 +3,9 @@
 
 use super::*;
 
+/// After you arrive somewhere, the spots around come within this (a zone's load sends them at once).
+const SPOTS_SETTLE_MS: i64 = 5_000;
+
 impl Tracker {
     /// The cubes in view, as the overlay shows them: where (the map data's x, -y), how high,
     /// and since when they exist.
@@ -38,6 +41,27 @@ impl Tracker {
         self.position_ms = ts;
         self.position_exact = exact;
         self.nearby_dirty = true;
+        if exact {
+            self.spots_view(ts);
+        }
+    }
+
+    /// Where you are and the gathering spots in view there (`spotsInView`): the app tells by them the
+    /// map's points that are not there. Only from where you surely are, a while after you arrived (the
+    /// spots coming then), each 500 units moved or 10 s.
+    fn spots_view(&mut self, ts: i64) {
+        let (Some((x, y)), Some(world)) = (self.position, self.world) else { return };
+        if ts - self.arrived_ms < SPOTS_SETTLE_MS {
+            return;
+        }
+        if let Some((at, (lx, ly))) = self.spots_told {
+            if ts - at < 10_000 && (lx - x).hypot(ly - y) < 500.0 {
+                return;
+            }
+        }
+        self.spots_told = Some((ts, (x, y)));
+        let spots: Vec<[i64; 2]> = self.spots.values().map(|(_, p)| *p).collect();
+        (self.emit)(json!({ "type": "spotsInView", "ts": ts, "world": world, "position": [x.round() as i64, y.round() as i64], "spots": spots }));
     }
 
     /// Game (x, y) is too far from your last place for the time since: a misread.

@@ -1,13 +1,16 @@
 // The gathering map, corrected by the spots the game shows (shared/gatherFit.ts): each spot in view
 // (the engine's `spot`) kept in userData/gather-seen.json as [template, x, y] by zone, its resource told
 // by its kind (main/gather.ts: learnt from gatherings, or voted by the map). Each zone's fit and the
-// spots the map lacks are told to the windows (`gather:fixes`) and read here for the votes.
+// spots the map lacks are told to the windows (`gather:fixes`) and read here for the votes. And the
+// points not there (shared/gatherAbsent.ts), from the spots in view where you are (the engine's
+// `spotsInView`), each point's checks kept in userData/gather-checks.json.
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { broadcast } from './broadcast.ts'
 import { dataFile } from './dataFile.ts'
 import { log } from './tracker.ts'
-import { FITS_SEED, fitZone, fixMap, type GatherFixes, type NamedPoint } from '../shared/gatherFit.ts'
+import { applyFit, FITS_SEED, fitZone, fixMap, type GatherFixes, type NamedPoint } from '../shared/gatherFit.ts'
+import { absent, checkView, pointKey, type CheckedPoint, type PointChecks } from '../shared/gatherAbsent.ts'
 
 /** The same spot seen again: as near as this (it comes back where it was). */
 const SAME_AT = 50
@@ -16,7 +19,11 @@ type MapData = { types: { name: string; zones: Record<string, [number, number][]
 type Seen = Record<string, [template: number, x: number, y: number][]>
 
 const file = dataFile('gather-seen.json', 3000)
+const checksFile = dataFile('gather-checks.json', 5000)
 let seen: Seen | null = null
+let checks: PointChecks | null = null
+/** Each zone's points, fitted, for the checks (none in a zone not fitted). */
+const zonePoints = new Map<number, CheckedPoint[]>()
 let map: MapData | null = null
 let fixes: GatherFixes | null = null
 let flat: [string, number, number, number][] | null = null
@@ -26,6 +33,10 @@ let nameOf: (template: number) => string | null = () => null
 function all(): Seen {
   seen ??= (file.read() as Seen | null) ?? {}
   return seen
+}
+function allChecks(): PointChecks {
+  checks ??= (checksFile.read() as PointChecks | null) ?? {}
+  return checks
 }
 
 /** The map as imported (maps/gatherables.json), read once. */
@@ -41,7 +52,7 @@ function rawMap(): MapData {
 }
 
 function compute(): GatherFixes {
-  const next: GatherFixes = { fits: { ...FITS_SEED }, seen: {} }
+  const next: GatherFixes = { fits: { ...FITS_SEED }, seen: {}, absent: Object.keys(allChecks()).filter((k) => absent(allChecks()[k])) }
   for (const [zone, list] of Object.entries(all())) {
     const named = list.flatMap(([t, x, y]): NamedPoint[] => {
       const name = nameOf(t)
@@ -72,6 +83,31 @@ export const gatherMap = {
     )
     return flat
   },
+  /** Where you surely are, and the spots in view there: the points near you checked. */
+  view(world: number, position: [number, number], spots: [number, number][]): void {
+    let points = zonePoints.get(world)
+    if (!points) {
+      const fit = gatherMap.fixes().fits[world]
+      points = fit
+        ? rawMap().types.flatMap((t) => (t.zones[world] ?? []).map(([x, y]): CheckedPoint => {
+            const [fx, fy] = applyFit(fit, x, y)
+            return { key: pointKey(world, t.name, x, y), x: fx, y: fy }
+          }))
+        : []
+      zonePoints.set(world, points)
+    }
+    const before = allChecks()
+    const next = checkView(before, points, position, spots, Date.now())
+    if (next === before) return
+    checks = next
+    checksFile.save(() => allChecks())
+    const gone = Object.keys(next).filter((k) => absent(next[k]) && !absent(before[k]))
+    const back = Object.keys(next).filter((k) => !absent(next[k]) && absent(before[k]))
+    if (gone.length || back.length) {
+      log(`gathering map: ${gone.length} point(s) not there (${gone.join(', ')}), ${back.length} back`)
+      gatherMap.changed()
+    }
+  },
   /** A spot in view: kept if new. */
   spot(template: number, world: number, x: number, y: number): void {
     const list = (all()[world] ??= [])
@@ -86,6 +122,7 @@ export const gatherMap = {
     fixes = compute()
     if (JSON.stringify(before) === JSON.stringify(fixes)) return
     flat = null
+    zonePoints.clear()
     const fitted = Object.keys(fixes.fits).filter((z) => !before?.fits[z])
     if (fitted.length) log(`gathering map: zone ${fitted.join(', ')} fitted on the spots seen`)
     broadcast('gather:fixes', fixes)

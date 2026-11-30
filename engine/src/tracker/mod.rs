@@ -211,6 +211,10 @@ pub struct Tracker {
     objects: HashMap<u32, u32>,
     /// The gathering spots in view: their template and where, for their going (depleted or out of view).
     spots: HashMap<u32, (u32, [i64; 2])>,
+    /// When you last arrived somewhere (a zone loaded, a teleport): its spots still coming for a moment.
+    arrived_ms: i64,
+    /// When and where the spots in view were last told.
+    spots_told: Option<(i64, (f32, f32))>,
     /// The craft going on (its recipe), and once done, when: the bags' next change is its item.
     craft: Option<u32>,
     craft_done: Option<(u32, i64)>,
@@ -314,6 +318,8 @@ impl Tracker {
             party_checked: 0,
             objects: HashMap::new(),
             spots: HashMap::new(),
+            arrived_ms: 0,
+            spots_told: None,
             craft: None,
             craft_done: None,
             gathering: None,
@@ -593,6 +599,7 @@ impl Tracker {
                         self.spots.clear();
                     }
                     self.world = Some(world);
+                    self.arrived_ms = ts;
                     self.move_to(ts, x, y, true);
                     self.visible.clear();
                     self.players.clear();
@@ -606,6 +613,7 @@ impl Tracker {
             }
             p::OP_TELEPORT => {
                 if let Some((x, y)) = p::self_teleport(f) {
+                    self.arrived_ms = ts;
                     self.move_to(ts, x, y, true);
                 }
             }

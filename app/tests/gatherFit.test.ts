@@ -35,8 +35,15 @@ test('the map fitted, and a spot it lacks added to its resource (a dungeon has n
   const fixed = fixMap(data, {
     fits: { '1010': TRUE },
     seen: { '1010': [['Odyle', -118, 222], ['Odyle', 5_000, 5_000]], '600022': [['Ruby Gemstone', 10, 20]] },
+    absent: [],
   })
   assert.deepEqual(fixed.types[0]!.zones, { '1010': [[-118, 222], [5_000, 5_000]] })
   assert.deepEqual(fixed.types[1]!.zones, { '600022': [[10, 20]] })
   assert.equal(fixMap(data, null), data)
+})
+
+test('a point not there is left out', () => {
+  const data: { types: { name: string; zones: Record<string, [number, number][]> }[] } = { types: [{ name: 'Odyle', zones: { '1010': [[0, 0], [9_000, 9_000]] } }] }
+  const fixed = fixMap(data, { fits: {}, seen: {}, absent: ['1010|Odyle|9000|9000'] })
+  assert.deepEqual(fixed.types[0]!.zones, { '1010': [[0, 0]] })
 })

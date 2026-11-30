@@ -122,6 +122,7 @@ export function startGather(): void {
       keep()
     }
   })
+  tracker.onEvent('spotsInView', (ev) => gatherMap.view(ev.world, ev.position, ev.spots ?? []))
   tracker.onEvent('gatherStart', (ev) => {
     const code = ev.outcome
     const grade = ev.grade ?? 1

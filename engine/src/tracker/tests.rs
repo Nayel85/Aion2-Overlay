@@ -460,3 +460,68 @@ fn an_enemy_leaves_the_list_when_out_of_view_or_in_a_new_zone() {
     t.frame(3000, &frame(p::OP_MAP_LOAD, &[0u8; 28]));
     assert!(enemy_names(&events).is_empty());
 }
+
+/// How far gathering spots show: each one coming into view (or going out of it) against where you
+/// were then. `SPOTS_LOG=<dir> cargo test --release spots_view_range -- --ignored --nocapture`
+#[test]
+#[ignore]
+fn spots_view_range() {
+    let Ok(dir) = std::env::var("SPOTS_LOG") else { return };
+    let mut files: Vec<_> = std::fs::read_dir(&dir).unwrap().filter_map(|e| e.ok()).map(|e| e.path()).collect();
+    files.sort();
+    let (mut seen, mut gone) = (Vec::new(), Vec::new());
+    let (mut views, mut in_views) = (0, 0);
+    for path in files {
+        let (mut t, events) = tracker();
+        for line in std::fs::read_to_string(&path).unwrap_or_default().lines() {
+            let parts: Vec<&str> = line.split('|').map(str::trim).collect();
+            let tm: Vec<f64> = parts.first().map(|x| x.split(':').filter_map(|v| v.parse().ok()).collect()).unwrap_or_default();
+            if parts.len() != 4 || tm.len() != 3 {
+                continue;
+            }
+            let ms = ((tm[0] * 3600.0 + tm[1] * 60.0 + tm[2]) * 1000.0) as i64;
+            let bytes: Vec<u8> = (0..parts[3].len()).step_by(2).filter_map(|i| u8::from_str_radix(parts[3].get(i..i + 2)?, 16).ok()).collect();
+            let mut f = Vec::new();
+            let mut n = bytes.len() as u32 + 3;
+            loop {
+                let b = (n & 0x7f) as u8;
+                n >>= 7;
+                if n == 0 {
+                    f.push(b);
+                    break;
+                }
+                f.push(b | 0x80);
+            }
+            f.extend_from_slice(&bytes);
+            let before = events.lock().unwrap().len();
+            t.frame(ms, &f);
+            let evs: Vec<Value> = events.lock().unwrap()[before..].to_vec();
+            for e in evs {
+                let kind = e["type"].as_str().unwrap_or("");
+                if kind == "spotsInView" {
+                    if std::env::var("SPOTS_PRINT").is_ok() {
+                        println!("VIEW {} {}", path.file_name().unwrap().to_string_lossy(), e);
+                    }
+                    views += 1;
+                    in_views += e["spots"].as_array().map_or(0, |a| a.len());
+                }
+                if kind != "spot" && kind != "spotGone" {
+                    continue;
+                }
+                let Some((px, py)) = t.position else { continue };
+                let age = ms - t.position_ms;
+                let (x, y) = (e["position"][0].as_f64().unwrap() as f32, e["position"][1].as_f64().unwrap() as f32);
+                let d = (px - x).hypot(py - y);
+                if age <= 2_000 {
+                    if kind == "spot" { seen.push(d) } else if e["depleted"] == false { gone.push(d) }
+                }
+            }
+        }
+    }
+    println!("spots in view told {views} times, {in_views} spots in them");
+    for (name, mut v) in [("in view", seen), ("out of view", gone)] {
+        v.sort_by(|a, b| a.partial_cmp(b).unwrap());
+        let q = |p: f64| v.get(((v.len() as f64 - 1.0) * p) as usize).copied().unwrap_or(0.0).round();
+        println!("{name}: {} spots, distance min {} p10 {} p50 {} p90 {} max {}", v.len(), q(0.0), q(0.1), q(0.5), q(0.9), q(1.0));
+    }
+}

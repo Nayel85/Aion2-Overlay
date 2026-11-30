@@ -4,10 +4,13 @@
  * zone-wide stretch: Verteron's 64 spots seen on 2026-11-22..30 were 200 to 460 units from their
  * points, and an affine fit of the points onto them left none more than 1 unit off. So each zone where
  * enough spots were seen gets its fit (every point moved, seen or not), and a spot with no point of its
- * resource near is added (a dungeon's, a point the map missed).
+ * resource near is added (a dungeon's, a point the map missed). A point seen not there is left out
+ * (shared/gatherAbsent.ts).
  *
  * Computed in the main process (main/gatherMap.ts), applied by everyone that reads the map with `fixMap`.
  */
+
+import { pointKey } from './gatherAbsent.ts'
 
 /** x' = a x + b y + c, y' = d x + e y + f: a zone's points onto the game's. */
 export type ZoneFit = [a: number, b: number, c: number, d: number, e: number, f: number]
@@ -19,6 +22,8 @@ export interface GatherFixes {
   fits: Record<string, ZoneFit>
   /** By zone: every spot seen, its resource known. */
   seen: Record<string, NamedPoint[]>
+  /** The points not there, by key (shared/gatherAbsent.ts `pointKey`). */
+  absent: string[]
 }
 
 /**
@@ -93,14 +98,17 @@ export function fitZone(points: NamedPoint[], seen: NamedPoint[]): ZoneFit | nul
   return first && fitPairs(pairs(points, seen, first, MATCH_FIT))
 }
 
-/** The map's data with its points fitted, and the spots it lacks added to their resource. */
+/** The map's data with its points fitted, those not there left out, and the spots it lacks added to their resource. */
 export function fixMap<T extends { types: { name: string; zones: Record<string, [number, number][]> }[] }>(data: T, fixes: GatherFixes | null): T {
   if (!fixes) return data
+  const gone = new Set(fixes.absent)
   return {
     ...data,
     types: data.types.map((t) => {
       const zones: Record<string, [number, number][]> = {}
-      for (const [zone, list] of Object.entries(t.zones)) zones[zone] = list.map(([x, y]) => applyFit(fixes.fits[zone], x, y))
+      for (const [zone, list] of Object.entries(t.zones)) {
+        zones[zone] = list.filter(([x, y]) => !gone.has(pointKey(zone, t.name, x, y))).map(([x, y]) => applyFit(fixes.fits[zone], x, y))
+      }
       for (const [zone, seen] of Object.entries(fixes.seen)) {
         const list = (zones[zone] ??= [])
         for (const [name, x, y] of seen) {
