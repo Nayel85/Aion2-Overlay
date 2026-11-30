@@ -1870,7 +1870,7 @@ export const FR: Record<string, string> = {
   'DPS meter: just the size of your row alone or of your group, whatever the height set.': 'Compteur DPS : juste la taille de ta ligne en solo ou de ton groupe, quelle que soit la hauteur réglée.',
   'View circle': 'Cercle de vision',
   'Respawn rings': 'Anneaux de repop',
-  'Souls of every pet towards Lv{n}, the levels before counted': 'Âmes de tous les familiers vers le Niv{n}, niveaux précédents compris',
+  'Souls of every pet towards Lv{n}, the levels before counted': 'Âmes de tous les familiers vers le niv. {n}, niveaux précédents compris',
   'On every map, the spots you depleted ringed until they are back.': 'Sur toutes les cartes, les points que tu as vidés entourés jusqu’à leur retour.',
   'Around the gathering spots you depleted, on every map: a ring filling up to when they should be back, with the minutes left; a green one pulsing once back.': 'Autour des points de récolte que tu as vidés, sur toutes les cartes : un anneau qui se remplit jusqu\'à leur retour prévu, avec les minutes restantes ; un vert qui pulse une fois revenus.',
   'A circle around you: how far the game shows the gathering spots (38 m at least, wider as it shows them farther). Inside it the gatherables shown bright are the game\'s; dimmed ones are not there now.': 'Un cercle autour de toi : la distance à laquelle le jeu montre les points de récolte (38 m au moins, plus s’il les montre plus loin). À l’intérieur, les points en couleur sont ceux du jeu ; les estompés ne sont pas là en ce moment.',
