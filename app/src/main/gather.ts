@@ -4,20 +4,20 @@
 // (shared/recipes.ts); a gathering's from its spot's kind, whose plain item each result says (kept
 // in userData/gather-spots.json), at the grade the game rolled (shared/gatherables.ts). A kind not
 // gathered yet is told by the map (the app's gathering points, maps/gatherables.json): each spot of it
-// that comes into view votes for the resource of the point nearest to it; the most voted one is taken,
-// and kept once sure (3 votes, three in four). The owner's captures: 6 kinds told right that way.
+// that comes into view votes for the resource of the point nearest to it (the map corrected by the
+// spots seen, main/gatherMap.ts); the most voted one is taken, and kept once sure (3 votes, three in
+// four). The owner's captures: 6 kinds told right that way.
 //
 // It also follows each one to its end for the sessions (main/sessions.ts): `onGathered` with a
 // gathering's start and result (or none: given up), `onCrafted` with a craft's.
 import { dataFile } from './dataFile.ts'
-import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
 import { resourceOf } from '../shared/sessions.ts'
 import { broadcast } from './broadcast.ts'
 import { log, tracker } from './tracker.ts'
 import { onArrival } from './inventory.ts'
+import { gatherMap } from './gatherMap.ts'
 import { craftOutcome, gatherFlow, gatherOutcome, type CraftOver, type GatheringOver } from '../shared/gatherFlow.ts'
-import { craftItem, gatherBonus, gatherItem, GATHER_TEMPLATES_SEED, plainItem, type GatherForecast, type GatherTemplates, plainItemByName } from '../shared/gather.ts'
+import { craftItem, gatherBonus, gatherItem, GATHER_TEMPLATES_SEED, plainItem, type GatherForecast, type GatherTemplates, plainItemByName, resourceName } from '../shared/gather.ts'
 
 /** Gone this long after it should have ended, if nothing said it did. */
 const FORGET_AFTER_MS = 2_000
@@ -63,19 +63,6 @@ export const gatherStore = {
 
 // ---- a spot's kind told by the map ------------------------------------------------------------
 
-/** The map's gathering points: [resource name, zone, x, y]; loaded once, the first time needed. */
-let points: [string, number, number, number][] | null = null
-function mapPoints(): [string, number, number, number][] {
-  if (points) return points
-  points = []
-  try {
-    const m = JSON.parse(readFileSync(join(__dirname, '../renderer/maps/gatherables.json'), 'utf8')) as { types: { name: string; zones: Record<string, [number, number][]> }[] }
-    for (const t of m.types) for (const [zone, list] of Object.entries(t.zones)) for (const [x, y] of list) points.push([t.name, Number(zone), x, y])
-  } catch (e) {
-    log(`gathering: the map's points not read (${String(e)})`)
-  }
-  return points
-}
 /** Nearer than this to a point (the map's units, ~cm): its resource. */
 const NEAR = 800
 /** Each unknown kind's votes, by resource name. */
@@ -92,6 +79,8 @@ function voted(template: number): { item: number; sure: boolean } | null {
 }
 function keep(): void {
   file.save(() => templates)
+  // A kind known: its spots seen now tell the map.
+  gatherMap.changed()
 }
 
 export function startGather(): void {
@@ -104,13 +93,19 @@ export function startGather(): void {
     set({ ...last, bonus, at: Date.now(), durationMs: BONUS_SHOWN_MS, rolls: [] })
   })
   templates = { ...GATHER_TEMPLATES_SEED, ...((file.read() as GatherTemplates | null) ?? {}) }
+  gatherMap.start((template) => {
+    const plain = gatherStore.plainOf(template)
+    return plain === null ? null : (resourceName(plain) ?? null)
+  })
   tracker.onEvent('spot', (ev) => {
     const template = ev.template
     const world = ev.world
     const [x, y] = ev.position
-    if (templates[template] || world === null) return
+    if (world === null) return
+    gatherMap.spot(template, world, x, y)
+    if (templates[template]) return
     let best: [string, number] | null = null
-    for (const [name, zone, px, py] of mapPoints()) {
+    for (const [name, zone, px, py] of gatherMap.points()) {
       if (zone !== world) continue
       const d = Math.hypot(px - x, py - y)
       if (d < NEAR && (!best || d < best[1])) best = [name, d]

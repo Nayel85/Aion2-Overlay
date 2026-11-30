@@ -4,6 +4,8 @@
  * coordinates like the pets' spawns; only Verteron and Altgard have any so far.
  */
 import { shallowRef } from 'vue'
+import { fixMap, type GatherFixes } from '@shared/gatherFit.ts'
+import { bridge } from './bridge.ts'
 
 export type GatherKind = 'ore' | 'gem' | 'log' | 'plant'
 export const GATHER_KINDS: { id: GatherKind; label: string }[] = [
@@ -32,14 +34,31 @@ export interface GatherData {
 
 let loading: Promise<GatherData> | null = null
 const shared = shallowRef<GatherData | null>(null)
+let raw: GatherData | null = null
+let fixes: GatherFixes | null = null
+const show = (): void => void (raw && (shared.value = fixMap(raw, fixes)))
 
-/** The gatherables as a ref, loaded on first use and shared by every component. */
+/**
+ * The gatherables as a ref, loaded on first use and shared by every component: corrected by the
+ * spots the game showed (shared/gatherFit.ts), again as one comes.
+ */
 export function useGatherables(): typeof shared {
-  loading ??= fetch('maps/gatherables.json').then((r) => {
-    if (!r.ok) throw new Error(`maps/gatherables.json: HTTP ${r.status}`)
-    return r.json() as Promise<GatherData>
-  })
-  if (!shared.value) void loading.then((d) => (shared.value = d))
+  if (!loading) {
+    const api = bridge()
+    api.on('gather:fixes', (f) => ((fixes = f), show()))
+    loading = Promise.all([
+      fetch('maps/gatherables.json').then((r) => {
+        if (!r.ok) throw new Error(`maps/gatherables.json: HTTP ${r.status}`)
+        return r.json() as Promise<GatherData>
+      }),
+      api.invoke('gather:fixes').catch(() => null),
+    ]).then(([d, f]) => {
+      raw = d
+      fixes ??= f
+      show()
+      return d
+    })
+  }
   return shared
 }
 

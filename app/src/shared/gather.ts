@@ -84,6 +84,9 @@ export const recipeOf = (recipe: number): (typeof RECIPES)[string] | null => REC
 const PLAIN_BY_NAME = new Map<string, number>()
 for (const [name, , groups] of Object.values(GATHERABLES)) if (groups['1'] && !PLAIN_BY_NAME.has(name)) PLAIN_BY_NAME.set(name, groups['1'][0])
 export const plainItemByName = (name: string): number | undefined => PLAIN_BY_NAME.get(name)
+const NAME_BY_PLAIN = new Map([...PLAIN_BY_NAME].map(([name, item]) => [item, name]))
+/** A plain item's resource name (the map's: "Odyle"), the reverse of `plainItemByName`. */
+export const resourceName = (plain: number): string | undefined => NAME_BY_PLAIN.get(plain)
 
 /** What a craft makes, plain or on a proc; and whether its proc is the same item twice. */
 export function craftItem(recipe: number, proc: boolean): { item: ForecastItem | null; doubled: boolean } {
