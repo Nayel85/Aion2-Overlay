@@ -624,3 +624,217 @@ fn view_edge() {
         }
     }
 }
+
+/// Which messages carry your place: every x, y, z in any message near where you surely were (an
+/// exact place under `VIEW_AGE` ms old, 1 s by default), by opcode and offset, and how often that
+/// opcode comes at all. `SPOTS_LOG=<dir> cargo test --release own_place_hunt -- --ignored --nocapture`
+#[test]
+#[ignore]
+fn own_place_hunt() {
+    let Ok(dir) = std::env::var("SPOTS_LOG") else { return };
+    let age: i64 = std::env::var("VIEW_AGE").ok().and_then(|v| v.parse().ok()).unwrap_or(1_000);
+    let mut files: Vec<_> = std::fs::read_dir(&dir).unwrap().filter_map(|e| e.ok()).map(|e| e.path()).collect();
+    files.sort();
+    // (opcode, offset) -> (near, at an exact moment, distances, holds my entity)
+    let mut hits: std::collections::BTreeMap<(String, usize), (u32, u32, Vec<f32>, u32)> = Default::default();
+    let mut counts: HashMap<String, u32> = HashMap::new();
+    let mut moments = 0u32;
+    for path in files {
+        let (mut t, _events) = tracker();
+        for line in std::fs::read_to_string(&path).unwrap_or_default().lines() {
+            let parts: Vec<&str> = line.split('|').map(str::trim).collect();
+            let tm: Vec<f64> = parts.first().map(|x| x.split(':').filter_map(|v| v.parse().ok()).collect()).unwrap_or_default();
+            if parts.len() != 4 || tm.len() != 3 {
+                continue;
+            }
+            let ms = ((tm[0] * 3600.0 + tm[1] * 60.0 + tm[2]) * 1000.0) as i64;
+            let bytes: Vec<u8> = (0..parts[3].len()).step_by(2).filter_map(|i| u8::from_str_radix(parts[3].get(i..i + 2)?, 16).ok()).collect();
+            let mut f = Vec::new();
+            let mut n = bytes.len() as u32 + 3;
+            loop {
+                let b = (n & 0x7f) as u8;
+                n >>= 7;
+                if n == 0 {
+                    f.push(b);
+                    break;
+                }
+                f.push(b | 0x80);
+            }
+            f.extend_from_slice(&bytes);
+            t.frame(ms, &f);
+            if bytes.len() < 2 {
+                continue;
+            }
+            let op = format!("{:02x} {:02x}", bytes[0], bytes[1]);
+            *counts.entry(op.clone()).or_default() += 1;
+            let (Some((px, py)), true) = (t.position, t.position_exact && ms - t.position_ms <= age) else { continue };
+            moments += 1;
+            let me = t.me();
+            let b = &bytes[2..];
+            let mine = me.is_some_and(|me| (0..b.len().min(12)).any(|o| p::varint(b, o).is_some_and(|(v, _)| v == me)));
+            for o in 0..b.len().saturating_sub(11) {
+                let (Some(x), Some(y), Some(z)) = (p::f32_at(b, o), p::f32_at(b, o + 4), p::f32_at(b, o + 8)) else { continue };
+                if !(1000.0..500_000.0).contains(&x.abs()) || !(1000.0..500_000.0).contains(&y.abs()) || z.abs() > 100_000.0 {
+                    continue;
+                }
+                let d = (px - x).hypot(py + y);
+                let h = hits.entry((op.clone(), o)).or_default();
+                h.1 += 1;
+                if d < 500.0 {
+                    h.0 += 1;
+                    h.2.push(d);
+                    h.3 += mine as u32;
+                }
+            }
+        }
+    }
+    println!("{moments} messages while your place was sure");
+    let mut rows: Vec<_> = hits.into_iter().filter(|(_, h)| h.0 >= 3).collect();
+    rows.sort_by(|a, b| b.1 .0.cmp(&a.1 .0));
+    for ((op, o), (near, all, mut d, mine)) in rows.into_iter().take(40) {
+        d.sort_by(|a, b| a.partial_cmp(b).unwrap());
+        println!("{op} @{o:3}: near {near:5} of {all:5} with a place | median {:5.0} | mine {mine:5} | {} of this opcode in all", d[d.len() / 2], counts[&op]);
+    }
+}
+
+/// The `xx 37` moves of your own entity (the varint first): how many, how far from where you surely
+/// were, and how often they come. `SPOTS_LOG=<dir> cargo test --release own_moves -- --ignored --nocapture`
+#[test]
+#[ignore]
+fn own_moves() {
+    let Ok(dir) = std::env::var("SPOTS_LOG") else { return };
+    let mut files: Vec<_> = std::fs::read_dir(&dir).unwrap().filter_map(|e| e.ok()).map(|e| e.path()).collect();
+    files.sort();
+    // opcode -> (all, mine, mine with a place at 4, distances to a sure place under 1 s, gaps between mine)
+    let mut by: std::collections::BTreeMap<String, (u32, u32, u32, Vec<f32>, Vec<i64>)> = Default::default();
+    let mut last: HashMap<String, i64> = HashMap::new();
+    for path in files {
+        let (mut t, _events) = tracker();
+        for line in std::fs::read_to_string(&path).unwrap_or_default().lines() {
+            let parts: Vec<&str> = line.split('|').map(str::trim).collect();
+            let tm: Vec<f64> = parts.first().map(|x| x.split(':').filter_map(|v| v.parse().ok()).collect()).unwrap_or_default();
+            if parts.len() != 4 || tm.len() != 3 {
+                continue;
+            }
+            let ms = ((tm[0] * 3600.0 + tm[1] * 60.0 + tm[2]) * 1000.0) as i64;
+            let bytes: Vec<u8> = (0..parts[3].len()).step_by(2).filter_map(|i| u8::from_str_radix(parts[3].get(i..i + 2)?, 16).ok()).collect();
+            let mut f = Vec::new();
+            let mut n = bytes.len() as u32 + 3;
+            loop {
+                let b = (n & 0x7f) as u8;
+                n >>= 7;
+                if n == 0 {
+                    f.push(b);
+                    break;
+                }
+                f.push(b | 0x80);
+            }
+            f.extend_from_slice(&bytes);
+            t.frame(ms, &f);
+            if bytes.len() < 16 || bytes[1] != 0x37 {
+                continue;
+            }
+            let op = format!("{:02x} 37", bytes[0]);
+            let b = &bytes[2..];
+            let e = by.entry(op.clone()).or_default();
+            e.0 += 1;
+            let (Some(me), Some((id, n))) = (t.me(), p::varint(b, 0)) else { continue };
+            if id != me {
+                continue;
+            }
+            e.1 += 1;
+            if let Some(prev) = last.insert(op.clone(), ms) {
+                e.4.push(ms - prev);
+            }
+            let place = (n..n + 4).find_map(|o| {
+                let (x, y, z) = (p::f32_at(b, o)?, p::f32_at(b, o + 4)?, p::f32_at(b, o + 8)?);
+                ((1000.0..500_000.0).contains(&x.abs()) && (1000.0..500_000.0).contains(&y.abs()) && z.abs() < 100_000.0).then_some((x, y))
+            });
+            let Some((x, y)) = place else { continue };
+            e.2 += 1;
+            if std::env::var("MOVES_PRINT").is_ok() && (op == "1a 37" || op == "1b 37") {
+                println!("MOVE {} {ms} {op} since place {} | {}", path.file_name().unwrap().to_string_lossy(), ms - t.position_ms, b.iter().take(40).map(|v| format!("{v:02x}")).collect::<String>());
+            }
+            if let (Some((px, py)), true) = (t.position, t.position_exact && ms - t.position_ms <= 1_000) {
+                e.3.push((px - x).hypot(py + y));
+            }
+        }
+    }
+    for (op, (all, mine, placed, mut d, mut g)) in by {
+        if mine == 0 {
+            continue;
+        }
+        d.sort_by(|a, b| a.partial_cmp(b).unwrap());
+        g.sort();
+        let q = |v: &Vec<f32>, p: f64| v.get(((v.len() as f64 - 1.0) * p) as usize).copied().unwrap_or(-1.0).round();
+        let gq = |p: f64| g.get(((g.len() as f64 - 1.0) * p) as usize).copied().unwrap_or(-1);
+        println!("{op}: {all:6} in all, {mine:5} mine, {placed:5} with a place | vs sure: {} p10 {} p50 {} p90 {} | gaps ms p10 {} p50 {} p90 {}", d.len(), q(&d, 0.1), q(&d, 0.5), q(&d, 0.9), gq(0.1), gq(0.5), gq(0.9));
+    }
+}
+
+/// Entities whose `xx 37` places stay by yours (a mount, a pet, a summon following you): by file
+/// and entity, how many of their places came while yours was sure (1 s) and how many of those were
+/// within 400. `SPOTS_LOG=<dir> cargo test --release followers -- --ignored --nocapture`
+#[test]
+#[ignore]
+fn followers() {
+    let Ok(dir) = std::env::var("SPOTS_LOG") else { return };
+    let mut files: Vec<_> = std::fs::read_dir(&dir).unwrap().filter_map(|e| e.ok()).map(|e| e.path()).collect();
+    files.sort();
+    for path in files {
+        let (mut t, _events) = tracker();
+        // entity -> (places, while sure, near, opcodes, first ms, last ms)
+        let mut by: HashMap<u32, (u32, u32, u32, std::collections::BTreeSet<u8>, i64, i64)> = HashMap::new();
+        for line in std::fs::read_to_string(&path).unwrap_or_default().lines() {
+            let parts: Vec<&str> = line.split('|').map(str::trim).collect();
+            let tm: Vec<f64> = parts.first().map(|x| x.split(':').filter_map(|v| v.parse().ok()).collect()).unwrap_or_default();
+            if parts.len() != 4 || tm.len() != 3 {
+                continue;
+            }
+            let ms = ((tm[0] * 3600.0 + tm[1] * 60.0 + tm[2]) * 1000.0) as i64;
+            let bytes: Vec<u8> = (0..parts[3].len()).step_by(2).filter_map(|i| u8::from_str_radix(parts[3].get(i..i + 2)?, 16).ok()).collect();
+            let mut f = Vec::new();
+            let mut n = bytes.len() as u32 + 3;
+            loop {
+                let b = (n & 0x7f) as u8;
+                n >>= 7;
+                if n == 0 {
+                    f.push(b);
+                    break;
+                }
+                f.push(b | 0x80);
+            }
+            f.extend_from_slice(&bytes);
+            t.frame(ms, &f);
+            if bytes.len() < 16 || bytes[1] != 0x37 {
+                continue;
+            }
+            let b = &bytes[2..];
+            let Some((id, n)) = p::varint(b, 0) else { continue };
+            if Some(id) == t.me() {
+                continue;
+            }
+            let place = (n..n + 4).find_map(|o| {
+                let (x, y, z) = (p::f32_at(b, o)?, p::f32_at(b, o + 4)?, p::f32_at(b, o + 8)?);
+                ((1000.0..500_000.0).contains(&x.abs()) && (1000.0..500_000.0).contains(&y.abs()) && z.abs() < 100_000.0).then_some((x, y))
+            });
+            let Some((x, y)) = place else { continue };
+            let e = by.entry(id).or_insert((0, 0, 0, Default::default(), ms, ms));
+            e.0 += 1;
+            e.3.insert(bytes[0]);
+            e.5 = ms;
+            if let (Some((px, py)), true) = (t.position, t.position_exact && ms - t.position_ms <= 1_000) {
+                e.1 += 1;
+                if (px - x).hypot(py + y) < 400.0 {
+                    e.2 += 1;
+                }
+            }
+        }
+        let mut rows: Vec<_> = by.into_iter().filter(|(_, e)| e.1 >= 5 && e.2 * 10 >= e.1 * 7).collect();
+        rows.sort_by(|a, b| b.1 .0.cmp(&a.1 .0));
+        for (id, (all, sure, near, ops, first, last)) in rows.into_iter().take(5) {
+            let ops: Vec<String> = ops.iter().map(|o| format!("{o:02x}")).collect();
+            println!("{} entity {id}: {all} places over {} s, {near}/{sure} near yours when sure | ops {}", path.file_name().unwrap().to_string_lossy(), (last - first) / 1000, ops.join(","));
+        }
+    }
+}
