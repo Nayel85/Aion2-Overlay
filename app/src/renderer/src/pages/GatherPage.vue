@@ -60,7 +60,7 @@ const wanted = (g: GatherForecast): boolean => {
 
 const shownGather = computed<GatherForecast | null>(() => (preview.value ? SAMPLE : store.gather && wanted(store.gather) ? store.gather : null))
 const kind = computed(() => (shownGather.value ? kindOf(shownGather.value) : null))
-/** A failure red, a craft's proc green; a gathering's x2 or x3 told by its gold badge, the ring its item's grade. */
+/** A failure red, a craft's proc green; otherwise its item's grade colour, an x2 or x3 told by its gold badge. */
 const FAIL = '#d73a3a'
 const PROC = '#3fb950'
 const GOLD = '#f5d77a'
@@ -70,11 +70,10 @@ const colour = computed(() => {
   const g = shownGather.value
   if (kind.value === 'fail') return FAIL
   if (kind.value === 'proc') return PROC
-  // A rank up in its item's grade colour, or, the item not known, the grade rolled's (2 Fine...).
-  // A plain item twice stays plain: gold is a Radiant's in game (a Ruby x2 read as one, 2026-11-30).
+  // The colour of the item it gives in the end, as the game's (a Ruby x2 grey, a gold one gold), or,
+  // the item not known, the grade rolled's (2 Fine...); the x2 told by its badge.
   const grade = g?.item ? g.item.grade : g?.grade ? g.grade * 10 + 1 : 0
-  if (kind.value === 'rare' && g?.outcome === 'rankUp') return gradeColour(grade) ?? GOLD
-  return '#9aa0ac'
+  return gradeColour(grade) ?? '#9aa0ac'
 })
 const shown = computed(() => cfg.value.enabled && !!shownGather.value)
 /** A bonus that came with it, beside its item. */
