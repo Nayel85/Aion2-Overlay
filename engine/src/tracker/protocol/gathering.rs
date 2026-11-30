@@ -70,7 +70,7 @@ fn gather_ms(rolls: &[GatherRoll], grade: u8) -> u32 {
 
 /// One roll of a gathering (its start lists them): how long it plays (ms), what it adds to the success
 /// gauge and to the failure one (after the skills: Proficient Handling's +50 on a success, Delicate
-/// Touch's -40 on a failure), and whether it was Lady Luck's (action 300) or the doubling (71000).
+/// Touch's -40 on a failure), and whether it was Lady Luck's (action 300) or a doubling (DOUBLINGS).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct GatherRoll {
     pub ms: u32,
@@ -90,6 +90,11 @@ pub struct GatherRoll {
 /// Proficient Handling 810), 100 a failure (Delicate Touch 105), 300 Lady Luck, 71000 the doubling;
 /// none, a roll as it fell. The `00` comes before the actions' count on some later rolls. The owner's
 /// gatherings filled their gauge to 360 (Odyle) or 630 with them.
+/// The doublings' actions: Odyle's Plentiful Harvest 71000; 21000 a gemstone's (the owner's Ruby
+/// Gemstones of 2026-11-30, its level 21001: each one firing it gave one more, and played 1 s more,
+/// as 71000 does).
+const DOUBLINGS: [u32; 2] = [71_000, 21_000];
+
 pub fn gather_rolls(b: &[u8]) -> Vec<GatherRoll> {
     let u = |at: usize| u32_at(b, at);
     let count = b.get(11).copied().unwrap_or(0);
@@ -108,7 +113,7 @@ pub fn gather_rolls(b: &[u8]) -> Vec<GatherRoll> {
         let levels: Vec<u32> = (0..actions).filter_map(|m| u(at + 9 * m + 5)).collect();
         let values = at + 9 * actions;
         let (Some(success), Some(failure)) = (u(values + 4), u(values + 12)) else { break };
-        let doubled = skills.contains(&71_000);
+        let doubled = skills.iter().any(|s| DOUBLINGS.contains(s));
         rolls.push(GatherRoll {
             ms: if matches!(kind, 0 | 4 | 6) { 1210 } else { 1510 } + if doubled { 1010 } else { 0 },
             success,

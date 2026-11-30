@@ -23,6 +23,9 @@ export const GATHER_SKILLS: GatherSkill[] = [
   { name: 'Proficient Handling', base: 800, levels: 20, about: 'More success gauge on every successful roll' },
   // Lv. 3: 30% (the game's text), taken as 10% a level.
   { name: 'Plentiful Harvest', base: 70_999, levels: 20, about: 'A chance of twice the gathered material', chancePerLevel: 0.1 },
+  // A gemstone's doubling (Ruby Gemstones, 2026-11-30: Lv. 2 21001), its game name not seen yet: taken
+  // as Plentiful Harvest, its chance not known.
+  { name: 'Plentiful Harvest', base: 20_999, levels: 20, about: 'A chance of twice the gathered material' },
 ]
 
 /** A fired skill's name and level, from its id; null for one not known (its id shown instead). */
