@@ -16,7 +16,7 @@ import WorldMap, { type MapLayer } from '@/components/WorldMap.vue'
 import PageHeader from '@/components/ui/PageHeader.vue'
 import Section from '@/components/ui/Section.vue'
 import SelectBox from '@/components/ui/SelectBox.vue'
-import { gatherLayers, useGatherables, useSpotMarks } from '@/lib/gatherables.ts'
+import { gatherLayers, useGatherables, useGatherSpots, useSpotMarks } from '@/lib/gatherables.ts'
 import { displayName } from '@/lib/petDb.ts'
 import { currentWorld, nearbyPets, PET_COLORS, useSpawns } from '@/lib/spawns.ts'
 import { plural, t } from '@/lib/i18n.ts'
@@ -52,7 +52,8 @@ const showNeeded = computed({ get: () => page.value.needed, set: (needed) => set
 const showCubes = computed({ get: () => page.value.cubes, set: (cubes) => setPage({ cubes }) })
 const showGather = computed({ get: () => page.value.gatherables, set: (gatherables) => setPage({ gatherables }) })
 const gather = useGatherables()
-const icons = computed(() => (showGather.value ? gatherLayers(gather.value, worldId.value, store.settings.gatherables.pinned) : []))
+const live = useGatherSpots()
+const icons = computed(() => (showGather.value ? gatherLayers(gather.value, worldId.value, store.settings.gatherables.pinned, live.value) : []))
 const spots = useSpotMarks(() => worldId.value, () => showGather.value)
 const gatherCount = computed(() => icons.value.length)
 

@@ -60,9 +60,9 @@
 //!   {"type": "craftStart", "recipe", "outcome": 0 failed | 1 plain | 13 proc, "durationMs"}   a craft starting, its outcome already known
 //!   {"type": "craftResult", "recipe", "item"}   what a craft made
 //!   {"type": "craftDone", "recipe"}   a craft over, made or failed
-//!   {"type": "spot", "template", "world", "position": [x, y], "created": ms | null}   a gathering spot in view (the map's frame), (re)spawned at `created`
+//!   {"type": "spot", "id", "template", "world", "position": [x, y], "created": ms | null}   a gathering spot in view (the map's frame), (re)spawned at `created`
 //!   {"type": "spotsInView", "world", "position": [x, y], "spots": [[x, y]...]}   where you surely are, and the gathering spots in view (each 500 units or 10 s)
-//!   {"type": "spotGone", "template", "world", "position": [x, y], "depleted"}   a gathering spot gone: depleted, else out of view
+//!   {"type": "spotGone", "id", "template", "world", "position": [x, y], "depleted"}   a gathering spot gone: depleted, else out of view
 //!   {"type": "gatherEnd", "node"}   the gathering over: done (its result follows) or given up
 //!   {"type": "gatherStart", "node", "template" | null, "try", "outcome": 1 gathered | 7 ranked up | 0 failed, "grade", "doubled", "durationMs"}   a gathering starting, its outcome already known
 //!   {"type": "partyDebuffs", "debuffs": {"<entity>": [buff as in "buffs"]}}   what is on your party, you too (debuffs, shields...), as it changes

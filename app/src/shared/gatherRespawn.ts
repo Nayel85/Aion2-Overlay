@@ -20,6 +20,8 @@ export interface Depleted extends SpotAt {
 }
 
 export interface RespawnState {
+  /** The farthest a spot was seen from you, where you surely were (a gathering): the view range at least. */
+  viewSeen?: number
   depleted: Depleted[]
   /** By template: its respawn delays seen (ms), the last DELAYS_KEPT. */
   delays: Record<string, number[]>
@@ -32,6 +34,10 @@ export interface RespawnState {
 export interface GatherSpots {
   depleted: [zone: number, x: number, y: number, at: number, from: number | null, by: number | null][]
   back: [zone: number, x: number, y: number, at: number][]
+  /** The spots the game shows now (in view), with their resource's name (null: not known). */
+  live: [zone: number, x: number, y: number, name: string | null][]
+  /** How far the game shows them, as seen (VIEW_RANGE at least). */
+  viewRange: number
 }
 
 /** The same spot: as near as this (it comes back where it was). */
@@ -88,7 +94,7 @@ export function spotSeen(state: RespawnState, spot: SpotAt, created: number | nu
 }
 
 /** What the maps show now: the depleted spots (each with when it should be back), the spots just back. */
-export function shownSpots(state: RespawnState, back: (SpotAt & { at: number })[], now: number): GatherSpots {
+export function shownSpots(state: RespawnState, back: (SpotAt & { at: number })[], now: number): Pick<GatherSpots, 'depleted' | 'back'> {
   return {
     depleted: state.depleted.flatMap((d): GatherSpots['depleted'] => {
       const delay = respawnDelay(state, d.template)

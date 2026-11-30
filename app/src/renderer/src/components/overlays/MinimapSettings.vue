@@ -29,7 +29,7 @@ const set = (patch: Partial<typeof mini.value>): void => void store.set('minimap
     <SettingRow label="Gatherables" hint="Ores, gemstones, logs and plants around you, as their icons: the ones pinned on the Gatherables page, or all of them while none is.">
       <Toggle :model-value="mini.gatherables" @update:model-value="set({ gatherables: $event })" />
     </SettingRow>
-    <SettingRow label="View circle" hint="A circle around you: how far the game shows the gathering spots (about 38 m). A point of the map inside it that the game does not show is not there now.">
+    <SettingRow label="View circle" hint="A circle around you: how far the game shows the gathering spots (38 m at least, wider as it shows them farther). Inside it the gatherables shown bright are the game's; dimmed ones are not there now.">
       <Toggle :model-value="mini.viewCircle" @update:model-value="set({ viewCircle: $event })" />
     </SettingRow>
     <OverlayWindowSettings overlay="minimap" setting="minimap" />

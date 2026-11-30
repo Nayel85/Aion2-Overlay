@@ -6,7 +6,7 @@
 // With the game's map closed (or another one open) nothing matches, and nothing is drawn.
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { bridge } from '@/lib/bridge.ts'
-import { depletedAt, gatherLayers, spotLabel, spotProgress, useGatherables, useSpotMarks } from '@/lib/gatherables.ts'
+import { gatherLayers, spotLabel, spotProgress, useGatherables, useGatherSpots, useSpotMarks } from '@/lib/gatherables.ts'
 import { useNow } from '@/lib/now.ts'
 import { mapImage, nearbyPets, PET_COLORS, project, useSpawns , useCurrentWorld } from '@/lib/spawns.ts'
 import { useApp } from '@/stores/app.ts'
@@ -443,7 +443,8 @@ const pets = computed(() => {
     }))
     .filter((p) => p.points.length)
 })
-const gatherables = computed(() => (cfg.value.gatherables ? gatherLayers(gather.value, worldId.value, store.settings.gatherables.pinned) : []))
+const live = useGatherSpots()
+const gatherables = computed(() => (cfg.value.gatherables ? gatherLayers(gather.value, worldId.value, store.settings.gatherables.pinned, live.value) : []))
 const spots = useSpotMarks(() => worldId.value, () => cfg.value.gatherables)
 // A depleted spot's time left, by the minute.
 const spotsNow = useNow(15_000, () => spots.value.some((s) => s.from !== null))
@@ -497,8 +498,8 @@ function draw(): void {
     for (const p of layer.points) {
       const [x, y] = at(p)
       if (!inside([x, y], size)) continue
-      // A depleted spot's icon dimmed: its kind still told.
-      ctx.globalAlpha = spots.value.length && depletedAt(spots.value, p) ? 0.35 : 1
+      // The map's places not seen there now dimmed (recharging, or not known); the spots in view not.
+      ctx.globalAlpha = layer.dim ? 0.35 : 1
       ctx.drawImage(img, x - size / 2, y - size / 2, size, size)
     }
   }

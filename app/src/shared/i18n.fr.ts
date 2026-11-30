@@ -1869,5 +1869,5 @@ export const FR: Record<string, string> = {
   'Stats: the loot luck leaves out the items that drop several at once (Amplify Stone Fragments), whose rates are unsure.': 'Stats : la chance du loot laisse de côté les objets qui tombent par plusieurs (fragments de pierre d\'amplification), dont les taux sont incertains.',
   'DPS meter: just the size of your row alone or of your group, whatever the height set.': 'Compteur DPS : juste la taille de ta ligne en solo ou de ton groupe, quelle que soit la hauteur réglée.',
   'View circle': 'Cercle de vision',
-  'A circle around you: how far the game shows the gathering spots (about 38 m). A point of the map inside it that the game does not show is not there now.': 'Un cercle autour de toi : la distance à laquelle le jeu montre les points de récolte (environ 38 m). Un point de la carte à l’intérieur que le jeu ne montre pas n’est pas là en ce moment.',
+  'A circle around you: how far the game shows the gathering spots (38 m at least, wider as it shows them farther). Inside it the gatherables shown bright are the game\'s; dimmed ones are not there now.': 'Un cercle autour de toi : la distance à laquelle le jeu montre les points de récolte (38 m au moins, plus s’il les montre plus loin). À l’intérieur, les points en couleur sont ceux du jeu ; les estompés ne sont pas là en ce moment.',
 }

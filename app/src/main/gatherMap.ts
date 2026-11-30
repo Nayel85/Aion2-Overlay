@@ -108,6 +108,18 @@ export const gatherMap = {
       gatherMap.changed()
     }
   },
+  /** A spot's resource: its kind's, else the nearest point's of the map (its kind not known yet). */
+  nameAt(template: number, zone: number, x: number, y: number): string | null {
+    const known = nameOf(template)
+    if (known) return known
+    let best: [string, number] | null = null
+    for (const [name, z, px, py] of gatherMap.points()) {
+      if (z !== zone) continue
+      const d = Math.hypot(px - x, py - y)
+      if (d < 800 && (!best || d < best[1])) best = [name, d]
+    }
+    return best?.[0] ?? null
+  },
   /** A spot in view: kept if new. */
   spot(template: number, world: number, x: number, y: number): void {
     const list = (all()[world] ??= [])

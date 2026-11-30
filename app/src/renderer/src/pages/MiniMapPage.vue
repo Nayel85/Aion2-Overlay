@@ -18,8 +18,7 @@ import PetIcon from '@/components/PetIcon.vue'
 import WorldMap, { type MapLayer } from '@/components/WorldMap.vue'
 import { clampTo, cornerResize } from '@/lib/cornerResize.ts'
 import { plural, t } from '@/lib/i18n.ts'
-import { gatherLayers, useGatherables, useSpotMarks } from '@/lib/gatherables.ts'
-import { VIEW_RANGE } from '@shared/gatherAbsent.ts'
+import { gatherLayers, useGatherables, useGatherSpots, useSpotMarks } from '@/lib/gatherables.ts'
 import { displayName } from '@/lib/petDb.ts'
 import { nearbyPets, PET_COLORS, useSpawns , useCurrentWorld } from '@/lib/spawns.ts'
 import { windowDrag } from '@/lib/windowDrag.ts'
@@ -73,7 +72,8 @@ const legend = tracked
 const cubes = computed(() => store.cubes.map((c) => c.position))
 /** Gatherables around you (Map page → Gatherables): the pinned ones, or all. */
 const gather = useGatherables()
-const icons = computed(() => (cfg.value.gatherables ? gatherLayers(gather.value, worldId.value, store.settings.gatherables.pinned) : []))
+const gatherSpots = useGatherSpots()
+const icons = computed(() => (cfg.value.gatherables ? gatherLayers(gather.value, worldId.value, store.settings.gatherables.pinned, gatherSpots.value) : []))
 const spots = useSpotMarks(() => worldId.value, () => cfg.value.gatherables)
 /** Enemy players in view whose place is known: red pins, grey with their PvP off outside the Abyss (PvP page, Enemies nearby). */
 const enemyPins = computed(() =>
@@ -203,7 +203,7 @@ onMounted(() => {
             :cubes="cubes"
             :icons="icons"
             :spots="spots"
-            :view-range="cfg.viewCircle ? VIEW_RANGE : null"
+            :view-range="cfg.viewCircle ? gatherSpots.viewRange : null"
             :enemies="enemyPins"
             :death="death"
             :follow="cfg.zoom"

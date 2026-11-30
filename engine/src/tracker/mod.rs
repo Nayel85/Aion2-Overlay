@@ -538,7 +538,7 @@ impl Tracker {
                             }
                             self.spots.insert(o.id, (o.template, position));
                             // `created`: when it (re)spawned, the server's clock: a spot back after it was depleted.
-                            (self.emit)(json!({ "type": "spot", "ts": ts, "template": o.template, "world": self.world_now(), "position": position, "created": o.created_ms }));
+                            (self.emit)(json!({ "type": "spot", "ts": ts, "id": o.id, "template": o.template, "world": self.world_now(), "position": position, "created": o.created_ms }));
                         }
                     }
                     if CUBE_TEMPLATES.contains(&o.template) && self.cubes.insert(o.id, o).is_none() {
@@ -553,7 +553,7 @@ impl Tracker {
                     self.objects.remove(&id);
                     // A gathering spot gone: depleted (04, by you or anyone near) or out of view (01).
                     if let Some((template, position)) = self.spots.remove(&id) {
-                        (self.emit)(json!({ "type": "spotGone", "ts": ts, "template": template, "world": self.world_now(), "position": position, "depleted": reason == 4 }));
+                        (self.emit)(json!({ "type": "spotGone", "ts": ts, "id": id, "template": template, "world": self.world_now(), "position": position, "depleted": reason == 4 }));
                     }
                     if let Some(cube) = self.cubes.remove(&id) {
                         tracing::info!("hidden cube {id} gone (reason {reason})");

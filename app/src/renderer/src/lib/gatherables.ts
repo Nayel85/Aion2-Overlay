@@ -69,17 +69,29 @@ export interface IconLayer {
   icon: string
   name: string
   points: [number, number][]
+  /** The map's places, not seen there now ("recharging" or not known): dimmed. The spots in view are not. */
+  dim?: boolean
 }
 
+/** A spot in view at a map's place: drawn as the spot, the place left out. */
+const LIVE_AT = 300
+
 /**
- * The icon layers to draw in `world`: the pinned gatherables, or every one when none is pinned.
+ * The icon layers to draw in `world`: the pinned gatherables, or every one when none is pinned. With
+ * what the game shows (`spots`): the spots in view, sure, and the map's other places dimmed, as
+ * recharging (depleted, or not known).
  */
-export function gatherLayers(data: GatherData | null, world: number | null, pinned: string[]): IconLayer[] {
+export function gatherLayers(data: GatherData | null, world: number | null, pinned: string[], spots: GatherSpots | null = null): IconLayer[] {
   if (!data || world === null) return []
   const shown = pinned.length ? data.types.filter((g) => pinned.includes(g.id)) : data.types
-  return shown.flatMap((g) => {
-    const points = g.zones[world]
-    return points ? [{ key: g.id, icon: g.icon, name: g.name, points }] : []
+  const live = spots?.live.filter(([z]) => z === world) ?? []
+  return shown.flatMap((g): IconLayer[] => {
+    const mine = live.filter(([, , , name]) => name === g.name).map(([, x, y]): [number, number] => [x, y])
+    const places = (g.zones[world] ?? []).filter(([x, y]) => !mine.some(([lx, ly]) => Math.abs(lx - x) < LIVE_AT && Math.abs(ly - y) < LIVE_AT))
+    return [
+      ...(places.length ? [{ key: g.id, icon: g.icon, name: g.name, points: places, dim: spots !== null }] : []),
+      ...(mine.length ? [{ key: `${g.id}-live`, icon: g.icon, name: g.name, points: mine }] : []),
+    ]
   })
 }
 
@@ -100,10 +112,6 @@ export function spotProgress(s: SpotMark, now: number): number | null {
   return Math.min(1, Math.max(0, (now - s.at) / (s.by - s.at)))
 }
 
-/** A map point with a depleted spot at it: its icon dimmed (its kind still told). */
-export const depletedAt = (marks: SpotMark[], [x, y]: [number, number]): boolean =>
-  marks.some((m) => m.state === 'depleted' && Math.abs(m.position[0] - x) < 150 && Math.abs(m.position[1] - y) < 150)
-
 /**
  * A depleted spot's label: the minutes before it can be back to those before it should ("4-7m"), then
  * those before it should only ("<3m"); none while its kind's delays are not known.
@@ -115,20 +123,23 @@ export function spotLabel(s: SpotMark, now: number): string | null {
   return `<${min(s.by - now)}m`
 }
 
-const spots = shallowRef<GatherSpots>({ depleted: [], back: [] })
+const spots = shallowRef<GatherSpots>({ depleted: [], back: [], live: [], viewRange: 0 })
 let spotsLoading = false
 
-/**
- * The gathering spots depleted near you and those just back (main/gatherRespawn.ts) in `world`, for the
- * maps: shared by every component, told as they change.
- */
-export function useSpotMarks(world: () => number | null, on: () => boolean): ComputedRef<SpotMark[]> {
+/** The gathering spots as the game shows them (main/gatherRespawn.ts): shared by every component, told as they change. */
+export function useGatherSpots(): typeof spots {
   if (!spotsLoading) {
     spotsLoading = true
     const api = bridge()
     api.on('gather:spots', (s) => (spots.value = s))
     void api.invoke('gather:spots').then((s) => (spots.value = s)).catch(() => undefined)
   }
+  return spots
+}
+
+/** The gathering spots depleted near you and those just back in `world`, for the maps. */
+export function useSpotMarks(world: () => number | null, on: () => boolean): ComputedRef<SpotMark[]> {
+  useGatherSpots()
   return computed(() => {
     const w = world()
     if (!on() || w === null) return []

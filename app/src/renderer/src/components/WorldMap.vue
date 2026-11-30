@@ -5,7 +5,7 @@
 // zoom), it keeps you in the middle instead, at that zoom, until you drag it; a double-click or 10 s
 // later it follows again. Hidden Cubes draw as golden cubes, gatherables as their icons.
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { depletedAt, spotLabel, spotProgress, type IconLayer, type SpotMark } from '@/lib/gatherables.ts'
+import { spotLabel, spotProgress, type IconLayer, type SpotMark } from '@/lib/gatherables.ts'
 import { useNow } from '@/lib/now.ts'
 import { mapImage, project, type World } from '@/lib/spawns.ts'
 import { petIcon, petInfo } from '@/lib/petDb.ts'
@@ -79,7 +79,6 @@ const iconXY = computed(() =>
   (props.icons ?? []).map((l) => ({
     ...l,
     xy: l.points.map((p) => project(props.world, p).map((v) => v * SIZE) as [number, number]),
-    dim: l.points.map((p) => !!props.spots?.length && depletedAt(props.spots, p)),
   })),
 )
 /** The view circle's radius on the map, from the zone's scale where you are. */
@@ -366,7 +365,7 @@ defineExpose({ fit, recentre })
             :y="p[1] - iconPx / 2 / view.k"
             :width="iconPx / view.k"
             :height="iconPx / view.k"
-            :opacity="layer.dim[i] ? 0.35 : 1"
+            :opacity="layer.dim ? 0.35 : 1"
           ><title>{{ layer.name }}</title></image>
         </g>
         <!-- Gathering spots: depleted ones (their icon dimmed) ringed with their way back and time left, those just back ringed green. -->
