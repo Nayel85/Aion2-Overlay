@@ -79,11 +79,14 @@ pub struct Store {
     /// pet -> monster name -> votes
     #[serde(default)]
     pub names: BTreeMap<u32, BTreeMap<String, u32>>,
+    /// The zone you were last in: yours still when the engine starts again in it (no zone load then).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub world: Option<u32>,
 }
 
 impl Default for Store {
     fn default() -> Self {
-        Self { version: 2, current: None, characters: BTreeMap::new(), servers: BTreeMap::new(), names: BTreeMap::new() }
+        Self { version: 2, current: None, characters: BTreeMap::new(), servers: BTreeMap::new(), names: BTreeMap::new(), world: None }
     }
 }
 

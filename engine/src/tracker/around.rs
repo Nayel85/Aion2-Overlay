@@ -46,11 +46,17 @@ impl Tracker {
         }
     }
 
+    /// The zone you are in: the last loaded, else the one you were last in (the engine started again
+    /// in the middle of a game: no zone load until you leave it).
+    pub(super) fn world_now(&self) -> Option<u32> {
+        self.world.or(self.store.world)
+    }
+
     /// Where you are and the gathering spots in view there (`spotsInView`): the app tells by them the
     /// map's points that are not there. Only from where you surely are, a while after you arrived (the
     /// spots coming then), each 500 units moved or 10 s.
     fn spots_view(&mut self, ts: i64) {
-        let (Some((x, y)), Some(world)) = (self.position, self.world) else { return };
+        let (Some((x, y)), Some(world)) = (self.position, self.world_now()) else { return };
         if ts - self.arrived_ms < SPOTS_SETTLE_MS {
             return;
         }
