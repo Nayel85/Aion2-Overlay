@@ -497,17 +497,21 @@ function draw(): void {
     for (const p of layer.points) {
       const [x, y] = at(p)
       if (!inside([x, y], size)) continue
-      // On a dark disc outlined, seen on any ground: white in view, grey and the icon dimmed for the map's places not seen there now (recharging, or not known).
+      // On a dark disc, seen on any ground. In view: full size, a thick white ring. The map's places not seen
+      // there now (recharging, or not known): smaller, faint, a thin dashed ring.
+      const s = layer.dim ? size * 0.7 : size
       ctx.globalAlpha = 1
       ctx.beginPath()
-      ctx.arc(x, y, size / 2 + 1, 0, Math.PI * 2)
-      ctx.fillStyle = layer.dim ? 'rgba(17, 24, 39, 0.55)' : 'rgba(17, 24, 39, 0.7)'
+      ctx.arc(x, y, s / 2 + 1, 0, Math.PI * 2)
+      ctx.fillStyle = layer.dim ? 'rgba(17, 24, 39, 0.35)' : 'rgba(17, 24, 39, 0.85)'
       ctx.fill()
-      ctx.lineWidth = layer.dim ? 1.2 : 1.6
-      ctx.strokeStyle = layer.dim ? 'rgba(209, 213, 219, 0.8)' : '#ffffff'
+      ctx.lineWidth = layer.dim ? 1 : 2.2
+      ctx.strokeStyle = layer.dim ? 'rgba(156, 163, 175, 0.7)' : '#ffffff'
+      ctx.setLineDash(layer.dim ? [2, 1.5] : [])
       ctx.stroke()
-      ctx.globalAlpha = layer.dim ? 0.55 : 1
-      ctx.drawImage(img, x - size / 2, y - size / 2, size, size)
+      ctx.setLineDash([])
+      ctx.globalAlpha = layer.dim ? 0.45 : 1
+      ctx.drawImage(img, x - s / 2, y - s / 2, s, s)
     }
   }
   ctx.globalAlpha = 1

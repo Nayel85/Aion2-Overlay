@@ -355,26 +355,28 @@ defineExpose({ fit, recentre })
             :opacity="m.active ? 1 : 0.85"
           />
         </g>
-        <!-- Gatherables: their icons on a dark disc outlined (white in view, grey dimmed: not seen there now), seen on any ground; under the cubes and pins. -->
+        <!-- Gatherables: their icons on a dark disc, seen on any ground; under the cubes and pins. In view: full size,
+             a thick white ring. The map's places not seen there now: smaller, faint, a thin dashed ring. -->
         <g v-for="layer in picked ? [] : iconXY" :key="`icon-${layer.key}`">
           <g v-for="(p, i) in layer.xy" :key="i">
             <circle
               :cx="p[0]"
               :cy="p[1]"
-              :r="(iconPx / 2 + 1) / view.k"
+              :r="((layer.dim ? iconPx * 0.7 : iconPx) / 2 + 1) / view.k"
               fill="#111827"
-              :fill-opacity="layer.dim ? 0.55 : 0.7"
-              :stroke="layer.dim ? '#d1d5db' : '#ffffff'"
-              :stroke-opacity="layer.dim ? 0.8 : 1"
-              :stroke-width="(layer.dim ? 1.2 : 1.6) / view.k"
+              :fill-opacity="layer.dim ? 0.35 : 0.85"
+              :stroke="layer.dim ? '#9ca3af' : '#ffffff'"
+              :stroke-opacity="layer.dim ? 0.7 : 1"
+              :stroke-width="(layer.dim ? 1 : 2.2) / view.k"
+              :stroke-dasharray="layer.dim ? `${2 / view.k} ${1.5 / view.k}` : undefined"
             />
             <image
               :href="layer.icon"
-              :x="p[0] - iconPx / 2 / view.k"
-              :y="p[1] - iconPx / 2 / view.k"
-              :width="iconPx / view.k"
-              :height="iconPx / view.k"
-              :opacity="layer.dim ? 0.55 : 1"
+              :x="p[0] - (layer.dim ? iconPx * 0.7 : iconPx) / 2 / view.k"
+              :y="p[1] - (layer.dim ? iconPx * 0.7 : iconPx) / 2 / view.k"
+              :width="(layer.dim ? iconPx * 0.7 : iconPx) / view.k"
+              :height="(layer.dim ? iconPx * 0.7 : iconPx) / view.k"
+              :opacity="layer.dim ? 0.45 : 1"
             ><title>{{ layer.name }}</title></image>
           </g>
         </g>
