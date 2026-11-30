@@ -209,6 +209,8 @@ pub struct Tracker {
     /// Objects in view but cubes (gathering spots...), their template by id: a gathering's start
     /// names only its spot, whose template says what it gives.
     objects: HashMap<u32, u32>,
+    /// The gathering spots in view: their template and where, for their going (depleted or out of view).
+    spots: HashMap<u32, (u32, [i64; 2])>,
     /// The craft going on (its recipe), and once done, when: the bags' next change is its item.
     craft: Option<u32>,
     craft_done: Option<(u32, i64)>,
@@ -311,6 +313,7 @@ impl Tracker {
             party_told: json!([]),
             party_checked: 0,
             objects: HashMap::new(),
+            spots: HashMap::new(),
             craft: None,
             craft_done: None,
             gathering: None,
@@ -403,6 +406,7 @@ impl Tracker {
         self.legions.clear();
         self.self_entity = None;
         self.clear_cubes();
+        self.spots.clear();
         self.world = None;
         self.position = None;
         self.position_exact = false;
@@ -522,7 +526,13 @@ impl Tracker {
                         // A gathering spot (templates 1500000 up, one per resource): where it is, for
                         // the app to tell its resource by the map's.
                         if (1_500_000..1_501_000).contains(&o.template) {
-                            (self.emit)(json!({ "type": "spot", "ts": ts, "template": o.template, "world": self.world, "position": [o.x.round() as i64, (-o.y).round() as i64] }));
+                            let position = [o.x.round() as i64, (-o.y).round() as i64];
+                            if self.spots.len() > 2000 {
+                                self.spots.clear();
+                            }
+                            self.spots.insert(o.id, (o.template, position));
+                            // `created`: when it (re)spawned, the server's clock: a spot back after it was depleted.
+                            (self.emit)(json!({ "type": "spot", "ts": ts, "template": o.template, "world": self.world, "position": position, "created": o.created_ms }));
                         }
                     }
                     if CUBE_TEMPLATES.contains(&o.template) && self.cubes.insert(o.id, o).is_none() {
@@ -535,6 +545,10 @@ impl Tracker {
                 // Opened (04) or out of range (01): either way not there for you any more.
                 if let Some((id, reason)) = p::object_removed(f) {
                     self.objects.remove(&id);
+                    // A gathering spot gone: depleted (04, by you or anyone near) or out of view (01).
+                    if let Some((template, position)) = self.spots.remove(&id) {
+                        (self.emit)(json!({ "type": "spotGone", "ts": ts, "template": template, "world": self.world, "position": position, "depleted": reason == 4 }));
+                    }
                     if let Some(cube) = self.cubes.remove(&id) {
                         tracing::info!("hidden cube {id} gone (reason {reason})");
                         // Opened (by you, or someone near): where, for what comes into your bags after.
@@ -576,6 +590,7 @@ impl Tracker {
                     // (a teleport inside it) keeps them; the server removes what is out of range.
                     if self.world != Some(world) {
                         self.clear_cubes();
+                        self.spots.clear();
                     }
                     self.world = Some(world);
                     self.move_to(ts, x, y, true);

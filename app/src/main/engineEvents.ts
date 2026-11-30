@@ -65,7 +65,8 @@ export type EngineEvents = {
   craftStart: { recipe: number; outcome: number; durationMs?: number }
   craftResult: { recipe: number; item: number }
   craftDone: { recipe: number }
-  spot: { template: number; world: number | null; position: [number, number] }
+  spot: { template: number; world: number | null; position: [number, number]; created?: number | null }
+  spotGone: { template: number; world: number | null; position: [number, number]; depleted: boolean }
   partyDebuffs: { debuffs?: Record<number, PartyDebuff[]> }
   bossTarget: { boss?: number; target: number | null }
   partyVitals: { entity: number; hp: number; maxHp: number; flight: number; maxFlight: number }

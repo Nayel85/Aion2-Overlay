@@ -3,8 +3,9 @@
  * The data is a snapshot of Lokthar's site map (scripts/import-gatherables.mjs), in the game's
  * coordinates like the pets' spawns; only Verteron and Altgard have any so far.
  */
-import { shallowRef } from 'vue'
+import { computed, shallowRef, type ComputedRef } from 'vue'
 import { fixMap, type GatherFixes } from '@shared/gatherFit.ts'
+import type { GatherSpots } from '@shared/gatherRespawn.ts'
 import { bridge } from './bridge.ts'
 
 export type GatherKind = 'ore' | 'gem' | 'log' | 'plant'
@@ -79,5 +80,37 @@ export function gatherLayers(data: GatherData | null, world: number | null, pinn
   return shown.flatMap((g) => {
     const points = g.zones[world]
     return points ? [{ key: g.id, icon: g.icon, name: g.name, points }] : []
+  })
+}
+
+/** A gathering spot's state on the maps: depleted (when it should be back, if known), or just back. */
+export interface SpotMark {
+  position: [number, number]
+  state: 'depleted' | 'back'
+  /** Depleted: when its kind's delay says it is back (ms), null while not known. */
+  backAt: number | null
+}
+
+const spots = shallowRef<GatherSpots>({ depleted: [], back: [] })
+let spotsLoading = false
+
+/**
+ * The gathering spots depleted near you and those just back (main/gatherRespawn.ts) in `world`, for the
+ * maps: shared by every component, told as they change.
+ */
+export function useSpotMarks(world: () => number | null, on: () => boolean): ComputedRef<SpotMark[]> {
+  if (!spotsLoading) {
+    spotsLoading = true
+    const api = bridge()
+    api.on('gather:spots', (s) => (spots.value = s))
+    void api.invoke('gather:spots').then((s) => (spots.value = s)).catch(() => undefined)
+  }
+  return computed(() => {
+    const w = world()
+    if (!on() || w === null) return []
+    return [
+      ...spots.value.depleted.filter(([z]) => z === w).map(([, x, y, , backAt]): SpotMark => ({ position: [x, y], state: 'depleted', backAt })),
+      ...spots.value.back.filter(([z]) => z === w).map(([, x, y]): SpotMark => ({ position: [x, y], state: 'back', backAt: null })),
+    ]
   })
 }

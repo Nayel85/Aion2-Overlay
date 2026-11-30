@@ -15,6 +15,7 @@ import { partyStore } from './party.ts'
 import { flightStore } from './flight.ts'
 import { gatherStore } from './gather.ts'
 import { gatherMap } from './gatherMap.ts'
+import { gatherRespawn } from './gatherRespawn.ts'
 import { characterStore } from './characters.ts'
 import { restartSession, sessionStore } from './sessions.ts'
 import { inventoryStore } from './inventory.ts'
@@ -142,6 +143,7 @@ export function registerIpc(): void {
   handle('flight:get', () => flightStore.get())
   handle('gather:get', () => gatherStore.get())
   handle('gather:fixes', () => gatherMap.fixes())
+  handle('gather:spots', () => gatherRespawn.spots())
   handle('applicants:dismiss', (character) => {
     if (Number.isInteger(character)) applicantStore.dismiss(character)
   })

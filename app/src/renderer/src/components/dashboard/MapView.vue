@@ -16,7 +16,7 @@ import WorldMap, { type MapLayer } from '@/components/WorldMap.vue'
 import PageHeader from '@/components/ui/PageHeader.vue'
 import Section from '@/components/ui/Section.vue'
 import SelectBox from '@/components/ui/SelectBox.vue'
-import { gatherLayers, useGatherables } from '@/lib/gatherables.ts'
+import { gatherLayers, useGatherables, useSpotMarks } from '@/lib/gatherables.ts'
 import { displayName } from '@/lib/petDb.ts'
 import { currentWorld, nearbyPets, PET_COLORS, useSpawns } from '@/lib/spawns.ts'
 import { plural, t } from '@/lib/i18n.ts'
@@ -53,6 +53,7 @@ const showCubes = computed({ get: () => page.value.cubes, set: (cubes) => setPag
 const showGather = computed({ get: () => page.value.gatherables, set: (gatherables) => setPage({ gatherables }) })
 const gather = useGatherables()
 const icons = computed(() => (showGather.value ? gatherLayers(gather.value, worldId.value, store.settings.gatherables.pinned) : []))
+const spots = useSpotMarks(() => worldId.value, () => showGather.value)
 const gatherCount = computed(() => icons.value.length)
 
 const pet = (id: number) => store.pets.find((p) => p.id === id) ?? blankPet(id)
@@ -160,7 +161,7 @@ watch(worldId, () => (focus.value = []))
         </div>
       </aside>
       <div class="h-[calc(100vh-15rem)] min-h-[420px] overflow-hidden rounded-xl border border-card">
-        <WorldMap v-if="world" :world="world" :layers="layers" :focus="focus" :you="you" :cubes="cubes" :icons="icons" :death="death" />
+        <WorldMap v-if="world" :world="world" :layers="layers" :focus="focus" :you="you" :cubes="cubes" :icons="icons" :spots="spots" :death="death" />
         <div v-else class="flex h-full items-center justify-center text-sm text-darker">{{ t('Loading maps…') }}</div>
       </div>
     </div>

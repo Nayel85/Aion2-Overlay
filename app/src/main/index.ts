@@ -11,6 +11,7 @@ import { startParty } from './party.ts'
 import { pruneRecordings } from './recordings.ts'
 import { startFlight } from './flight.ts'
 import { startGather } from './gather.ts'
+import { startGatherRespawn } from './gatherRespawn.ts'
 import { startCharacters } from './characters.ts'
 import { startSessions } from './sessions.ts'
 import { startInventory } from './inventory.ts'
@@ -86,6 +87,7 @@ if (!app.requestSingleInstanceLock()) {
     startParty()
     startFlight()
     startGather()
+    startGatherRespawn()
     startGameMap()
     startLokthar()
     startOnTopWatch()

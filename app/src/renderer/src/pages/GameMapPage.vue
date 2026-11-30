@@ -6,7 +6,8 @@
 // With the game's map closed (or another one open) nothing matches, and nothing is drawn.
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { bridge } from '@/lib/bridge.ts'
-import { gatherLayers, useGatherables } from '@/lib/gatherables.ts'
+import { gatherLayers, useGatherables, useSpotMarks } from '@/lib/gatherables.ts'
+import { useNow } from '@/lib/now.ts'
 import { mapImage, nearbyPets, PET_COLORS, project, useSpawns , useCurrentWorld } from '@/lib/spawns.ts'
 import { useApp } from '@/stores/app.ts'
 import MapVision from '@/workers/mapVision.ts?worker'
@@ -443,6 +444,9 @@ const pets = computed(() => {
     .filter((p) => p.points.length)
 })
 const gatherables = computed(() => (cfg.value.gatherables ? gatherLayers(gather.value, worldId.value, store.settings.gatherables.pinned) : []))
+const spots = useSpotMarks(() => worldId.value, () => cfg.value.gatherables)
+// A depleted spot's time left, by the minute.
+const spotsNow = useNow(15_000, () => spots.value.some((s) => s.backAt !== null))
 
 function draw(): void {
   const el = canvas.value
@@ -494,6 +498,35 @@ function draw(): void {
       const [x, y] = at(p)
       if (inside([x, y], size)) ctx.drawImage(img, x - size / 2, y - size / 2, size, size)
     }
+  }
+  // Gathering spots: depleted ones greyed with their time left, those just back ringed green.
+  ctx.font = '600 11px Inter Variable, Segoe UI, sans-serif'
+  ctx.textAlign = 'center'
+  for (const s of spots.value) {
+    const [x, y] = at(s.position)
+    if (!inside([x, y], size + 10)) continue
+    ctx.beginPath()
+    if (s.state === 'back') {
+      ctx.arc(x, y, size / 2 + 3, 0, Math.PI * 2)
+      ctx.strokeStyle = '#4ade80'
+      ctx.lineWidth = 3
+      ctx.stroke()
+      continue
+    }
+    ctx.arc(x, y, size / 2, 0, Math.PI * 2)
+    ctx.fillStyle = 'rgba(17,24,39,0.7)'
+    ctx.fill()
+    ctx.strokeStyle = '#9ca3af'
+    ctx.lineWidth = 1
+    ctx.stroke()
+    if (s.backAt === null) continue
+    const left = Math.max(0, s.backAt - spotsNow.value)
+    const label = left < 60_000 ? '<1m' : `${Math.ceil(left / 60_000)}m`
+    ctx.lineWidth = 3
+    ctx.strokeStyle = 'rgba(0,0,0,0.85)'
+    ctx.strokeText(label, x, y + size / 2 + 11)
+    ctx.fillStyle = '#e5e7eb'
+    ctx.fillText(label, x, y + size / 2 + 11)
   }
   // Pets' spawns: dots in their colour.
   for (const pet of pets.value) {
@@ -559,7 +592,7 @@ function draw(): void {
     }
   }
 }
-watch([() => placed.value?.m, found, gatherables, pets, () => store.cubes, () => store.enemies, () => store.pvpStats.death, cfg, capture], draw)
+watch([() => placed.value?.m, found, gatherables, spots, spotsNow, pets, () => store.cubes, () => store.enemies, () => store.pvpStats.death, cfg, capture], draw)
 
 // ---- the loop, and what the Map page shows ------------------------------------------------------
 
