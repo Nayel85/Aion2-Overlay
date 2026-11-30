@@ -838,3 +838,17 @@ fn followers() {
         }
     }
 }
+
+#[test]
+fn the_minimap_place_follows_you_but_a_fresh_exact_one_comes_first() {
+    let (mut t, _events) = tracker();
+    t.screen_place(1_000, 100.0, 200.0);
+    assert_eq!(t.position, Some((100.0, 200.0)));
+    assert!(!t.position_exact);
+    // A cast: exact, kept over the minimap's for a second.
+    t.move_to(2_000, 500.0, -600.0, true);
+    t.screen_place(2_500, 120.0, 220.0);
+    assert_eq!(t.position, Some((500.0, 600.0)));
+    t.screen_place(3_100, 130.0, 230.0);
+    assert_eq!(t.position, Some((130.0, 230.0)));
+}
