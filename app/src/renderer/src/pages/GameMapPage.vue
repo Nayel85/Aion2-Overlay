@@ -497,8 +497,16 @@ function draw(): void {
     for (const p of layer.points) {
       const [x, y] = at(p)
       if (!inside([x, y], size)) continue
-      // The map's places not seen there now dimmed (recharging, or not known); the spots in view not.
-      ctx.globalAlpha = layer.dim ? 0.35 : 1
+      // On a dark disc outlined, seen on any ground: white in view, grey and the icon dimmed for the map's places not seen there now (recharging, or not known).
+      ctx.globalAlpha = 1
+      ctx.beginPath()
+      ctx.arc(x, y, size / 2 + 1, 0, Math.PI * 2)
+      ctx.fillStyle = layer.dim ? 'rgba(17, 24, 39, 0.55)' : 'rgba(17, 24, 39, 0.7)'
+      ctx.fill()
+      ctx.lineWidth = layer.dim ? 1.2 : 1.6
+      ctx.strokeStyle = layer.dim ? 'rgba(209, 213, 219, 0.8)' : '#ffffff'
+      ctx.stroke()
+      ctx.globalAlpha = layer.dim ? 0.55 : 1
       ctx.drawImage(img, x - size / 2, y - size / 2, size, size)
     }
   }

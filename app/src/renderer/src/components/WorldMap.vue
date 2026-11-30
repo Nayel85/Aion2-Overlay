@@ -355,18 +355,28 @@ defineExpose({ fit, recentre })
             :opacity="m.active ? 1 : 0.85"
           />
         </g>
-        <!-- Gatherables: their icons, under the cubes and pins. -->
+        <!-- Gatherables: their icons on a dark disc outlined (white in view, grey dimmed: not seen there now), seen on any ground; under the cubes and pins. -->
         <g v-for="layer in picked ? [] : iconXY" :key="`icon-${layer.key}`">
-          <image
-            v-for="(p, i) in layer.xy"
-            :key="i"
-            :href="layer.icon"
-            :x="p[0] - iconPx / 2 / view.k"
-            :y="p[1] - iconPx / 2 / view.k"
-            :width="iconPx / view.k"
-            :height="iconPx / view.k"
-            :opacity="layer.dim ? 0.35 : 1"
-          ><title>{{ layer.name }}</title></image>
+          <g v-for="(p, i) in layer.xy" :key="i">
+            <circle
+              :cx="p[0]"
+              :cy="p[1]"
+              :r="(iconPx / 2 + 1) / view.k"
+              fill="#111827"
+              :fill-opacity="layer.dim ? 0.55 : 0.7"
+              :stroke="layer.dim ? '#d1d5db' : '#ffffff'"
+              :stroke-opacity="layer.dim ? 0.8 : 1"
+              :stroke-width="(layer.dim ? 1.2 : 1.6) / view.k"
+            />
+            <image
+              :href="layer.icon"
+              :x="p[0] - iconPx / 2 / view.k"
+              :y="p[1] - iconPx / 2 / view.k"
+              :width="iconPx / view.k"
+              :height="iconPx / view.k"
+              :opacity="layer.dim ? 0.55 : 1"
+            ><title>{{ layer.name }}</title></image>
+          </g>
         </g>
         <!-- Gathering spots: depleted ones (their icon dimmed) ringed with their way back and time left, those just back ringed green. -->
         <g v-for="(s, i) in picked ? [] : spotXY" :key="`spot-${i}`" :transform="`translate(${s.xy[0]} ${s.xy[1]})`">
