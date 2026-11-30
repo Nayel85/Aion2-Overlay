@@ -4,19 +4,26 @@
 // screen, has the vision worker find your zone's map on them (workers/mapVision.ts), and draws the
 // markers where they fall: gatherables, your tracked pets' spawns, Hidden Cubes, enemies and you.
 // With the game's map closed (or another one open) nothing matches, and nothing is drawn.
+//
+// As `#/minimapvision` it watches the game's minimap instead (main/gameMap.ts `minimapVision`): north
+// up and centred on you, so the zone map's point under this window's centre is where you are, told
+// to the engine as you move. Nothing is drawn then.
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { bridge } from '@/lib/bridge.ts'
 import { gatherLayers, spotLabel, spotProgress, useGatherables, useSpotMarks } from '@/lib/gatherables.ts'
 import { useNow } from '@/lib/now.ts'
-import { mapImage, nearbyPets, PET_COLORS, project, useSpawns , useCurrentWorld } from '@/lib/spawns.ts'
+import { mapImage, nearbyPets, PET_COLORS, project, unproject, useSpawns , useCurrentWorld } from '@/lib/spawns.ts'
 import { useApp } from '@/stores/app.ts'
 import MapVision from '@/workers/mapVision.ts?worker'
-import { gameMapChanged, detailGroupAt, type GameMapState } from '@shared/gameMap.ts'
+import { gameMapChanged, detailGroupAt, visionKindOf, type GameMapState } from '@shared/gameMap.ts'
 import type { InvokeResult } from '@shared/ipc.ts'
 import { drawSkull } from '@/lib/skull.ts'
 
-/** Pictures are taken at most this often, and one at a time. */
-const FRAME_MS = 120
+/** The game's map, or the game's minimap (this window's page says which). */
+const kind = visionKindOf(location.hash)
+const minimap = kind === 'minimapVision'
+/** Pictures are taken at most this often, and one at a time: the minimap, always there, a few times a second. */
+const FRAME_MS = minimap ? 250 : 120
 /**
  * The map not found for IDLE_AFTER_MS (the game's map closed, as it mostly is): a picture only every
  * IDLE_FRAME_MS, and the screen captured at IDLE_FPS, so the overlay leaves the game alone. Opened,
@@ -39,6 +46,8 @@ const api = bridge()
 const spawns = useSpawns()
 const gather = useGatherables()
 const cfg = computed(() => store.settings.gameMap)
+/** The part of the screen watched. */
+const region = computed(() => store.settings[kind].region)
 const canvas = ref<HTMLCanvasElement | null>(null)
 
 // The zone: yours, else the last one known.
@@ -48,7 +57,7 @@ const { worldId, world } = useCurrentWorld(() => store.nearby)
 
 const worker = new MapVision()
 /** The sizes the map was found at, per zone (the worker's KNOWN_SCALES), kept between runs. */
-const SCALES_KEY = 'gameMap.scales'
+const SCALES_KEY = `${kind}.scales`
 try {
   worker.postMessage({ type: 'scales', known: JSON.parse(localStorage.getItem(SCALES_KEY) ?? '{}') })
 } catch {
@@ -74,7 +83,7 @@ function fail(text: string): void {
   note(text)
 }
 /** A line for the map log (main/gameMapLog.ts). */
-const note = (line: string): void => void api.invoke('gamemap:log', line)
+const note = (line: string): void => void api.invoke('gamemap:log', line, kind)
 /** The screen capture's state, and the pictures taken (Map V2 shows them). */
 const capture = ref<'starting' | 'on' | 'slow' | 'failed'>('starting')
 let pictures = 0
@@ -131,7 +140,28 @@ worker.onmessage = (e: MessageEvent): void => {
     const m = [a! * k, b! * k, c! * k, d! * k, e2! * k, f! * k]
     if (placed.value && m.every((v, i) => v === placed.value!.m[i])) placed.value.at = Date.now()
     else placed.value = { m, at: Date.now() }
+    if (minimap) tellPlace()
   }
+}
+
+/** The zone map's point (0..1 across and down) under this window's centre, by the last match. */
+function centreOnMap(): [number, number] | null {
+  const ref = reference.value
+  if (!ref || !placed.value) return null
+  const [a, b, c, d, e, f] = placed.value.m as [number, number, number, number, number, number]
+  const x = innerWidth / 2 - c
+  const y = innerHeight / 2 - f
+  const det = a * e - b * d
+  return det ? [(e * x - b * y) / det / ref.width, (a * y - d * x) / det / ref.height] : null
+}
+
+/** The game's minimap is centred on you: where its centre falls is where you are. */
+function tellPlace(): void {
+  const w = world.value
+  const uv = centreOnMap()
+  if (!w || !uv || worldId.value === null || uv.some((v) => v < 0 || v > 1)) return
+  const [x, y] = unproject(w, uv)
+  void api.invoke('minimapvision:place', x, y, worldId.value)
 }
 let detailGroup = ''
 let groupOrigin: [number, number] | null = null
@@ -160,13 +190,7 @@ async function loadDetail(): Promise<void> {
   if (!w || !ref || ref.key !== w.key || detailPending || detailGroup === 'whole' || Date.now() < retryDetailAt) return
   let uv = store.nearby.position ? project(w, store.nearby.position) : null
   // A map panned away from the player needs detail at the centre of the viewport.
-  if (placed.value && Date.now() - placed.value.at < IDLE_AFTER_MS) {
-    const [a, b, c, d, e, f] = placed.value.m as [number, number, number, number, number, number]
-    const x = innerWidth / 2 - c
-    const y = innerHeight / 2 - f
-    const det = a * e - b * d
-    if (det) uv = [(e * x - b * y) / det / ref.width, (a * y - d * x) / det / ref.height]
-  }
+  if (placed.value && Date.now() - placed.value.at < IDLE_AFTER_MS) uv = centreOnMap() ?? uv
   if (!uv) return
   const [, , cols, rows] = w.sectors
   const col = detailGroupAt(uv[0], cols, groupOrigin?.[0])
@@ -246,8 +270,8 @@ async function startCapture(): Promise<void> {
   for (const track of stream?.getTracks() ?? []) track.stop()
   stream = null
   video.srcObject = null
-  display = await api.invoke('gamemap:display')
-  const region = cfg.value.region
+  display = await api.invoke('gamemap:display', kind)
+  const region = regionNow()
   note(
     `capture: asking for the screen; region ${region ? `${region.width}x${region.height} at ${region.x},${region.y}` : 'none'}, ` +
       `display ${display ? `${display.bounds.width}x${display.bounds.height} at ${display.bounds.x},${display.bounds.y}, ${display.scaleFactor * 100}%` : 'none'}, window ${window.innerWidth}x${window.innerHeight} at ${window.devicePixelRatio * 100}%`,
@@ -336,10 +360,13 @@ function setFps(want: number): void {
   track.applyConstraints({ frameRate: want }).catch(() => undefined)
 }
 
+/** The part of the screen watched, as now set. */
+const regionNow = (): { x: number; y: number; width: number; height: number } | null => region.value
+
 /** This part of the screen, as a picture for the worker. */
 function snap(): void {
   void loadDetail()
-  const region = cfg.value.region
+  const region = regionNow()
   if (busy && Date.now() - sentAt > WAIT_MS) {
     fail('the worker did not answer: going on without it')
     busy = false
@@ -385,7 +412,7 @@ async function grab(region: { width: number; height: number }): Promise<void> {
   sentAt = Date.now()
   let got: InvokeResult<'gamemap:grab'> = null
   try {
-    got = await api.invoke('gamemap:grab', w, h)
+    got = await api.invoke('gamemap:grab', w, h, kind)
   } catch (err) {
     fail(`slow capture: ${String(err)}`)
   }
@@ -461,6 +488,8 @@ function draw(): void {
   const ctx = el.getContext('2d')!
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
   ctx.clearRect(0, 0, W, H)
+  // The minimap's window only watches.
+  if (minimap) return
   // The part of the screen watched (Map V2 → Show the watched area): to see it lies on the map.
   if (cfg.value.showArea) {
     ctx.setLineDash([8, 5])
@@ -646,7 +675,7 @@ function report(): void {
   reported = state
   reportedAt = now
 
-  api.invoke('gamemap:report', withPreview ? { ...state, preview } : state).catch((err: unknown) => {
+  api.invoke('gamemap:report', withPreview ? { ...state, preview } : state, kind).catch((err: unknown) => {
     // Said once: Map V2 shows nothing new while this fails.
     if (!reportFailed) note(`report to Map V2 failed: ${String(err)}`)
     reportFailed = true

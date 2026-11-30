@@ -24,7 +24,7 @@ import { dutyStore } from './duty.ts'
 import { expeditionsStore } from './expeditions.ts'
 import { merchantSeen } from './merchantSeen.ts'
 import { itemDetails } from './itemDetails.ts'
-import { gameMap, regionDisplay } from './gameMap.ts'
+import { gameMap, openGameMapLog, visionOf } from './gameMap.ts'
 import { mapDetail } from './gameMapDetail.ts'
 import { lokthar } from './lokthar.ts'
 import { pvpLog } from './pvpLog.ts'
@@ -33,7 +33,7 @@ import { settings } from './settings.ts'
 import { sounds } from './sounds.ts'
 import { clearStorage, storageUsage } from './storage.ts'
 import { timers } from './timers.ts'
-import { logPath, tracker } from './tracker.ts'
+import { logPath, placeFromMinimap, tracker } from './tracker.ts'
 import {
   bubbleDragEnded,
   closeDetails,
@@ -111,20 +111,23 @@ export function registerIpc(): void {
     if (Number.isInteger(pet) && typeof name === 'string' && name.trim()) tracker.setName(pet, name.trim().slice(0, 60))
   })
   handle('tracker:restart', () => tracker.restart())
-  handle('gamemap:pick', () => gameMap.pick())
-  handle('gamemap:setRegion', (box, view) =>
-    gameMap.setRegion(box && isPoint({ x: box.width, y: box.height }) && isPoint(box) ? box : null, view && isPoint({ x: view.width, y: view.height }) ? view : null),
+  handle('gamemap:pick', (kind) => visionOf(kind).pick())
+  handle('gamemap:setRegion', (box, view, kind) =>
+    visionOf(kind).setRegion(box && isPoint({ x: box.width, y: box.height }) && isPoint(box) ? box : null, view && isPoint({ x: view.width, y: view.height }) ? view : null),
   )
-  handle('gamemap:report', (state) => {
-    if (state && typeof state.status === 'string') gameMap.report(state)
+  handle('gamemap:report', (state, kind) => {
+    if (state && typeof state.status === 'string') visionOf(kind).report(state)
   })
   handle('gamemap:requestPreview', () => gameMap.requestPreview())
-  handle('gamemap:get', () => gameMap.state())
-  handle('gamemap:restart', () => gameMap.restart())
-  handle('gamemap:log', (line) => gameMap.log(String(line)))
-  handle('gamemap:openLog', () => gameMap.openLog())
-  handle('gamemap:display', () => regionDisplay())
-  handle('gamemap:grab', (w, h) => gameMap.grab(Math.round(Number(w)), Math.round(Number(h))))
+  handle('gamemap:get', (kind) => visionOf(kind).state())
+  handle('gamemap:restart', (kind) => visionOf(kind).restart())
+  handle('gamemap:log', (line, kind) => visionOf(kind).log(String(line)))
+  handle('gamemap:openLog', () => openGameMapLog())
+  handle('gamemap:display', (kind) => visionOf(kind).display())
+  handle('gamemap:grab', (w, h, kind) => visionOf(kind).grab(Math.round(Number(w)), Math.round(Number(h))))
+  handle('minimapvision:place', (x, y, world) => {
+    if ([x, y, world].every(Number.isFinite)) placeFromMinimap(x, y, world)
+  })
   handle('gamemap:detail', (key, cols, rows, col, row) => mapDetail.get(key, cols, rows, col, row))
   handle('gamemap:saveFeatures', (key, data, col, row) => mapDetail.saveFeatures(key, data, col, row))
   handle('applicants:get', () => applicantStore.all())

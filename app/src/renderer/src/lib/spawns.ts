@@ -61,6 +61,12 @@ export function project(w: World, [x, y]: [number, number]): [number, number] {
   return [(x - x0) / (nx * size), -(y + y0) / (ny * size)]
 }
 
+/** The place at a point of the zone's map (0..1 across and down): `project` undone. */
+export function unproject(w: World, [u, v]: [number, number]): [number, number] {
+  const [x0, y0, nx, ny, size] = w.sectors
+  return [x0 + u * nx * size, -v * ny * size - y0]
+}
+
 /** questlog.gg's page for a monster: its drops, and a map of where it spawns. */
 export const npcUrl = (npc: number): string => `https://questlog.gg/aion-2/en/db/npc/${npc}`
 

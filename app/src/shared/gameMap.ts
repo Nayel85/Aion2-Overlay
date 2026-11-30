@@ -1,3 +1,9 @@
+/** The screen watchers (main/gameMap.ts): the game's map (markers on it), and its minimap (where you are). */
+export type VisionKind = 'gameMap' | 'minimapVision'
+
+/** Which watcher a window's page is for: the minimap's pages say so in their name. */
+export const visionKindOf = (page: string): VisionKind => (page.includes('minimap') ? 'minimapVision' : 'gameMap')
+
 /** Markers on the game's own map (main/gameMap.ts): how the search for the game's map is going. */
 export interface GameMapState {
   /**

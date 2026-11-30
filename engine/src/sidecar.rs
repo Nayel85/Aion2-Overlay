@@ -119,6 +119,7 @@
 //!   {"cmd": "packets", "on": true}     write every game message to a text file (<data folder>/recordings), or stop
 //!   {"cmd": "bossDiagnostics", "on": true}   look for possible field-boss data in unknown messages and log it
 //!   {"cmd": "mark", "text": "..."}     a line in that file between the messages: what you just did
+//!   {"cmd": "place", "x": 1, "y": 2}   where the game's minimap shows you (the map data's x, y): your place, not exact
 //!   {"cmd": "quit"}                    (closing stdin quits too)
 //!
 //! A pet is {"id", "name" (null if unknown), "souls", "level", "levelEstimated", "crystals", "session"}.
@@ -641,6 +642,10 @@ impl Sidecar {
                     } else if let Some((path, count)) = log.stop() {
                         emit(&event("packets", json!({ "on": false, "path": path.display().to_string(), "count": count })));
                     }
+                }
+                "place" => {
+                    let (x, y) = (msg["x"].as_f64().ok_or("no x")?, msg["y"].as_f64().ok_or("no y")?);
+                    self.tracker.lock().screen_place(clock::now_ms(), x as f32, y as f32);
                 }
                 "mark" => {
                     let mut log = self.frame_log.lock();

@@ -6,6 +6,8 @@ use super::*;
 
 /// After you arrive somewhere, the objects around come within this (a zone's load sends them at once).
 const SETTLE_MS: i64 = 5_000;
+/// Your place from the game's minimap is not taken this soon after an exact one (a cast, a gathering).
+const SCREEN_AFTER_EXACT_MS: i64 = 1_000;
 
 /// The objects in view the overlay follows.
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -110,6 +112,18 @@ impl Tracker {
         if exact {
             self.objects_view(ts);
         }
+    }
+
+    /// Where the game's minimap shows you (the app reads it off the screen), at the map data's (x, y):
+    /// kept as your place as you walk, ride or fly, but not exact, so a fresh exact one is kept instead.
+    pub fn screen_place(&mut self, ts: i64, x: f32, y: f32) {
+        if self.position_exact && ts - self.position_ms < SCREEN_AFTER_EXACT_MS {
+            return;
+        }
+        self.position = Some((x, y));
+        self.position_ms = ts;
+        self.position_exact = false;
+        self.nearby_dirty = true;
     }
 
     /// The zone you are in: the last loaded, else the one you were last in (the engine started again

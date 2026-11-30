@@ -17,7 +17,7 @@ import type { FlightPower } from './flight.ts'
 import type { GatherForecast } from './gather.ts'
 import type { GatherFixes } from './gatherFit.ts'
 import type { GatherSpots } from './gatherRespawn.ts'
-import type { GameMapState, MapDetail } from './gameMap.ts'
+import type { GameMapState, MapDetail, VisionKind } from './gameMap.ts'
 import type { DummyState } from './dummy.ts'
 import type { UpdateState } from './update.ts'
 import type { KinaSession } from './kina.ts'
@@ -45,26 +45,28 @@ export interface InvokeChannels {
 
   'tracker:get': { args: [fullPvp?: boolean]; result: { status: TrackerStatus; pets: Pet[]; nearby: Nearby; shop: ShopStock[]; kina: KinaSession; abyss: AbyssSession; rifts: RiftFarm[]; fieldBosses: FieldBosses; pvp: PvpKill[]; pvpSummary?: PvpSummary; inView: InView; enemies: Enemy[]; aggro: AggroMob[]; target: TargetPlayer | null } }
   /** Markers on the game's map: drag a box around it (opens the picker). */
-  'gamemap:pick': { args: []; result: void }
+  'gamemap:pick': { args: [kind?: VisionKind]; result: void }
   /** From the picker: the box dragged, in its own coordinates; null when cancelled. */
-  'gamemap:setRegion': { args: [box: Rect | null, view?: { width: number; height: number }]; result: void }
+  'gamemap:setRegion': { args: [box: Rect | null, view?: { width: number; height: number } | null, kind?: VisionKind]; result: void }
   /** From the overlay: how the search for the game's map is going. */
-  'gamemap:report': { args: [state: GameMapState]; result: void }
+  'gamemap:report': { args: [state: GameMapState, kind?: VisionKind]; result: void }
   'gamemap:requestPreview': { args: []; result: void }
-  'gamemap:get': { args: []; result: GameMapState }
+  'gamemap:get': { args: [kind?: VisionKind]; result: GameMapState }
   /** A line from the game map's overlay for its log; and that log, opened. */
-  'gamemap:log': { args: [line: string]; result: void }
+  'gamemap:log': { args: [line: string, kind?: VisionKind]; result: void }
   'gamemap:openLog': { args: []; result: void }
   /** Start the markers on the game's map over: a new screen capture and a new search. */
-  'gamemap:restart': { args: []; result: void }
+  'gamemap:restart': { args: [kind?: VisionKind]; result: void }
   /** A zone's map at full detail (downloaded once, then kept): its keypoints, or its tiles; null while it cannot be had. */
   'gamemap:detail': { args: [key: string, cols: number, rows: number, col: number, row: number]; result: MapDetail }
   /** The keypoints the worker made of a zone's tiles, kept for next time. */
   'gamemap:saveFeatures': { args: [key: string, data: ArrayBuffer, col: number, row: number]; result: void }
   /** The display the region is on (the overlay cuts the region out of its picture). */
-  'gamemap:display': { args: []; result: { bounds: Rect; scaleFactor: number } | null }
+  'gamemap:display': { args: [kind?: VisionKind]; result: { bounds: Rect; scaleFactor: number } | null }
   /** The region as a w × h RGBA picture, the slow way (when the screen capture stream is stuck). */
-  'gamemap:grab': { args: [w: number, h: number]; result: { width: number; height: number; rgba: Uint8Array } | null }
+  'gamemap:grab': { args: [w: number, h: number, kind?: VisionKind]; result: { width: number; height: number; rgba: Uint8Array } | null }
+  /** Where you are, as the game's minimap shows (the map data's x, y in `world`): told to the engine. */
+  'minimapvision:place': { args: [x: number, y: number, world: number]; result: void }
   /** Your characters (the Characters page). */
   'characters:get': { args: []; result: Characters }
   /** The play sessions: the one going on and the past ones (shared/sessions.ts). */
@@ -322,7 +324,7 @@ export const INVOKE_CHANNELS: readonly InvokeChannel[] = [
   'inventory:arrivals',
   'app:info', 'app:quit', 'app:openPath',
   'settings:all', 'settings:set',
-  'tracker:get', 'gamemap:pick', 'gamemap:setRegion', 'gamemap:report', 'gamemap:requestPreview', 'gamemap:get', 'gamemap:log', 'gamemap:openLog', 'gamemap:restart', 'gamemap:detail', 'gamemap:saveFeatures', 'gamemap:display', 'gamemap:grab', 'characters:get', 'sessions:get', 'inventory:get', 'duty:get', 'market:get', 'history:you', 'expeditions:get', 'merchant:seen', 'duty:close', 'duty:screenLearned', 'duty:learnScreen', 'duty:forgetScreen', 'items:details', 'characters:refresh', 'characters:forget', 'tracker:setSouls', 'tracker:setName', 'tracker:restart', 'tracker:resetSession', 'tracker:clearPvp',
+  'tracker:get', 'gamemap:pick', 'gamemap:setRegion', 'gamemap:report', 'gamemap:requestPreview', 'gamemap:get', 'gamemap:log', 'gamemap:openLog', 'gamemap:restart', 'gamemap:detail', 'gamemap:saveFeatures', 'gamemap:display', 'gamemap:grab', 'minimapvision:place', 'characters:get', 'sessions:get', 'inventory:get', 'duty:get', 'market:get', 'history:you', 'expeditions:get', 'merchant:seen', 'duty:close', 'duty:screenLearned', 'duty:learnScreen', 'duty:forgetScreen', 'items:details', 'characters:refresh', 'characters:forget', 'tracker:setSouls', 'tracker:setName', 'tracker:restart', 'tracker:resetSession', 'tracker:clearPvp',
   'killfeed:open', 'killfeed:close', 
   
   'panel:open', 'panel:characters',

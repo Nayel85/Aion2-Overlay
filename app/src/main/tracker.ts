@@ -549,6 +549,23 @@ function updatePet(pet: Pet): void {
   broadcast('tracker:pet', pet)
 }
 
+/**
+ * Where the game's minimap shows you (main/gameMap.ts `minimapVision`), in your zone: to the engine,
+ * which keeps it as your place (not exact: your casts' and gatherings' come first) and tells it back
+ * with the monsters around (`nearby`). Not more than a few times a second, nor for less than a step.
+ */
+let placeSent: { x: number; y: number; at: number } | null = null
+const PLACE_EVERY_MS = 200
+const PLACE_STEP = 50
+export function placeFromMinimap(x: number, y: number, world: number): void {
+  // Another zone than the engine's: the picture is behind (a zone load); none yet (the engine started again): taken.
+  if (nearby.world !== null && world !== nearby.world) return
+  const now = Date.now()
+  if (placeSent && (now - placeSent.at < PLACE_EVERY_MS || (Math.hypot(x - placeSent.x, y - placeSent.y) < PLACE_STEP && now - placeSent.at < 5_000))) return
+  placeSent = { x, y, at: now }
+  command({ cmd: 'place', x: Math.round(x), y: Math.round(y) })
+}
+
 export function command(cmd: Record<string, unknown>): void {
   if (child?.stdin.writable) child.stdin.write(JSON.stringify(cmd) + '\n')
 }

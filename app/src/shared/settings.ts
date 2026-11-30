@@ -138,6 +138,12 @@ export interface Settings {
     showArea: boolean
   }
 
+  /**
+   * Where you are, from the game's minimap (main/gameMap.ts `minimapVision`): the part of the screen
+   * it is in, the game's minimap centred on you in it, in screen DIPs; null until picked.
+   */
+  minimapVision: { enabled: boolean; region: Rect | null }
+
   /** Gatherables pinned on the Gatherables page: the maps show only these (all of them while none is). */
   /** Pinned: the gatherables the maps show (all while none is). Respawn rings: the depleted spots ringed with their way back, on every map. */
   gatherables: { pinned: string[]; respawnRings: boolean }
@@ -456,6 +462,7 @@ export const SETTINGS_DEFAULTS: Settings = {
   mapPage: { needed: true, cubes: false, gatherables: false, hiddenPets: [] },
   gatherables: { pinned: [], respawnRings: false },
   gameMap: { enabled: false, region: null, gatherables: true, pets: true, cubes: true, enemies: true, showArea: false },
+  minimapVision: { enabled: false, region: null },
   merchantWindow: { x: 446, y: 755 },
   detailsWindow: { x: 449, y: 251 },
   timerBar: { enabled: true, position: { x: 0, y: 394 }, opacity: 0.92, layout: 'list' },
@@ -646,6 +653,10 @@ export function normalise<K extends SettingKey>(key: K, value: unknown): Setting
         }),
         region: rect(v.region),
       } as Settings[K]
+    }
+    case 'minimapVision': {
+      const v = (value ?? {}) as Partial<Settings['minimapVision']>
+      return { ...fields(v, d.minimapVision, { enabled: BOOL }), region: rect(v.region) } as Settings[K]
     }
     case 'gatherables': {
       const v = (value ?? {}) as Partial<Settings['gatherables']>
