@@ -53,7 +53,7 @@ const showCubes = computed({ get: () => page.value.cubes, set: (cubes) => setPag
 const showGather = computed({ get: () => page.value.gatherables, set: (gatherables) => setPage({ gatherables }) })
 const gather = useGatherables()
 const icons = computed(() => (showGather.value ? gatherLayers(gather.value, worldId.value, store.settings.gatherables.pinned, store.inView.objects) : []))
-const spots = useSpotMarks(() => worldId.value, () => showGather.value)
+const spots = useSpotMarks(() => worldId.value, () => showGather.value && store.settings.gatherables.respawnRings)
 const gatherCount = computed(() => icons.value.length)
 
 const pet = (id: number) => store.pets.find((p) => p.id === id) ?? blankPet(id)

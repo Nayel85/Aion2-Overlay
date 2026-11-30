@@ -1233,7 +1233,6 @@
    "height": null,
    "opacity": 0.92,
    "position": null,
-   "respawnRings": false,
    "size": 260,
    "viewCircle": false,
    "zoom": 16.26
@@ -1245,7 +1244,6 @@
    "height": null,
    "opacity": 0.92,
    "position": null,
-   "respawnRings": false,
    "size": 260,
    "viewCircle": false,
    "zoom": 16.26
@@ -1257,7 +1255,6 @@
    "height": null,
    "opacity": 0.92,
    "position": null,
-   "respawnRings": false,
    "size": 260,
    "viewCircle": false,
    "zoom": 16.26
@@ -1269,7 +1266,6 @@
    "height": null,
    "opacity": 0.92,
    "position": null,
-   "respawnRings": false,
    "size": 260,
    "viewCircle": false,
    "zoom": 16.26
@@ -1281,7 +1277,6 @@
    "height": null,
    "opacity": 0.92,
    "position": null,
-   "respawnRings": false,
    "size": 260,
    "viewCircle": false,
    "zoom": 16.26
@@ -1296,7 +1291,6 @@
     "x": 2098,
     "y": 722
    },
-   "respawnRings": false,
    "size": 260,
    "viewCircle": false,
    "zoom": 16.26
@@ -1308,7 +1302,6 @@
    "height": 260,
    "opacity": 0.92,
    "position": null,
-   "respawnRings": false,
    "size": 260,
    "viewCircle": false,
    "zoom": 16.26
@@ -1323,7 +1316,6 @@
     "x": 2098,
     "y": 722
    },
-   "respawnRings": false,
    "size": 900,
    "viewCircle": false,
    "zoom": 40
@@ -1338,7 +1330,6 @@
     "x": 2098,
     "y": 722
    },
-   "respawnRings": false,
    "size": 160,
    "viewCircle": false,
    "zoom": 1
@@ -1353,7 +1344,6 @@
     "x": 2098,
     "y": 722
    },
-   "respawnRings": true,
    "size": 260,
    "viewCircle": true,
    "zoom": 16.66
@@ -1365,7 +1355,6 @@
    "height": 260,
    "opacity": 0.92,
    "position": null,
-   "respawnRings": false,
    "size": 260,
    "viewCircle": false,
    "zoom": 16.26
@@ -1377,7 +1366,6 @@
    "height": 260,
    "opacity": 0.92,
    "position": null,
-   "respawnRings": false,
    "size": 260,
    "viewCircle": false,
    "zoom": 16.26
@@ -1389,7 +1377,6 @@
    "height": 260,
    "opacity": 0.92,
    "position": null,
-   "respawnRings": false,
    "size": 260,
    "viewCircle": false,
    "zoom": 16.26
@@ -1401,7 +1388,6 @@
    "height": 260,
    "opacity": 0.92,
    "position": null,
-   "respawnRings": false,
    "size": 260,
    "viewCircle": false,
    "zoom": 16.26
@@ -1413,7 +1399,6 @@
    "height": 260,
    "opacity": 0.92,
    "position": null,
-   "respawnRings": false,
    "size": 260,
    "viewCircle": false,
    "zoom": 16.26
@@ -1425,7 +1410,6 @@
    "height": 260,
    "opacity": 0.92,
    "position": null,
-   "respawnRings": false,
    "size": 260,
    "viewCircle": false,
    "zoom": 16.26
@@ -1437,7 +1421,6 @@
    "height": 260,
    "opacity": 0.92,
    "position": null,
-   "respawnRings": false,
    "size": 260,
    "viewCircle": false,
    "zoom": 16.26
@@ -1449,7 +1432,6 @@
    "height": 260,
    "opacity": 0.92,
    "position": null,
-   "respawnRings": false,
    "size": 260,
    "viewCircle": false,
    "zoom": 16.26
@@ -1461,7 +1443,6 @@
    "height": 260,
    "opacity": 0.92,
    "position": null,
-   "respawnRings": false,
    "size": 260,
    "viewCircle": false,
    "zoom": 16.26
@@ -1473,7 +1454,6 @@
    "height": 260,
    "opacity": 0.92,
    "position": null,
-   "respawnRings": false,
    "size": 260,
    "viewCircle": false,
    "zoom": 16.26
@@ -1485,7 +1465,6 @@
    "height": 260,
    "opacity": 0.92,
    "position": null,
-   "respawnRings": false,
    "size": 260,
    "viewCircle": false,
    "zoom": 16.26
@@ -1497,7 +1476,6 @@
    "height": 260,
    "opacity": 0.92,
    "position": null,
-   "respawnRings": false,
    "size": 260,
    "viewCircle": false,
    "zoom": 16.26
@@ -1509,7 +1487,6 @@
    "height": 260,
    "opacity": 0.92,
    "position": null,
-   "respawnRings": false,
    "size": 260,
    "viewCircle": false,
    "zoom": 16.26
@@ -1521,7 +1498,6 @@
    "height": 260,
    "opacity": 0.92,
    "position": null,
-   "respawnRings": false,
    "size": 260,
    "viewCircle": false,
    "zoom": 16.26
@@ -1533,7 +1509,6 @@
    "height": 260,
    "opacity": 0.92,
    "position": null,
-   "respawnRings": false,
    "size": 260,
    "viewCircle": false,
    "zoom": 16.26
@@ -1545,7 +1520,6 @@
    "height": 260,
    "opacity": 0.92,
    "position": null,
-   "respawnRings": false,
    "size": 260,
    "viewCircle": false,
    "zoom": 16.26
@@ -1557,7 +1531,6 @@
    "height": 260,
    "opacity": 0.92,
    "position": null,
-   "respawnRings": false,
    "size": 260,
    "viewCircle": false,
    "zoom": 16.26
@@ -1569,7 +1542,6 @@
    "height": 260,
    "opacity": 0.92,
    "position": null,
-   "respawnRings": false,
    "size": 260,
    "viewCircle": false,
    "zoom": 16.26
@@ -1581,7 +1553,6 @@
    "height": 260,
    "opacity": 0.92,
    "position": null,
-   "respawnRings": false,
    "size": 260,
    "viewCircle": false,
    "zoom": 16.26
@@ -1593,7 +1564,6 @@
    "height": 260,
    "opacity": 0.92,
    "position": null,
-   "respawnRings": false,
    "size": 260,
    "viewCircle": false,
    "zoom": 16.26
@@ -1605,7 +1575,6 @@
    "height": 260,
    "opacity": 0.92,
    "position": null,
-   "respawnRings": false,
    "size": 260,
    "viewCircle": false,
    "zoom": 16.26
@@ -1617,7 +1586,6 @@
    "height": 260,
    "opacity": 0.92,
    "position": null,
-   "respawnRings": false,
    "size": 260,
    "viewCircle": false,
    "zoom": 16.26
@@ -1629,7 +1597,6 @@
    "height": 260,
    "opacity": 0.92,
    "position": null,
-   "respawnRings": false,
    "size": 260,
    "viewCircle": false,
    "zoom": 16.26
@@ -1641,7 +1608,6 @@
    "height": 260,
    "opacity": 0.92,
    "position": null,
-   "respawnRings": false,
    "size": 260,
    "viewCircle": false,
    "zoom": 16.26
@@ -1653,7 +1619,6 @@
    "height": 260,
    "opacity": 0.92,
    "position": null,
-   "respawnRings": false,
    "size": 260,
    "viewCircle": false,
    "zoom": 16.26
@@ -1665,7 +1630,6 @@
    "height": 260,
    "opacity": 0.92,
    "position": null,
-   "respawnRings": false,
    "size": 260,
    "viewCircle": false,
    "zoom": 16.26
@@ -1680,7 +1644,6 @@
     "x": 11,
     "y": -3
    },
-   "respawnRings": false,
    "size": 260,
    "viewCircle": false,
    "zoom": 16.26
@@ -1692,7 +1655,6 @@
    "height": 260,
    "opacity": 0.92,
    "position": null,
-   "respawnRings": false,
    "size": 260,
    "viewCircle": false,
    "zoom": 16.26
@@ -1933,115 +1895,152 @@
  ],
  "gatherables": [
   {
-   "pinned": []
+   "pinned": [],
+   "respawnRings": false
   },
   {
-   "pinned": []
+   "pinned": [],
+   "respawnRings": false
   },
   {
-   "pinned": []
+   "pinned": [],
+   "respawnRings": false
   },
   {
-   "pinned": []
+   "pinned": [],
+   "respawnRings": false
   },
   {
-   "pinned": []
+   "pinned": [],
+   "respawnRings": false
   },
   {
-   "pinned": []
+   "pinned": [],
+   "respawnRings": false
   },
   {
-   "pinned": []
+   "pinned": [],
+   "respawnRings": false
   },
   {
-   "pinned": []
+   "pinned": [],
+   "respawnRings": false
   },
   {
-   "pinned": []
+   "pinned": [],
+   "respawnRings": false
   },
   {
-   "pinned": []
+   "pinned": [],
+   "respawnRings": true
   },
   {
-   "pinned": []
+   "pinned": [],
+   "respawnRings": false
   },
   {
-   "pinned": []
+   "pinned": [],
+   "respawnRings": false
   },
   {
-   "pinned": []
+   "pinned": [],
+   "respawnRings": false
   },
   {
-   "pinned": []
+   "pinned": [],
+   "respawnRings": false
   },
   {
-   "pinned": []
+   "pinned": [],
+   "respawnRings": false
   },
   {
-   "pinned": []
+   "pinned": [],
+   "respawnRings": false
   },
   {
-   "pinned": []
+   "pinned": [],
+   "respawnRings": false
   },
   {
-   "pinned": []
+   "pinned": [],
+   "respawnRings": false
   },
   {
-   "pinned": []
+   "pinned": [],
+   "respawnRings": false
   },
   {
-   "pinned": []
+   "pinned": [],
+   "respawnRings": false
   },
   {
-   "pinned": []
+   "pinned": [],
+   "respawnRings": false
   },
   {
-   "pinned": []
+   "pinned": [],
+   "respawnRings": false
   },
   {
-   "pinned": []
+   "pinned": [],
+   "respawnRings": false
   },
   {
-   "pinned": []
+   "pinned": [],
+   "respawnRings": false
   },
   {
-   "pinned": []
+   "pinned": [],
+   "respawnRings": false
   },
   {
-   "pinned": []
+   "pinned": [],
+   "respawnRings": false
   },
   {
-   "pinned": []
+   "pinned": [],
+   "respawnRings": false
   },
   {
-   "pinned": []
+   "pinned": [],
+   "respawnRings": false
   },
   {
-   "pinned": []
+   "pinned": [],
+   "respawnRings": false
   },
   {
-   "pinned": []
+   "pinned": [],
+   "respawnRings": false
   },
   {
-   "pinned": []
+   "pinned": [],
+   "respawnRings": false
   },
   {
-   "pinned": []
+   "pinned": [],
+   "respawnRings": false
   },
   {
-   "pinned": []
+   "pinned": [],
+   "respawnRings": false
   },
   {
-   "pinned": []
+   "pinned": [],
+   "respawnRings": false
   },
   {
-   "pinned": []
+   "pinned": [],
+   "respawnRings": false
   },
   {
-   "pinned": []
+   "pinned": [],
+   "respawnRings": false
   },
   {
-   "pinned": []
+   "pinned": [],
+   "respawnRings": false
   },
   {
    "pinned": [
@@ -2049,7 +2048,8 @@
     "b-c",
     "party",
     "cc"
-   ]
+   ],
+   "respawnRings": false
   }
  ],
  "gameMap": [

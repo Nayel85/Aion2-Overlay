@@ -444,7 +444,7 @@ const pets = computed(() => {
     .filter((p) => p.points.length)
 })
 const gatherables = computed(() => (cfg.value.gatherables ? gatherLayers(gather.value, worldId.value, store.settings.gatherables.pinned, store.inView.objects) : []))
-const spots = useSpotMarks(() => worldId.value, () => cfg.value.gatherables)
+const spots = useSpotMarks(() => worldId.value, () => cfg.value.gatherables && store.settings.gatherables.respawnRings)
 // A depleted spot's time left, by the minute.
 const spotsNow = useNow(15_000, () => spots.value.some((s) => s.from !== null))
 

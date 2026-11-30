@@ -117,7 +117,7 @@ export interface Settings {
 
   /** The map overlay: your zone around you, your tracked pets' spawns and the Hidden Cubes. */
   /** `size` is its width; `height` the map's, dragged by the corner (null: square). */
-  minimap: { enabled: boolean; position: Point | null; size: number; height: number | null; opacity: number; zoom: number; collapsed: boolean; gatherables: boolean; viewCircle: boolean; respawnRings: boolean }
+  minimap: { enabled: boolean; position: Point | null; size: number; height: number | null; opacity: number; zoom: number; collapsed: boolean; gatherables: boolean; viewCircle: boolean }
 
   /** The Map page's switches, kept as they were left: what it shows besides the tracked pets. */
   mapPage: { needed: boolean; cubes: boolean; gatherables: boolean; hiddenPets: number[] }
@@ -139,7 +139,8 @@ export interface Settings {
   }
 
   /** Gatherables pinned on the Gatherables page: the maps show only these (all of them while none is). */
-  gatherables: { pinned: string[] }
+  /** Pinned: the gatherables the maps show (all while none is). Respawn rings: the depleted spots ringed with their way back, on every map. */
+  gatherables: { pinned: string[]; respawnRings: boolean }
 
   /** Where the Black Cloud Merchant window sits (top-left, screen DIPs); null = top centre. */
   merchantWindow: Point | null
@@ -451,9 +452,9 @@ export const SETTINGS_DEFAULTS: Settings = {
   clock24: true,
   hud: { enabled: false, position: { x: 1758, y: 39 }, mode: 'pinned', nearby: true, nearbyCount: 3, pinned: [], recentCount: 3, toasts: true, opacity: 0.92, scale: 1, hideWithoutGame: true, idleHideSeconds: 45, merchant: true },
   cubes: { sound: true, soundId: 'chime', volume: 0.6, customName: null },
-  minimap: { enabled: false, position: { x: 2098, y: 722 }, size: 260, height: null, opacity: 0.92, zoom: 16.26, collapsed: false, gatherables: false, viewCircle: false, respawnRings: false },
+  minimap: { enabled: false, position: { x: 2098, y: 722 }, size: 260, height: null, opacity: 0.92, zoom: 16.26, collapsed: false, gatherables: false, viewCircle: false },
   mapPage: { needed: true, cubes: false, gatherables: false, hiddenPets: [] },
-  gatherables: { pinned: [] },
+  gatherables: { pinned: [], respawnRings: false },
   gameMap: { enabled: false, region: null, gatherables: true, pets: true, cubes: true, enemies: true, showArea: false },
   merchantWindow: { x: 446, y: 755 },
   detailsWindow: { x: 449, y: 251 },
@@ -622,7 +623,7 @@ export function normalise<K extends SettingKey>(key: K, value: unknown): Setting
       return {
         ...fields(v, d.minimap, {
           enabled: BOOL, position: POINT, size: whole(MINIMAP_WIDTH[0], MINIMAP_WIDTH[1]), opacity: range(0.3, 1), zoom: range(1, 40),
-          gatherables: BOOL, viewCircle: BOOL, respawnRings: BOOL,
+          gatherables: BOOL, viewCircle: BOOL,
         }),
         height: v.height === null || v.height === undefined ? null : Math.round(num(v.height, MINIMAP_HEIGHT[0], MINIMAP_HEIGHT[1], d.minimap.size)),
         collapsed: bool(v.collapsed, false),
@@ -650,6 +651,7 @@ export function normalise<K extends SettingKey>(key: K, value: unknown): Setting
       const v = (value ?? {}) as Partial<Settings['gatherables']>
       return {
         pinned: Array.isArray(v.pinned) ? [...new Set(v.pinned.filter((id) => typeof id === 'string' && /^[a-z0-9-]{1,40}$/.test(id)))].slice(0, 100) : [],
+        respawnRings: v.respawnRings === true,
       } as Settings[K]
     }
     case 'timerBar': {

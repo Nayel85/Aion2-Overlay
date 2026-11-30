@@ -73,7 +73,7 @@ const cubes = computed(() => store.cubes.map((c) => c.position))
 /** Gatherables around you (Map page → Gatherables): the pinned ones, or all. */
 const gather = useGatherables()
 const icons = computed(() => (cfg.value.gatherables ? gatherLayers(gather.value, worldId.value, store.settings.gatherables.pinned, store.inView.objects) : []))
-const spots = useSpotMarks(() => worldId.value, () => cfg.value.gatherables && cfg.value.respawnRings)
+const spots = useSpotMarks(() => worldId.value, () => cfg.value.gatherables && store.settings.gatherables.respawnRings)
 /** Enemy players in view whose place is known: red pins, grey with their PvP off outside the Abyss (PvP page, Enemies nearby). */
 const enemyPins = computed(() =>
   store.settings.enemies.mapPins

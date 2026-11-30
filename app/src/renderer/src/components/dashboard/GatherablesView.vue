@@ -20,9 +20,9 @@ function togglePin(id: string): void {
   const next = new Set(pinned.value)
   if (next.has(id)) next.delete(id)
   else next.add(id)
-  void store.set('gatherables', { pinned: [...next] })
+  void store.set('gatherables', { ...store.settings.gatherables, pinned: [...next] })
 }
-const clearPins = (): void => void store.set('gatherables', { pinned: [] })
+const clearPins = (): void => void store.set('gatherables', { ...store.settings.gatherables, pinned: [] })
 
 const here = computed(() => (spawns.value ? currentWorld(store.nearby, spawns.value) : null))
 const zoneName = (id: string): string => spawns.value?.worlds[id]?.name ?? id
@@ -40,6 +40,8 @@ const onOverlay = computed(() => store.settings.minimap.gatherables)
 const onPage = computed(() => store.settings.mapPage.gatherables)
 const setOverlay = (on: boolean): void => void store.set('minimap', { ...store.settings.minimap, gatherables: on })
 const setPage = (on: boolean): void => void store.set('mapPage', { ...store.settings.mapPage, gatherables: on })
+const rings = computed(() => store.settings.gatherables.respawnRings)
+const setRings = (on: boolean): void => void store.set('gatherables', { ...store.settings.gatherables, respawnRings: on })
 </script>
 
 <template>
@@ -57,6 +59,7 @@ const setPage = (on: boolean): void => void store.set('mapPage', { ...store.sett
         v-for="o in [
           { on: onOverlay, set: setOverlay, name: t('On the Minimap'), about: t('Around you, over the game.') },
           { on: onPage, set: setPage, name: t('On the Map page'), about: t('Any zone, in this window.') },
+          { on: rings, set: setRings, name: t('Respawn rings'), about: t('On every map, the spots you depleted ringed until they are back.') },
         ]"
         :key="o.name"
         :class="['flex cursor-pointer items-center gap-3 rounded-xl border px-4 py-3 transition', o.on ? 'border-accent/40 bg-accent-soft/30' : 'border-card bg-card']"
