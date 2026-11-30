@@ -3,7 +3,8 @@
  * whole display shrunk to `width` × `height` spots, its top `band` share only if asked, each spot's
  * grey 0-255, and -1 where a `hole` is (this app's own windows: what is under them is not the game's).
  */
-import { desktopCapturer, type Display, type Rectangle } from 'electron'
+import type { Display, Rectangle } from 'electron'
+import { screenShot } from './screenShot.ts'
 
 export interface GreyPicture {
   width: number
@@ -13,9 +14,8 @@ export interface GreyPicture {
 
 export async function screenGrey(display: Display, size: { width: number; height: number }, holes: Rectangle[], band = 1): Promise<GreyPicture | null> {
   const { width, height } = size
-  const sources = await desktopCapturer.getSources({ types: ['screen'], thumbnailSize: { width: width * 2, height: height * 2 } })
-  const shot = (sources.find((s) => s.display_id === String(display.id)) ?? sources[0])?.thumbnail
-  if (!shot || shot.isEmpty()) return null
+  const shot = await screenShot(display, { width: width * 2, height: height * 2 })
+  if (!shot) return null
   const bgra = shot.resize({ width, height, quality: 'good' }).toBitmap()
   if (bgra.length !== width * height * 4) return null
   const b = display.bounds

@@ -166,7 +166,8 @@ impl Tracker {
         let mut monsters: Vec<(u32, u32)> = counts.into_iter().collect();
         monsters.sort_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(&b.0)));
         json!({
-            "world": self.world,
+            // The zone you were last in while none is loaded (the engine started again in the middle of a game).
+            "world": self.world_now(),
             "position": self.position.map(|(x, y)| [x.round() as i64, y.round() as i64]),
             "monsters": monsters.into_iter().map(|(npc, count)| json!({ "npc": npc, "count": count })).collect::<Vec<_>>(),
         })

@@ -16,6 +16,7 @@
 import { BrowserWindow, desktopCapturer, screen, session, shell } from 'electron'
 import { join } from 'node:path'
 import { broadcast, send } from './broadcast.ts'
+import { screenShot } from './screenShot.ts'
 import { settings } from './settings.ts'
 import { gameMapLogPath, glog } from './gameMapLog.ts'
 import { load, gameMapHidden, panelVisible } from './windows.ts'
@@ -201,8 +202,9 @@ function watcher(kind: VisionKind) {
 
     /**
      * The region as a picture, w × h, RGBA: the slow way, for when the screen capture stream gives
-     * no pictures (Windows sometimes stops feeding it after hours). A fresh capture of the screen each
-     * time, so it does not get stuck the way the stream does.
+     * no pictures (Windows sometimes stops feeding it after hours), and the only way for the game's
+     * minimap. A fresh capture of the screen each time (screenShot.ts), so it does not get stuck the
+     * way the stream does.
      */
     async grab(w: number, h: number): Promise<{ width: number; height: number; rgba: Uint8Array } | null> {
       const region = settings.get(kind).region
@@ -210,9 +212,8 @@ function watcher(kind: VisionKind) {
       const d = screen.getDisplayMatching(region)
       const scale = Math.min(d.scaleFactor, Math.max(w / region.width, h / region.height))
       const size = { width: Math.ceil(d.bounds.width * scale), height: Math.ceil(d.bounds.height * scale) }
-      const sources = await desktopCapturer.getSources({ types: ['screen'], thumbnailSize: size })
-      const shot = (sources.find((s) => s.display_id === String(d.id)) ?? sources[0])?.thumbnail
-      if (!shot || shot.isEmpty()) return null
+      const shot = await screenShot(d, size)
+      if (!shot) return null
       const k = shot.getSize().width / d.bounds.width
       const cut = shot
         .crop({ x: Math.round((region.x - d.bounds.x) * k), y: Math.round((region.y - d.bounds.y) * k), width: Math.round(region.width * k), height: Math.round(region.height * k) })

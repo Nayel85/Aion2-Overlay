@@ -333,6 +333,14 @@ async function retryCapture(): Promise<void> {
   }
 }
 
+/** The slow way from the start, the stream never asked for. */
+async function startSlow(): Promise<void> {
+  display = await api.invoke('gamemap:display', kind)
+  slow = true
+  capture.value = 'slow'
+  note('capture: the slow way only')
+}
+
 /** A small JPEG of what the overlay sees, for Map V2 (now and then). */
 const thumb = new OffscreenCanvas(1, 1)
 let preview: string | null = null
@@ -716,7 +724,9 @@ onMounted(() => {
   }, 250)
   note(`overlay opened (${window.innerWidth}x${window.innerHeight})`)
   // Once the settings are in: the region is the overlay's own, and the log should say which.
-  const start = (): void => void retryCapture()
+  // The game's minimap only ever the slow way (main/screenShot.ts): the stream would not start on
+  // the owner's PC, and the game crashed while it was tried.
+  const start = minimap ? (): void => void startSlow() : (): void => void retryCapture()
   if (store.ready) start()
   else {
     const stop = watch(
