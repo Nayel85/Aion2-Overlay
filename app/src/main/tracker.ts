@@ -31,7 +31,7 @@ import { abyss } from './abyss.ts'
 import { rankPoints } from './rankPoints.ts'
 import type { AbyssSession, RiftFarm } from '../shared/abyss.ts'
 import { serverFaction, serverRegion } from '../shared/servers.ts'
-import { concernsYou, GAME_ACTIVE_S, NO_NEARBY, type AggroMob, type Cube, type Enemy, type Nearby, type TargetPlayer, type Pet, type PvpKill, type ShopStock, type SoulToast, type TrackerStatus } from '../shared/tracker.ts'
+import { concernsYou, GAME_ACTIVE_S, NO_NEARBY, type AggroMob, type Enemy, type Nearby, type TargetPlayer, type Pet, type PvpKill, type ShopStock, type SoulToast, type TrackerStatus } from '../shared/tracker.ts'
 import { tr } from './i18n.ts'
 import { pveInstance } from '../shared/sessions.ts'
 
@@ -48,7 +48,6 @@ let stderrTail: string[] = []
 const pets = new Map<number, Pet>()
 let nearby: Nearby = NO_NEARBY
 /** The Hidden Cubes in view, as the engine last listed them. */
-let cubes: Cube[] = []
 /** Players of the other faction in view, as the engine last listed them. */
 let enemies: Enemy[] = []
 /** The monsters on you (the engine's `aggro`). */
@@ -403,14 +402,6 @@ function handleLine(line: string): void {
     case 'combat':
       broadcast('tracker:combat', Date.now())
       break
-    case 'cubes': {
-      const before = new Map(cubes.map((c) => [c.id, c.seenAt]))
-      const now = Date.now()
-      cubes = msg.cubes.map((c) => ({ ...c, seenAt: before.get(c.id) ?? now }))
-      for (const c of cubes) if (!before.has(c.id)) log(`hidden cube ${c.id} (template ${c.template}) at ${c.position.join(', ')}`)
-      broadcast('tracker:cubes', cubes)
-      break
-    }
     case 'aggro':
       aggro = msg.mobs
       broadcast('tracker:aggro', aggro)
@@ -568,7 +559,6 @@ export const tracker = {
   status: (): TrackerStatus => status,
   pets: (): Pet[] => [...pets.values()],
   nearby: (): Nearby => nearby,
-  cubes: (): Cube[] => cubes,
   enemies: (): Enemy[] => enemies,
   aggro: (): AggroMob[] => aggro,
   target: (): TargetPlayer | null => target,

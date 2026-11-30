@@ -12,6 +12,7 @@ import { pruneRecordings } from './recordings.ts'
 import { startFlight } from './flight.ts'
 import { startGather } from './gather.ts'
 import { startGatherRespawn } from './gatherRespawn.ts'
+import { startInView } from './inView.ts'
 import { startCharacters } from './characters.ts'
 import { startSessions } from './sessions.ts'
 import { startInventory } from './inventory.ts'
@@ -88,6 +89,7 @@ if (!app.requestSingleInstanceLock()) {
     startFlight()
     startGather()
     startGatherRespawn()
+    startInView()
     startGameMap()
     startLokthar()
     startOnTopWatch()

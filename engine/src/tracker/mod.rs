@@ -31,6 +31,7 @@ use a2tools_dps_meter_lib::i18n::lookup::NpcLookup;
 use serde_json::{Value, json};
 
 use data::PetData;
+use around::{InView, Kind};
 use protocol as p;
 use store::{LEVEL_NEED, MAX_LEVEL, Pet, Store};
 
@@ -154,8 +155,8 @@ pub struct Tracker {
     position_exact: bool,
     pub nearby_dirty: bool,
 
-    /// The Hidden Cubes in view (sent once you are within about 100 m): object id -> cube.
-    cubes: HashMap<u32, p::ObjectSpawn>,
+    /// The objects in view the overlay follows (Hidden Cubes, gathering spots), by object id (around.rs).
+    in_view: HashMap<u32, InView>,
     /// Players in view and their legions, for the kill feed; cleared on each zone load.
     players: HashMap<u32, p::Player>,
     /// Names of players known only from a kill credit (name, server, legion), by entity: who a
@@ -209,12 +210,10 @@ pub struct Tracker {
     /// Objects in view but cubes (gathering spots...), their template by id: a gathering's start
     /// names only its spot, whose template says what it gives.
     objects: HashMap<u32, u32>,
-    /// The gathering spots in view: their template and where, for their going (depleted or out of view).
-    spots: HashMap<u32, (u32, [i64; 2])>,
-    /// When you last arrived somewhere (a zone loaded, a teleport): its spots still coming for a moment.
+    /// When you last arrived somewhere (a zone loaded, a teleport): its objects still coming for a moment.
     arrived_ms: i64,
-    /// When and where the spots in view were last told.
-    spots_told: Option<(i64, (f32, f32))>,
+    /// When and where the objects in view were last told with you (`objectsInView`).
+    view_told: Option<(i64, (f32, f32))>,
     /// The craft going on (its recipe), and once done, when: the bags' next change is its item.
     craft: Option<u32>,
     craft_done: Option<(u32, i64)>,
@@ -289,7 +288,7 @@ impl Tracker {
             position_ms: 0,
             position_exact: false,
             nearby_dirty: false,
-            cubes: HashMap::new(),
+            in_view: HashMap::new(),
             players: HashMap::new(),
             named: HashMap::new(),
             enemies: HashMap::new(),
@@ -317,9 +316,8 @@ impl Tracker {
             party_told: json!([]),
             party_checked: 0,
             objects: HashMap::new(),
-            spots: HashMap::new(),
             arrived_ms: 0,
-            spots_told: None,
+            view_told: None,
             craft: None,
             craft_done: None,
             gathering: None,
@@ -411,8 +409,7 @@ impl Tracker {
         self.classes.clear();
         self.legions.clear();
         self.self_entity = None;
-        self.clear_cubes();
-        self.spots.clear();
+        self.clear_in_view();
         self.world = None;
         self.position = None;
         self.position_exact = false;
@@ -529,41 +526,15 @@ impl Tracker {
                             self.objects.clear();
                         }
                         self.objects.insert(o.id, o.template);
-                        // A gathering spot (templates 1500000 up, one per resource): where it is, for
-                        // the app to tell its resource by the map's.
-                        if (1_500_000..1_501_000).contains(&o.template) {
-                            let position = [o.x.round() as i64, (-o.y).round() as i64];
-                            if self.spots.len() > 2000 {
-                                self.spots.clear();
-                            }
-                            self.spots.insert(o.id, (o.template, position));
-                            // `created`: when it (re)spawned, the server's clock: a spot back after it was depleted.
-                            (self.emit)(json!({ "type": "spot", "ts": ts, "id": o.id, "template": o.template, "world": self.world_now(), "position": position, "created": o.created_ms }));
-                        }
                     }
-                    if CUBE_TEMPLATES.contains(&o.template) && self.cubes.insert(o.id, o).is_none() {
-                        tracing::info!("hidden cube {} (template {}) at {:.0}, {:.0}", o.id, o.template, o.x, o.y);
-                        self.cubes_changed(ts);
-                    }
+                    self.object_in(ts, &o);
                 }
             }
             p::OP_OBJECT_REMOVED => {
                 // Opened (04) or out of range (01): either way not there for you any more.
                 if let Some((id, reason)) = p::object_removed(f) {
                     self.objects.remove(&id);
-                    // A gathering spot gone: depleted (04, by you or anyone near) or out of view (01).
-                    if let Some((template, position)) = self.spots.remove(&id) {
-                        (self.emit)(json!({ "type": "spotGone", "ts": ts, "id": id, "template": template, "world": self.world_now(), "position": position, "depleted": reason == 4 }));
-                    }
-                    if let Some(cube) = self.cubes.remove(&id) {
-                        tracing::info!("hidden cube {id} gone (reason {reason})");
-                        // Opened (by you, or someone near): where, for what comes into your bags after.
-                        if reason == 4 {
-                            let position = [cube.x.round() as i64, (-cube.y).round() as i64];
-                            (self.emit)(json!({ "type": "cubeOpened", "ts": ts, "id": id, "template": cube.template, "position": position }));
-                        }
-                        self.cubes_changed(ts);
-                    }
+                    self.object_out(ts, id, reason);
                 }
             }
             p::OP_DEATH => {
@@ -595,8 +566,7 @@ impl Tracker {
                     // Another zone: its cubes are not around you. The same zone again
                     // (a teleport inside it) keeps them; the server removes what is out of range.
                     if self.world != Some(world) {
-                        self.clear_cubes();
-                        self.spots.clear();
+                        self.clear_in_view();
                     }
                     self.world = Some(world);
                     self.arrived_ms = ts;

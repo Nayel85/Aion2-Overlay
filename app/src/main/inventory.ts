@@ -121,7 +121,8 @@ export function startInventory(): void {
   loadArrivals()
   // Where what comes next comes from. A Hidden Cube in view opened (by you, or by someone near: only
   // what comes into your bags about then makes it yours).
-  tracker.onEvent('cubeOpened', (ev) => {
+  tracker.onEvent('objectOut', (ev) => {
+    if (ev.kind !== 'cube' || !ev.used) return
     const you = tracker.nearby().position
     const at = ev.position
     log(`hidden cube ${ev.id} opened${you && at ? `, ${Math.round(Math.hypot(you[0] - at[0], you[1] - at[1]))} from you` : ''}`)

@@ -374,7 +374,7 @@ fn effects_on_you_say_where_you_are_and_a_misread_jump_does_not() {
 }
 
 #[test]
-fn a_cube_in_view_is_reported_until_it_is_opened() {
+fn a_cube_and_a_spot_in_view_are_reported_until_they_go() {
     let (mut t, events) = tracker();
     let mut cube = vec![0xe5, 0xff, 0x03, 0x04, 0x00];
     cube.extend(1_200_039u32.to_le_bytes());
@@ -384,21 +384,22 @@ fn a_cube_in_view_is_reported_until_it_is_opened() {
     cube.extend([1, 1, 1]);
     cube.extend(1_792_350_000_000u64.to_le_bytes());
     t.frame(1000, &frame(p::OP_OBJECT_SPAWN, &cube));
-    // Another object (a gathering spot): not a cube.
-    let mut other = cube.clone();
-    other[5..9].copy_from_slice(&1_500_041u32.to_le_bytes());
-    other[0] = 0x10;
+    // Another object (a gathering spot): in view too, as a spot.
+    let mut other = vec![0x10];
+    other.extend_from_slice(&cube[3..]);
+    other[3..7].copy_from_slice(&1_500_041u32.to_le_bytes());
     t.frame(1100, &frame(p::OP_OBJECT_SPAWN, &other));
-    let shown = t.cubes();
-    assert_eq!(shown.as_array().unwrap().len(), 1);
-    assert_eq!(shown[0]["position"], json!([-50205, -126283]));
+    let shown = t.objects();
+    assert_eq!(shown.as_array().unwrap().len(), 2);
+    assert_eq!((shown[0]["kind"].as_str(), shown[0]["position"].clone()), (Some("spot"), json!([-50205, -126283])));
+    assert_eq!((shown[1]["kind"].as_str(), shown[1]["position"].clone()), (Some("cube"), json!([-50205, -126283])));
     t.frame(2000, &frame(p::OP_OBJECT_REMOVED, &[0xe5, 0xff, 0x03, 0x04, 0x03, 0x00]));
-    assert!(t.cubes().as_array().unwrap().is_empty());
-    let reported = events.lock().unwrap().iter().filter(|e| e["type"] == "cubes").count();
-    assert_eq!(reported, 2, "once in view, once opened");
-    let opened: Vec<Value> = events.lock().unwrap().iter().filter(|e| e["type"] == "cubeOpened").cloned().collect();
+    assert_eq!(t.objects().as_array().unwrap().len(), 1, "the spot still there");
+    let came = events.lock().unwrap().iter().filter(|e| e["type"] == "objectIn").count();
+    assert_eq!(came, 2);
+    let opened: Vec<Value> = events.lock().unwrap().iter().filter(|e| e["type"] == "objectOut").cloned().collect();
     assert_eq!(opened.len(), 1);
-    assert_eq!(opened[0]["position"], json!([-50205, -126283]));
+    assert_eq!((opened[0]["kind"].as_str(), opened[0]["used"].as_bool(), opened[0]["position"].clone()), (Some("cube"), Some(true), json!([-50205, -126283])));
 }
 
 #[test]
@@ -498,14 +499,14 @@ fn spots_view_range() {
             let evs: Vec<Value> = events.lock().unwrap()[before..].to_vec();
             for e in evs {
                 let kind = e["type"].as_str().unwrap_or("");
-                if kind == "spotsInView" {
+                if kind == "objectsInView" {
                     if std::env::var("SPOTS_PRINT").is_ok() {
                         println!("VIEW {} {}", path.file_name().unwrap().to_string_lossy(), e);
                     }
                     views += 1;
-                    in_views += e["spots"].as_array().map_or(0, |a| a.len());
+                    in_views += e["objects"].as_array().map_or(0, |a| a.len());
                 }
-                if kind != "spot" && kind != "spotGone" {
+                if (kind != "objectIn" && kind != "objectOut") || e["kind"] != "spot" {
                     continue;
                 }
                 let Some((px, py)) = t.position else { continue };
@@ -513,7 +514,7 @@ fn spots_view_range() {
                 let (x, y) = (e["position"][0].as_f64().unwrap() as f32, e["position"][1].as_f64().unwrap() as f32);
                 let d = (px - x).hypot(py - y);
                 if age <= 2_000 {
-                    if kind == "spot" { seen.push(d) } else if e["depleted"] == false { gone.push(d) }
+                    if kind == "objectIn" { seen.push(d) } else if e["used"] == false { gone.push(d) }
                 }
             }
         }

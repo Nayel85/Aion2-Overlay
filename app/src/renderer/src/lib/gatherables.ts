@@ -6,6 +6,7 @@
 import { computed, shallowRef, type ComputedRef } from 'vue'
 import { fixMap, type GatherFixes } from '@shared/gatherFit.ts'
 import type { GatherSpots } from '@shared/gatherRespawn.ts'
+import type { InViewObject } from '@shared/tracker.ts'
 import { bridge } from './bridge.ts'
 
 export type GatherKind = 'ore' | 'gem' | 'log' | 'plant'
@@ -81,15 +82,15 @@ const LIVE_AT = 300
  * what the game shows (`spots`): the spots in view, sure, and the map's other places dimmed, as
  * recharging (depleted, or not known).
  */
-export function gatherLayers(data: GatherData | null, world: number | null, pinned: string[], spots: GatherSpots | null = null): IconLayer[] {
+export function gatherLayers(data: GatherData | null, world: number | null, pinned: string[], inView: InViewObject[] | null = null): IconLayer[] {
   if (!data || world === null) return []
   const shown = pinned.length ? data.types.filter((g) => pinned.includes(g.id)) : data.types
-  const live = spots?.live.filter(([z]) => z === world) ?? []
+  const live = inView?.filter((o) => o.kind === 'spot' && o.zone === world) ?? []
   return shown.flatMap((g): IconLayer[] => {
-    const mine = live.filter(([, , , name]) => name === g.name).map(([, x, y]): [number, number] => [x, y])
+    const mine = live.filter((o) => o.name === g.name).map((o) => o.position)
     const places = (g.zones[world] ?? []).filter(([x, y]) => !mine.some(([lx, ly]) => Math.abs(lx - x) < LIVE_AT && Math.abs(ly - y) < LIVE_AT))
     return [
-      ...(places.length ? [{ key: g.id, icon: g.icon, name: g.name, points: places, dim: spots !== null }] : []),
+      ...(places.length ? [{ key: g.id, icon: g.icon, name: g.name, points: places, dim: inView !== null }] : []),
       ...(mine.length ? [{ key: `${g.id}-live`, icon: g.icon, name: g.name, points: mine }] : []),
     ]
   })
@@ -123,11 +124,11 @@ export function spotLabel(s: SpotMark, now: number): string | null {
   return `<${min(s.by - now)}m`
 }
 
-const spots = shallowRef<GatherSpots>({ depleted: [], back: [], live: [], viewRange: 0 })
+const spots = shallowRef<GatherSpots>({ depleted: [], back: [] })
 let spotsLoading = false
 
-/** The gathering spots as the game shows them (main/gatherRespawn.ts): shared by every component, told as they change. */
-export function useGatherSpots(): typeof spots {
+/** The gathering spots depleted and back (main/gatherRespawn.ts): shared by every component, told as they change. */
+function useGatherSpots(): typeof spots {
   if (!spotsLoading) {
     spotsLoading = true
     const api = bridge()

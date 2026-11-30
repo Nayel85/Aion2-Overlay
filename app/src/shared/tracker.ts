@@ -120,18 +120,38 @@ export interface TargetPlayer {
   at: number
 }
 
-/** A Hidden Cube in view (the server sends one within about 100 m of you). */
-export interface Cube {
+/**
+ * An object in view the overlay follows (main/inView.ts): a Hidden Cube (the server sends one within
+ * about 100 m of you) or a gathering spot, from the same message of the game.
+ */
+export interface InViewObject {
   id: number
+  kind: 'cube' | 'spot'
   template: number
+  /** The zone it is in (null: not known). */
+  zone: number | null
   /** Where it is, in the map data's (x, -y), as Nearby gives yours. */
   position: [number, number]
   height: number
-  /** When it spawned (ms since epoch), as its record says; null when it does not. */
+  /** When it (re)spawned (ms since epoch, the server's clock), as its record says; null when it does not. */
   createdAt: number | null
   /** When the app first heard of it (ms since epoch). */
   seenAt: number
+  /** A gathering spot's resource (the map's name: "Odyle"); null when not known, and for a cube. */
+  name: string | null
 }
+/** A Hidden Cube in view. */
+export type Cube = InViewObject
+
+/** The objects in view, and how far the game shows them. */
+export interface InView {
+  objects: InViewObject[]
+  /** The farthest one seen from where you surely were, VIEW_RANGE at least. */
+  viewRange: number
+}
+
+/** How far the game shows the objects around you at least: none went out of view nearer (the owner's captures). */
+export const VIEW_RANGE = 3_800
 
 /** A player killed by a player around you, as the game credits it (the killing blow). */
 export interface PvpKill {

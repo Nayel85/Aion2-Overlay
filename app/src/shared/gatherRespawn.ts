@@ -1,6 +1,6 @@
 /**
- * Gathering spots' respawns. The game tells a spot depleted (the engine's `spotGone`, `depleted`: by
- * you or anyone near) and, when one comes into view, when it (re)spawned (`spot`, `created`, the
+ * Gathering spots' respawns. The game tells a spot depleted (the engine's `objectOut`, `used`: by
+ * you or anyone near) and, when one comes into view, when it (re)spawned (`objectIn`, `createdAt`, the
  * server's clock). So a depleted spot seen again tells its kind's respawn delay (its creation less its
  * depletion); and one whose creation is now, in view, has just come back: told as such a moment.
  * Instances are left out: their spots are created as you enter, not respawned.
@@ -20,8 +20,6 @@ export interface Depleted extends SpotAt {
 }
 
 export interface RespawnState {
-  /** The farthest a spot was seen from you, where you surely were (a gathering): the view range at least. */
-  viewSeen?: number
   depleted: Depleted[]
   /** By template: its respawn delays seen (ms), the last DELAYS_KEPT. */
   delays: Record<string, number[]>
@@ -34,10 +32,6 @@ export interface RespawnState {
 export interface GatherSpots {
   depleted: [zone: number, x: number, y: number, at: number, from: number | null, by: number | null][]
   back: [zone: number, x: number, y: number, at: number][]
-  /** The spots the game shows now (in view), with their resource's name (null: not known). */
-  live: [zone: number, x: number, y: number, name: string | null][]
-  /** How far the game shows them, as seen (VIEW_RANGE at least). */
-  viewRange: number
 }
 
 /** The same spot: as near as this (it comes back where it was). */
@@ -94,7 +88,7 @@ export function spotSeen(state: RespawnState, spot: SpotAt, created: number | nu
 }
 
 /** What the maps show now: the depleted spots (each with when it should be back), the spots just back. */
-export function shownSpots(state: RespawnState, back: (SpotAt & { at: number })[], now: number): Pick<GatherSpots, 'depleted' | 'back'> {
+export function shownSpots(state: RespawnState, back: (SpotAt & { at: number })[], now: number): GatherSpots {
   return {
     depleted: state.depleted.flatMap((d): GatherSpots['depleted'] => {
       const delay = respawnDelay(state, d.template)

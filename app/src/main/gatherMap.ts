@@ -3,7 +3,7 @@
 // by its kind (main/gather.ts: learnt from gatherings, or voted by the map). Each zone's fit and the
 // spots the map lacks are told to the windows (`gather:fixes`) and read here for the votes. And the
 // points not there (shared/gatherAbsent.ts), from the spots in view where you are (the engine's
-// `spotsInView`), each point's checks kept in userData/gather-checks.json.
+// `objectsInView`), each point's checks kept in userData/gather-checks.json.
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { broadcast } from './broadcast.ts'

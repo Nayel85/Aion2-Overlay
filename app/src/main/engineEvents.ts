@@ -9,7 +9,10 @@ import type { FlightPower } from '../shared/flight.ts'
 import type { GatherRoll } from '../shared/gather.ts'
 import type { DepotItem } from '../shared/inventory.ts'
 import type { PartyDebuff, PartyMember } from '../shared/party.ts'
-import type { AggroMob, Cube, Enemy, Nearby, Pet, PvpKill, ShopItem, TrackerStatus } from '../shared/tracker.ts'
+import type { AggroMob, Enemy, InViewObject, Nearby, Pet, PvpKill, ShopItem, TrackerStatus } from '../shared/tracker.ts'
+
+/** An object in view as the engine tells it (tracker/around.rs): main/inView.ts keeps them. */
+type EngineObject = Pick<InViewObject, 'id' | 'kind' | 'template' | 'position' | 'height'> & { createdAt?: number | null }
 
 type ItemAmount = { item: number; amount: number }
 /** Whose a login's or a balance's figures are: null while a login waits for its character. */
@@ -65,9 +68,10 @@ export type EngineEvents = {
   craftStart: { recipe: number; outcome: number; durationMs?: number }
   craftResult: { recipe: number; item: number }
   craftDone: { recipe: number }
-  spot: { id?: number; template: number; world: number | null; position: [number, number]; created?: number | null }
-  spotsInView: { world: number; position: [number, number]; spots?: [number, number][] }
-  spotGone: { id?: number; template: number; world: number | null; position: [number, number]; depleted: boolean }
+  objects: { objects?: EngineObject[] }
+  objectIn: EngineObject & { world: number | null }
+  objectOut: EngineObject & { world: number | null; used: boolean }
+  objectsInView: { world: number; position: [number, number]; objects?: { kind: EngineObject['kind']; position: [number, number] }[] }
   partyDebuffs: { debuffs?: Record<number, PartyDebuff[]> }
   bossTarget: { boss?: number; target: number | null }
   partyVitals: { entity: number; hp: number; maxHp: number; flight: number; maxFlight: number }
@@ -85,8 +89,6 @@ export type EngineEvents = {
   boxOpened: { items?: { item: number; spent: boolean; amount: number }[] }
   pvpKill: { killer: PvpKill['killer']; victim?: PvpKill['victim']; mine?: boolean; died?: boolean; legion?: boolean; fight?: string | null }
   nearby: { world?: number | null; position: Nearby['position']; monsters: Nearby['monsters'] }
-  cubes: { cubes: Omit<Cube, 'seenAt'>[] }
-  cubeOpened: { id: number; template?: number; position?: [number, number] }
   expeditions: { entries?: { world: number; cubes: number; flag?: number }[] }
   characterList: { ts?: number; characters?: ListedCharacter[] }
   counters: Login & { values: Record<string, number[]> }

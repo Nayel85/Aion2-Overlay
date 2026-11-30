@@ -60,9 +60,10 @@
 //!   {"type": "craftStart", "recipe", "outcome": 0 failed | 1 plain | 13 proc, "durationMs"}   a craft starting, its outcome already known
 //!   {"type": "craftResult", "recipe", "item"}   what a craft made
 //!   {"type": "craftDone", "recipe"}   a craft over, made or failed
-//!   {"type": "spot", "id", "template", "world", "position": [x, y], "created": ms | null}   a gathering spot in view (the map's frame), (re)spawned at `created`
-//!   {"type": "spotsInView", "world", "position": [x, y], "spots": [[x, y]...]}   where you surely are, and the gathering spots in view (each 500 units or 10 s)
-//!   {"type": "spotGone", "id", "template", "world", "position": [x, y], "depleted"}   a gathering spot gone: depleted, else out of view
+//!   {"type": "objects", "objects": [{"id", "kind": "cube" | "spot", "template", "position": [x, y], "height", "createdAt": ms | null}]}   the objects in view the overlay follows, all (a snapshot; none: another zone)
+//!   {"type": "objectIn", ...an object, "world"}   one come into view: a Hidden Cube, a gathering spot ((re)spawned at `createdAt`, the server's clock)
+//!   {"type": "objectOut", ...an object, "world", "used"}   one gone from view: used (a cube opened, a spot depleted, by you or anyone near), else out of range
+//!   {"type": "objectsInView", "world", "position": [x, y], "objects": [{"kind", "position"}]}   where you surely are, and the objects in view (each 500 units or 10 s)
 //!   {"type": "gatherEnd", "node"}   the gathering over: done (its result follows) or given up
 //!   {"type": "gatherStart", "node", "template" | null, "try", "outcome": 1 gathered | 7 ranked up | 0 failed, "grade", "doubled", "durationMs"}   a gathering starting, its outcome already known
 //!   {"type": "partyDebuffs", "debuffs": {"<entity>": [buff as in "buffs"]}}   what is on your party, you too (debuffs, shields...), as it changes
@@ -75,13 +76,11 @@
 //!   {"type": "pvpKill", "killer": {"name", "server", "guild"}, "victim": {...} | null, "mine", "died", "legion"}
 //!   {"type": "snapshot", "pets": [...]}               answer to "snapshot" (then a nearby)
 //!   {"type": "nearby", "world": 1010, "position": [x, y] | null, "monsters": [{"npc", "count"}]}
-//!   {"type": "cubes", "cubes": [{"id", "template", "position": [x, y], "height", "createdAt": ms | null}]}
 //!                                                     the Hidden Cubes in view (within ~100 m), when they change
 //!   {"type": "dutyBoard", "opened", "rerolls", "expires": ms | null, "missions": [{"quest", "place", "rewards": [{"item", "amount", "chance"}]}]}
 //!                                                     the duty board (`1C 8D`), the offered missions too; `opened` right after you opened, rerolled or took from it
 //!   {"type": "expeditions", "entries": [{"world", "cubes", "flag"}]}   each expedition's cubes toward its guaranteed chest, at login (`12 57`)
 //!   {"type": "dutyTaken", "quest", "place"}           a duty mission taken (`11 8D`)
-//!   {"type": "cubeOpened", "id", "template", "position": [x, y]}   a Hidden Cube in view opened (`35 36` reason 04), by you or someone near
 //!   {"type": "dps", ...DpsData}                       the meter, when it changes (else every 5 s)
 //!   {"type": "ping", "ms": 42 | null}                 your ping to the game server, when it changes
 //!   {"type": "buffs", "buffs": [{"id", "stacks", "endsAt", "startedAt", "by", "skill", "mine", "debuff", "passive"}]}
@@ -596,7 +595,7 @@ impl Sidecar {
                     let mut t = self.tracker.lock();
                     emit(&event("snapshot", json!({ "pets": t.snapshot() })));
                     emit(&event("nearby", t.nearby()));
-                    emit(&event("cubes", json!({ "cubes": t.cubes() })));
+                    emit(&event("objects", json!({ "objects": t.objects() })));
                 }
                 "set" => {
                     let souls = msg["souls"].as_u64().ok_or("no souls")? as u32;

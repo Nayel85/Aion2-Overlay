@@ -97,7 +97,8 @@ export function startGather(): void {
     const plain = gatherStore.plainOf(template)
     return plain === null ? null : (resourceName(plain) ?? null)
   })
-  tracker.onEvent('spot', (ev) => {
+  tracker.onEvent('objectIn', (ev) => {
+    if (ev.kind !== 'spot') return
     const template = ev.template
     const world = ev.world
     const [x, y] = ev.position
@@ -122,7 +123,7 @@ export function startGather(): void {
       keep()
     }
   })
-  tracker.onEvent('spotsInView', (ev) => gatherMap.view(ev.world, ev.position, ev.spots ?? []))
+  tracker.onEvent('objectsInView', (ev) => gatherMap.view(ev.world, ev.position, (ev.objects ?? []).filter((o) => o.kind === 'spot').map((o) => o.position)))
   tracker.onEvent('gatherStart', (ev) => {
     const code = ev.outcome
     const grade = ev.grade ?? 1

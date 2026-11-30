@@ -7,7 +7,7 @@ import { groupSizeAt } from '@shared/instances.ts'
 import { defineStore } from 'pinia'
 import { computed, reactive, ref, toRaw } from 'vue'
 import { SETTINGS_DEFAULTS, type SettingKey, type Settings } from '@shared/settings.ts'
-import { canAttack, MAX_LEVEL, pvpSummary, NO_NEARBY, type AggroMob, type Cube, type Enemy, type Nearby, type TargetPlayer, type Pet, type ShopStock, type SoulToast, type TrackerStatus } from '@shared/tracker.ts'
+import { canAttack, MAX_LEVEL, pvpSummary, NO_NEARBY, type AggroMob, type Cube, type Enemy, type InView, VIEW_RANGE, type Nearby, type TargetPlayer, type Pet, type ShopStock, type SoulToast, type TrackerStatus } from '@shared/tracker.ts'
 import { kinaPerHour, kinaSeries, NO_KINA, type KinaSession } from '@shared/kina.ts'
 import { NO_ABYSS, type AbyssSession, type RiftFarm } from '@shared/abyss.ts'
 import { perHour, series } from '@shared/earnings.ts'
@@ -73,7 +73,9 @@ export const useApp = defineStore('app', () => {
   /** Player kills around you, oldest first (the PvP Log and the kill feed). */
   /** The Hidden Cubes in view (within about 100 m). */
   const pvpStats = ref(pvpSummary([]))
-  const cubes = ref<Cube[]>([])
+  /** The objects in view (Hidden Cubes, gathering spots: main/inView.ts), and how far the game shows them. */
+  const inView = ref<InView>({ objects: [], viewRange: VIEW_RANGE })
+  const cubes = computed<Cube[]>(() => inView.value.objects.filter((o) => o.kind === 'cube'))
   const enemies = ref<Enemy[]>([])
   /** In the Abyss: everyone there can attack you. */
   const inAbyss = computed(() => abyssWorld(nearby.value.world))
@@ -204,7 +206,7 @@ export const useApp = defineStore('app', () => {
       pvpStats.value = pvpSummary(k)
     })
     api.on('tracker:pvpSummary', (s) => (pvpStats.value = s))
-    api.on('tracker:cubes', (c) => (cubes.value = c))
+    api.on('tracker:inView', (v) => (inView.value = v))
     api.on('tracker:enemies', (e) => (enemies.value = e))
     api.on('tracker:aggro', (a) => (aggro.value = a))
     api.on('tracker:target', (t) => (target.value = t))
@@ -229,7 +231,7 @@ export const useApp = defineStore('app', () => {
     const t = await api.invoke('tracker:get', false)
     status.value = t.status
     pvpStats.value = t.pvpSummary ?? pvpSummary(t.pvp)
-    cubes.value = t.cubes
+    inView.value = t.inView
     enemies.value = t.enemies
     aggro.value = t.aggro
     target.value = t.target
@@ -278,7 +280,7 @@ export const useApp = defineStore('app', () => {
   }
 
   return {
-    inInstance, groupSize, aggro, settings, applicants, combatAt, party, flight, gather, status, pets, toasts, fighting, collectionView, shop, kina, kinaRate, kinaTimeline, abyss, abyssRate, abyssTimeline, rifts, alerting, timerFocus, fieldBosses, characters, corridors, counters, timerItems, sessions, allSessions, inventories, pvpStats, cubes, enemies, inAbyss, isThreat, threats, target, buffs, hudEditing, panelVisible, ready, sessionSouls, recentPets, openPetId, nearby,
+    inInstance, groupSize, aggro, settings, applicants, combatAt, party, flight, gather, status, pets, toasts, fighting, collectionView, shop, kina, kinaRate, kinaTimeline, abyss, abyssRate, abyssTimeline, rifts, alerting, timerFocus, fieldBosses, characters, corridors, counters, timerItems, sessions, allSessions, inventories, pvpStats, inView, cubes, enemies, inAbyss, isThreat, threats, target, buffs, hudEditing, panelVisible, ready, sessionSouls, recentPets, openPetId, nearby,
     init, set, setHud, togglePin, openPet, hiddenPet,
   }
 })

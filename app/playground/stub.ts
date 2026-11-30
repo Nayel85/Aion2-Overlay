@@ -4,7 +4,7 @@
  */
 import { SETTINGS_DEFAULTS, normalise, type SettingKey, type Settings } from '@shared/settings.ts'
 import { currentSeason, type AbyssGain } from '@shared/abyss.ts'
-import type { Cube, Enemy, PvpKill, TargetPlayer } from '@shared/tracker.ts'
+import { VIEW_RANGE, type Enemy, type InView, type PvpKill, type TargetPlayer } from '@shared/tracker.ts'
 import type { MeterData, MeterRow } from '@shared/meter.ts'
 
 type Fn = (payload: never) => void
@@ -19,7 +19,7 @@ settings.unified.enabled = true
 settings.language = 'en'
 
 let pvp: PvpKill[] = []
-let cubes: Cube[] = []
+let inView: InView = { objects: [], viewRange: VIEW_RANGE }
 let enemies: Enemy[] = []
 let target: TargetPlayer | null = null
 let fieldBosses: Record<number, { up: boolean; at: number; seen: number }> = {}
@@ -48,7 +48,7 @@ const abyss = () => {
 const tracker = () => ({
   status: { state: 'locked', detail: null, lastPacketAgo: 1, gameActive: true, replay: false, synced: null, dataFile: null, character: ME, server: 1104, level: 45, npcapMissing: false },
   pets, nearby: { world: 1010, position: [-5000, -8000], positionAt: now(), monsters: [{ npc: 2100075, count: 6 }, { npc: 2100601, count: 3 }] }, shop: [], kina, abyss: abyss(), rifts: [],
-  fieldBosses, pvp, cubes, enemies, target,
+  fieldBosses, pvp, inView, enemies, target,
 })
 
 /** Join requests, as main keeps them (the Applicants widget). */
@@ -251,12 +251,12 @@ export const sim = {
     emit('tracker:fieldBosses', fieldBosses)
   },
   cube(): void {
-    cubes = [{ id: 1, template: 1, position: [-5600, -8900], height: 0, createdAt: null, seenAt: now() }]
-    emit('tracker:cubes', cubes)
+    inView = { ...inView, objects: [{ id: 1, kind: 'cube', template: 1, zone: 1010, position: [-5600, -8900], height: 0, createdAt: null, seenAt: now(), name: null }] }
+    emit('tracker:inView', inView)
   },
   noCube(): void {
-    cubes = []
-    emit('tracker:cubes', cubes)
+    inView = { ...inView, objects: [] }
+    emit('tracker:inView', inView)
   },
   died(): void {
     pvp = [...pvp, { at: now(), killer: { name: 'Kyune', server: 2104, guild: 'Black Wings' }, victim: { name: ME, server: 1104 }, mine: false, died: true, legion: false, place: { world: 1010, position: [-4800, -7000] } } as PvpKill]
@@ -279,12 +279,12 @@ export const sim = {
     if (loop) clearInterval(loop)
     loop = null
     fight = null
-    pvp = []; cubes = []; enemies = []; target = null; fieldBosses = {}; guildEvents = []; gains = []
+    pvp = []; inView = { ...inView, objects: [] }; enemies = []; target = null; fieldBosses = {}; guildEvents = []; gains = []
     kina = { ...kina, earned: 0, activeMs: 0, lastAt: null, gains: [] }
     meter = idleMeter()
     emit('meter:dps', meter)
     emit('tracker:target', null)
-    emit('tracker:enemies', enemies); emit('tracker:cubes', cubes); emit('tracker:pvp', pvp)
+    emit('tracker:enemies', enemies); emit('tracker:inView', inView); emit('tracker:pvp', pvp)
     emit('tracker:fieldBosses', fieldBosses); emit('tracker:kina', kina); emit('tracker:abyss', abyss())
     emit('guildEvents:state', { state: 'ok', message: null, member: null, events: [], live: false, dismissed: [], at: now() })
   },

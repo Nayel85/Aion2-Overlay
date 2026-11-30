@@ -1,37 +1,103 @@
-//! What is around you: where you are (your moves, the misread jumps left out), the Hidden Cubes in view.
+//! What is around you: where you are (your moves, the misread jumps left out), the objects in view the
+//! overlay follows (Hidden Cubes, gathering spots): one list, told to the app as each comes and goes.
 //! Methods of `Tracker` (mod.rs), called from its `frame` as the messages come.
 
 use super::*;
 
-/// After you arrive somewhere, the spots around come within this (a zone's load sends them at once).
-const SPOTS_SETTLE_MS: i64 = 5_000;
+/// After you arrive somewhere, the objects around come within this (a zone's load sends them at once).
+const SETTLE_MS: i64 = 5_000;
+
+/// The objects in view the overlay follows.
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub(super) enum Kind {
+    /// A Hidden Cube (CUBE_TEMPLATES): sent once you are within about 100 m.
+    Cube,
+    /// A gathering spot (templates 1500000 up, one per resource).
+    Spot,
+}
+
+impl Kind {
+    fn of(template: u32) -> Option<Kind> {
+        if CUBE_TEMPLATES.contains(&template) {
+            Some(Kind::Cube)
+        } else if (1_500_000..1_501_000).contains(&template) {
+            Some(Kind::Spot)
+        } else {
+            None
+        }
+    }
+
+    fn name(self) -> &'static str {
+        match self {
+            Kind::Cube => "cube",
+            Kind::Spot => "spot",
+        }
+    }
+}
+
+/// An object in view: where (the map data's x, -y), how high, and when it (re)spawned (the server's clock).
+#[derive(Clone, Debug)]
+pub(super) struct InView {
+    pub id: u32,
+    pub template: u32,
+    pub kind: Kind,
+    pub position: [i64; 2],
+    pub height: i64,
+    pub created_ms: Option<u64>,
+}
+
+impl InView {
+    fn json(&self) -> Value {
+        json!({ "id": self.id, "kind": self.kind.name(), "template": self.template, "position": self.position, "height": self.height, "createdAt": self.created_ms })
+    }
+}
 
 impl Tracker {
-    /// The cubes in view, as the overlay shows them: where (the map data's x, -y), how high,
-    /// and since when they exist.
-    pub fn cubes(&self) -> Value {
-        let mut list: Vec<&p::ObjectSpawn> = self.cubes.values().collect();
-        list.sort_by_key(|c| c.id);
-        Value::Array(
-            list.into_iter()
-                .map(|c| {
-                    json!({
-                        "id": c.id, "template": c.template, "position": [c.x.round() as i64, (-c.y).round() as i64],
-                        "height": c.z.round() as i64, "createdAt": c.created_ms,
-                    })
-                })
-                .collect(),
-        )
+    /// The objects in view, as the overlay shows them.
+    pub fn objects(&self) -> Value {
+        let mut list: Vec<&InView> = self.in_view.values().collect();
+        list.sort_by_key(|o| o.id);
+        Value::Array(list.into_iter().map(InView::json).collect())
     }
 
-    pub(super) fn cubes_changed(&self, ts: i64) {
-        (self.emit)(json!({ "type": "cubes", "ts": ts, "cubes": self.cubes() }));
+    /// An object come into view (`objectIn`): one the overlay follows, kept.
+    pub(super) fn object_in(&mut self, ts: i64, o: &p::ObjectSpawn) {
+        let Some(kind) = Kind::of(o.template) else { return };
+        let seen = InView { id: o.id, template: o.template, kind, position: [o.x.round() as i64, (-o.y).round() as i64], height: o.z.round() as i64, created_ms: o.created_ms };
+        // A long session without removals is trimmed.
+        if self.in_view.len() > 3000 {
+            self.in_view.clear();
+        }
+        if self.in_view.insert(o.id, seen.clone()).is_none() && kind == Kind::Cube {
+            tracing::info!("hidden cube {} (template {}) at {:.0}, {:.0}", o.id, o.template, o.x, o.y);
+        }
+        let mut ev = seen.json();
+        ev["type"] = json!("objectIn");
+        ev["ts"] = json!(ts);
+        ev["world"] = json!(self.world_now());
+        (self.emit)(ev);
     }
 
-    pub(super) fn clear_cubes(&mut self) {
-        if !self.cubes.is_empty() {
-            self.cubes.clear();
-            (self.emit)(json!({ "type": "cubes", "cubes": [] }));
+    /// An object gone from view (`objectOut`): `used` (04) a cube opened or a spot depleted, by you or
+    /// anyone near; else out of range (01).
+    pub(super) fn object_out(&mut self, ts: i64, id: u32, reason: u8) {
+        let Some(o) = self.in_view.remove(&id) else { return };
+        if o.kind == Kind::Cube {
+            tracing::info!("hidden cube {id} gone (reason {reason})");
+        }
+        let mut ev = o.json();
+        ev["type"] = json!("objectOut");
+        ev["ts"] = json!(ts);
+        ev["world"] = json!(self.world_now());
+        ev["used"] = json!(reason == 4);
+        (self.emit)(ev);
+    }
+
+    /// None in view any more (another zone, character): the list told empty.
+    pub(super) fn clear_in_view(&mut self) {
+        if !self.in_view.is_empty() {
+            self.in_view.clear();
+            (self.emit)(json!({ "type": "objects", "objects": [] }));
         }
     }
 
@@ -42,7 +108,7 @@ impl Tracker {
         self.position_exact = exact;
         self.nearby_dirty = true;
         if exact {
-            self.spots_view(ts);
+            self.objects_view(ts);
         }
     }
 
@@ -52,22 +118,22 @@ impl Tracker {
         self.world.or(self.store.world)
     }
 
-    /// Where you are and the gathering spots in view there (`spotsInView`): the app tells by them the
-    /// map's points that are not there. Only from where you surely are, a while after you arrived (the
-    /// spots coming then), each 500 units moved or 10 s.
-    fn spots_view(&mut self, ts: i64) {
+    /// Where you surely are and the objects in view there (`objectsInView`): how far the game shows
+    /// them, and the gathering map's points that are not there. Only a while after you arrived (the
+    /// objects coming then), each 500 units moved or 10 s.
+    fn objects_view(&mut self, ts: i64) {
         let (Some((x, y)), Some(world)) = (self.position, self.world_now()) else { return };
-        if ts - self.arrived_ms < SPOTS_SETTLE_MS {
+        if ts - self.arrived_ms < SETTLE_MS {
             return;
         }
-        if let Some((at, (lx, ly))) = self.spots_told {
+        if let Some((at, (lx, ly))) = self.view_told {
             if ts - at < 10_000 && (lx - x).hypot(ly - y) < 500.0 {
                 return;
             }
         }
-        self.spots_told = Some((ts, (x, y)));
-        let spots: Vec<[i64; 2]> = self.spots.values().map(|(_, p)| *p).collect();
-        (self.emit)(json!({ "type": "spotsInView", "ts": ts, "world": world, "position": [x.round() as i64, y.round() as i64], "spots": spots }));
+        self.view_told = Some((ts, (x, y)));
+        let objects: Vec<Value> = self.in_view.values().map(|o| json!({ "kind": o.kind.name(), "position": o.position })).collect();
+        (self.emit)(json!({ "type": "objectsInView", "ts": ts, "world": world, "position": [x.round() as i64, y.round() as i64], "objects": objects }));
     }
 
     /// Game (x, y) is too far from your last place for the time since: a misread.
