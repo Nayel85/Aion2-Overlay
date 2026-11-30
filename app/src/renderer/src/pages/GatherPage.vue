@@ -60,7 +60,7 @@ const wanted = (g: GatherForecast): boolean => {
 
 const shownGather = computed<GatherForecast | null>(() => (preview.value ? SAMPLE : store.gather && wanted(store.gather) ? store.gather : null))
 const kind = computed(() => (shownGather.value ? kindOf(shownGather.value) : null))
-/** A failure red, a craft's proc green, a gathering's x2 or x3 gold. */
+/** A failure red, a craft's proc green; a gathering's x2 or x3 told by its gold badge, the ring its item's grade. */
 const FAIL = '#d73a3a'
 const PROC = '#3fb950'
 const GOLD = '#f5d77a'
@@ -70,10 +70,10 @@ const colour = computed(() => {
   const g = shownGather.value
   if (kind.value === 'fail') return FAIL
   if (kind.value === 'proc') return PROC
-  // A rank up in its item's grade colour, or, the item not known, the grade rolled's (2 Fine...);
-  // a gathering's x2 or x3 in gold.
+  // A rank up in its item's grade colour, or, the item not known, the grade rolled's (2 Fine...).
+  // A plain item twice stays plain: gold is a Radiant's in game (a Ruby x2 read as one, 2026-11-30).
   const grade = g?.item ? g.item.grade : g?.grade ? g.grade * 10 + 1 : 0
-  if (kind.value === 'rare') return (g?.outcome === 'rankUp' && gradeColour(grade)) || GOLD
+  if (kind.value === 'rare' && g?.outcome === 'rankUp') return gradeColour(grade) ?? GOLD
   return '#9aa0ac'
 })
 const shown = computed(() => cfg.value.enabled && !!shownGather.value)
@@ -222,7 +222,7 @@ onMounted(() => {
           <span
             v-if="timesOf(shownGather) > 1"
             class="absolute -bottom-0.5 -right-1 rounded-full px-1 font-bold leading-tight text-black shadow ring-1 ring-black/50"
-            :style="{ background: colour, fontSize: `${11 * cfg.scale}px` }"
+            :style="{ background: GOLD, fontSize: `${11 * cfg.scale}px` }"
           >x{{ timesOf(shownGather) }}</span>
         </div>
 
