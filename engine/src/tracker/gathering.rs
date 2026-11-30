@@ -38,6 +38,10 @@ impl Tracker {
                     let template = self.objects.get(&node).copied();
                     (self.emit)(json!({ "type": "gatherStart", "ts": ts, "node": node, "template": template, "try": tries, "outcome": outcome, "grade": grade, "doubled": doubled, "durationMs": ms,
                         "rolls": rolls.iter().map(|r| json!({ "ms": r.ms, "success": r.success, "failure": r.failure, "luck": r.luck, "doubled": r.doubled, "skills": r.skills })).collect::<Vec<_>>() }));
+                    // You stand at the spot you gather: where you are (the game tells you none of your moves).
+                    if let Some(&(_, [x, y])) = self.spots.get(&node) {
+                        self.move_to(ts, x as f32, -(y as f32), true);
+                    }
                 }
             }
             p::OP_GATHER => {

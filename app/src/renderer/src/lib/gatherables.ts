@@ -92,11 +92,15 @@ export interface SpotMark {
   by: number | null
 }
 
-/** A depleted spot's label: the minutes before it can be back, "?" once it can (until it should). */
+/**
+ * A depleted spot's label: the minutes before it can be back to those before it should ("4-7m"), then
+ * those before it should only ("<3m"); none while its kind's delays are not known.
+ */
 export function spotLabel(s: SpotMark, now: number): string | null {
-  if (s.from === null) return null
-  const left = s.from - now
-  return left <= 0 ? '?' : left < 60_000 ? '<1m' : `${Math.ceil(left / 60_000)}m`
+  if (s.from === null || s.by === null) return null
+  const min = (ms: number): number => Math.max(1, Math.ceil(ms / 60_000))
+  if (s.from > now) return min(s.from - now) === min(s.by - now) ? `${min(s.by - now)}m` : `${min(s.from - now)}-${min(s.by - now)}m`
+  return `<${min(s.by - now)}m`
 }
 
 const spots = shallowRef<GatherSpots>({ depleted: [], back: [] })

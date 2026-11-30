@@ -513,11 +513,17 @@ function draw(): void {
       ctx.stroke()
       continue
     }
-    ctx.arc(x, y, size / 2, 0, Math.PI * 2)
-    ctx.fillStyle = 'rgba(17,24,39,0.7)'
+    // Its icon hidden: a grey disc, struck through.
+    ctx.arc(x, y, size / 2 + 1, 0, Math.PI * 2)
+    ctx.fillStyle = '#374151'
     ctx.fill()
     ctx.strokeStyle = '#9ca3af'
     ctx.lineWidth = 1
+    ctx.stroke()
+    ctx.beginPath()
+    ctx.moveTo(x - size / 3, y + size / 3)
+    ctx.lineTo(x + size / 3, y - size / 3)
+    ctx.lineWidth = 1.5
     ctx.stroke()
     const label = spotLabel(s, spotsNow.value)
     if (label === null) continue

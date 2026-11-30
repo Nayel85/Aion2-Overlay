@@ -350,7 +350,16 @@ defineExpose({ fit, recentre })
         <!-- Gathering spots: depleted ones greyed with their time left, those just back ringed. -->
         <g v-for="(s, i) in picked ? [] : spotXY" :key="`spot-${i}`" :transform="`translate(${s.xy[0]} ${s.xy[1]})`">
           <template v-if="s.state === 'depleted'">
-            <circle :r="iconPx / 2 / view.k" fill="#111827" fill-opacity="0.7" stroke="#9ca3af" :stroke-width="1 / view.k" />
+            <!-- Its icon hidden: a grey disc, struck through. -->
+            <circle :r="(iconPx / 2 + 1) / view.k" fill="#374151" stroke="#9ca3af" :stroke-width="1 / view.k" />
+            <line
+              :x1="-iconPx / 3 / view.k"
+              :y1="iconPx / 3 / view.k"
+              :x2="iconPx / 3 / view.k"
+              :y2="-iconPx / 3 / view.k"
+              stroke="#9ca3af"
+              :stroke-width="1.5 / view.k"
+            />
             <text
               v-if="s.label"
               :y="(iconPx / 2 + 9) / view.k"

@@ -43,6 +43,11 @@ export const BACK_SHOWN_MS = 120_000
 /** A depletion not seen back after this long is forgotten (respawned meanwhile, out of view). */
 export const DEPLETED_KEPT_MS = 12 * 3_600_000
 const DELAYS_KEPT = 20
+/**
+ * Back sooner than this is no respawn: the owner's of 2026-11-30 saw a log spot "back" 3.6 s after it
+ * was depleted (the spot replaced as it was emptied, not regrown), the others 33 s to 11 min.
+ */
+export const MIN_RESPAWN_MS = 60_000
 
 const same = (a: SpotAt, b: SpotAt): boolean => a.zone === b.zone && a.template === b.template && Math.hypot(a.x - b.x, a.y - b.y) < SAME_AT
 
@@ -52,7 +57,7 @@ const same = (a: SpotAt, b: SpotAt): boolean => a.zone === b.zone && a.template 
  * a delay seen longer than it is, never shorter: the longest ones are the least sure.
  */
 export const respawnDelay = (state: RespawnState, template: number): { from: number; by: number } | null => {
-  const d = [...(state.delays[template] ?? [])].sort((a, b) => a - b)
+  const d = (state.delays[template] ?? []).filter((v) => v >= MIN_RESPAWN_MS).sort((a, b) => a - b)
   return d.length ? { from: d[0]!, by: d[Math.floor((d.length - 1) * 0.8)]! } : null
 }
 
@@ -68,6 +73,8 @@ export function spotDepleted(state: RespawnState, spot: SpotAt, now: number): Re
  */
 export function spotSeen(state: RespawnState, spot: SpotAt, created: number | null, now: number): { state: RespawnState; back: boolean } {
   const was = state.depleted.find((d) => same(d, spot))
+  // Back right after it was depleted: no respawn, still depleted.
+  if (was && created !== null && created > was.at && created - was.at < MIN_RESPAWN_MS) return { state, back: false }
   const back = created !== null && now - created < JUST_BACK_MS && created <= now + 5_000
   if (!was) return { state, back }
   let delays = state.delays

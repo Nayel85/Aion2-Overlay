@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { DEPLETED_KEPT_MS, respawnDelay, shownSpots, spotDepleted, spotSeen, type RespawnState } from '../src/shared/gatherRespawn.ts'
+import { DEPLETED_KEPT_MS, MIN_RESPAWN_MS, respawnDelay, shownSpots, spotDepleted, spotSeen, type RespawnState } from '../src/shared/gatherRespawn.ts'
 
 const ODYLE = { zone: 1010, template: 1_500_000, x: -124_720, y: -106_720 }
 const empty: RespawnState = { depleted: [], delays: {} }
@@ -40,4 +40,13 @@ test('seen with its creation before the depletion: not the one depleted; old dep
   assert.equal(seen.state, s)
   const later = spotDepleted(s, { ...ODYLE, x: 0 }, 1_000_000 + DEPLETED_KEPT_MS)
   assert.equal(later.depleted.length, 1)
+})
+
+test('back right after it was depleted is no respawn: still depleted, no delay learnt', () => {
+  const s = spotDepleted(empty, ODYLE, 1_000_000)
+  const seen = spotSeen(s, ODYLE, 1_003_625, 1_004_000)
+  assert.equal(seen.state, s)
+  assert.equal(seen.back, false)
+  // And one kept before is left out.
+  assert.deepEqual(respawnDelay({ depleted: [], delays: { '1500000': [3_625, MIN_RESPAWN_MS, 120_000] } }, ODYLE.template), { from: MIN_RESPAWN_MS, by: MIN_RESPAWN_MS })
 })
