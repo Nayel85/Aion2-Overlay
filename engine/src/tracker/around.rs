@@ -17,7 +17,7 @@ pub(super) enum Kind {
 }
 
 impl Kind {
-    fn of(template: u32) -> Option<Kind> {
+    pub(super) fn of(template: u32) -> Option<Kind> {
         if CUBE_TEMPLATES.contains(&template) {
             Some(Kind::Cube)
         } else if (1_500_000..1_501_000).contains(&template) {
@@ -27,7 +27,7 @@ impl Kind {
         }
     }
 
-    fn name(self) -> &'static str {
+    pub(super) fn name(self) -> &'static str {
         match self {
             Kind::Cube => "cube",
             Kind::Spot => "spot",

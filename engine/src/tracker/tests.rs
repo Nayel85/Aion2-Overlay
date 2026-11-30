@@ -526,3 +526,101 @@ fn spots_view_range() {
         println!("{name}: {} spots, distance min {} p10 {} p50 {} p90 {} max {}", v.len(), q(0.0), q(0.1), q(0.5), q(0.9), q(1.0));
     }
 }
+
+/// How far you see, by what comes into view and goes out of it while your place is sure (an exact
+/// one, under 2 s old): monsters (`41 36`, their place in the spawn; `42 36` flag 1 out of range,
+/// from where they came in), players (`45 36` / `47 36`) and objects (`34 36` / `35 36` reason 1).
+/// Also as the largest of |dx|, |dy| (a square of cells would show there).
+/// `SPOTS_LOG=<dir> cargo test --release view_edge -- --ignored --nocapture`
+#[test]
+#[ignore]
+fn view_edge() {
+    let Ok(dir) = std::env::var("SPOTS_LOG") else { return };
+    let mut files: Vec<_> = std::fs::read_dir(&dir).unwrap().filter_map(|e| e.ok()).map(|e| e.path()).collect();
+    files.sort();
+    let mut stats: std::collections::BTreeMap<String, (Vec<f32>, Vec<f32>)> = Default::default();
+    for path in files {
+        let (mut t, _events) = tracker();
+        let mut placed: HashMap<u32, (f32, f32)> = HashMap::new();
+        let mut kinds: HashMap<u32, &str> = HashMap::new();
+        for line in std::fs::read_to_string(&path).unwrap_or_default().lines() {
+            let parts: Vec<&str> = line.split('|').map(str::trim).collect();
+            let tm: Vec<f64> = parts.first().map(|x| x.split(':').filter_map(|v| v.parse().ok()).collect()).unwrap_or_default();
+            if parts.len() != 4 || tm.len() != 3 {
+                continue;
+            }
+            let ms = ((tm[0] * 3600.0 + tm[1] * 60.0 + tm[2]) * 1000.0) as i64;
+            let bytes: Vec<u8> = (0..parts[3].len()).step_by(2).filter_map(|i| u8::from_str_radix(parts[3].get(i..i + 2)?, 16).ok()).collect();
+            let mut f = Vec::new();
+            let mut n = bytes.len() as u32 + 3;
+            loop {
+                let b = (n & 0x7f) as u8;
+                n >>= 7;
+                if n == 0 {
+                    f.push(b);
+                    break;
+                }
+                f.push(b | 0x80);
+            }
+            f.extend_from_slice(&bytes);
+            // What comes and goes, at the map's (x, -y).
+            let mut ev: Vec<(&str, bool, (f32, f32))> = Vec::new();
+            if let Some(b) = p::body(&f, p::OP_SPAWN) {
+                if let (Some((e, _)), Some(at)) = (p::varint(b, 0), (0..b.len().min(120)).find_map(|o| {
+                    let (x, y, z) = (p::f32_at(b, o)?, p::f32_at(b, o + 4)?, p::f32_at(b, o + 8)?);
+                    let coord = |v: f32| (1000.0..500_000.0).contains(&v.abs());
+                    (coord(x) && coord(y) && z.abs() < 100_000.0).then_some((x, y))
+                })) {
+                    placed.insert(e, (at.0, -at.1));
+                    ev.push(("monster", true, (at.0, -at.1)));
+                }
+            }
+            if let Some((e, flag)) = p::death(&f) {
+                if let Some(at) = placed.remove(&e) {
+                    if flag == 1 {
+                        ev.push(("monster", false, at));
+                    }
+                }
+            }
+            if let Some(pl) = p::player(&f) {
+                if let Some(at) = pl.place {
+                    placed.insert(pl.entity, (at.0, -at.1));
+                    ev.push(("player", true, (at.0, -at.1)));
+                }
+            }
+            if let Some(e) = p::player_gone(&f) {
+                if let Some(at) = placed.remove(&e) {
+                    ev.push(("player", false, at));
+                }
+            }
+            if let Some(o) = p::object_spawn(&f) {
+                placed.insert(o.id, (o.x, -o.y));
+                kinds.insert(o.id, Kind::of(o.template).map_or("object", |k| k.name()));
+                ev.push((kinds[&o.id], true, (o.x, -o.y)));
+            }
+            if let Some((id, reason)) = p::object_removed(&f) {
+                if let Some(at) = placed.remove(&id) {
+                    if reason == 1 {
+                        ev.push((kinds.get(&id).copied().unwrap_or("object"), false, at));
+                    }
+                }
+            }
+            t.frame(ms, &f);
+            let (Some((px, py)), true) = (t.position, t.position_exact && ms - t.position_ms <= std::env::var("VIEW_AGE").ok().and_then(|v| v.parse().ok()).unwrap_or(2_000)) else { continue };
+            for (kind, came, (x, y)) in ev {
+                let d = (px - x).hypot(py - y);
+                let c = (px - x).abs().max((py - y).abs());
+                let s = stats.entry(format!("{kind} {}", if came { "in " } else { "out" })).or_default();
+                s.0.push(d);
+                s.1.push(c);
+            }
+        }
+    }
+    for (name, (mut d, mut c)) in stats {
+        for (what, v) in [("distance", &mut d), ("max |dx|,|dy|", &mut c)] {
+            v.sort_by(|a, b| a.partial_cmp(b).unwrap());
+            let q = |p: f64| v.get(((v.len() as f64 - 1.0) * p) as usize).copied().unwrap_or(0.0).round();
+            println!("{name} {what}: {} | min {} p10 {} p25 {} p50 {} p75 {} p90 {} max {}", v.len(), q(0.0), q(0.1), q(0.25), q(0.5), q(0.75), q(0.9), q(1.0));
+        }
+    }
+}
