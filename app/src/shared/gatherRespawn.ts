@@ -25,9 +25,12 @@ export interface RespawnState {
   delays: Record<string, number[]>
 }
 
-/** What the maps show: [zone, x, y, depleted at, back at as its kind's delay says (null: not known)]; back: [zone, x, y, at]. */
+/**
+ * What the maps show: [zone, x, y, depleted at, back from, back by (its kind's delays: null while not
+ * known)]; back: [zone, x, y, at].
+ */
 export interface GatherSpots {
-  depleted: [zone: number, x: number, y: number, at: number, backAt: number | null][]
+  depleted: [zone: number, x: number, y: number, at: number, from: number | null, by: number | null][]
   back: [zone: number, x: number, y: number, at: number][]
 }
 
@@ -44,12 +47,13 @@ const DELAYS_KEPT = 20
 const same = (a: SpotAt, b: SpotAt): boolean => a.zone === b.zone && a.template === b.template && Math.hypot(a.x - b.x, a.y - b.y) < SAME_AT
 
 /**
- * A kind's respawn delay: the shortest seen. A spot depleted again by someone out of your view between
- * makes a delay seen longer than it is, never shorter.
+ * A kind's respawn delay, random (the game says nothing of it, the guides neither): from the shortest
+ * seen to the longest but the top fifth. A spot depleted again by someone out of your view between makes
+ * a delay seen longer than it is, never shorter: the longest ones are the least sure.
  */
-export const respawnDelay = (state: RespawnState, template: number): number | null => {
-  const d = state.delays[template]
-  return d?.length ? Math.min(...d) : null
+export const respawnDelay = (state: RespawnState, template: number): { from: number; by: number } | null => {
+  const d = [...(state.delays[template] ?? [])].sort((a, b) => a - b)
+  return d.length ? { from: d[0]!, by: d[Math.floor((d.length - 1) * 0.8)]! } : null
 }
 
 /** A spot depleted. */
@@ -81,9 +85,9 @@ export function shownSpots(state: RespawnState, back: (SpotAt & { at: number })[
   return {
     depleted: state.depleted.flatMap((d): GatherSpots['depleted'] => {
       const delay = respawnDelay(state, d.template)
-      const backAt = delay === null ? null : d.at + delay
       // Its time come: back by now, out of view; no more shown as depleted.
-      return backAt !== null && backAt <= now ? [] : [[d.zone, d.x, d.y, d.at, backAt]]
+      if (delay && d.at + delay.by <= now) return []
+      return [[d.zone, d.x, d.y, d.at, delay && d.at + delay.from, delay && d.at + delay.by]]
     }),
     back: back.filter((b) => now - b.at < BACK_SHOWN_MS).map((b) => [b.zone, b.x, b.y, b.at]),
   }

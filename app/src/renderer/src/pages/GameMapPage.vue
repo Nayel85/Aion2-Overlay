@@ -6,7 +6,7 @@
 // With the game's map closed (or another one open) nothing matches, and nothing is drawn.
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { bridge } from '@/lib/bridge.ts'
-import { gatherLayers, useGatherables, useSpotMarks } from '@/lib/gatherables.ts'
+import { gatherLayers, spotLabel, useGatherables, useSpotMarks } from '@/lib/gatherables.ts'
 import { useNow } from '@/lib/now.ts'
 import { mapImage, nearbyPets, PET_COLORS, project, useSpawns , useCurrentWorld } from '@/lib/spawns.ts'
 import { useApp } from '@/stores/app.ts'
@@ -446,7 +446,7 @@ const pets = computed(() => {
 const gatherables = computed(() => (cfg.value.gatherables ? gatherLayers(gather.value, worldId.value, store.settings.gatherables.pinned) : []))
 const spots = useSpotMarks(() => worldId.value, () => cfg.value.gatherables)
 // A depleted spot's time left, by the minute.
-const spotsNow = useNow(15_000, () => spots.value.some((s) => s.backAt !== null))
+const spotsNow = useNow(15_000, () => spots.value.some((s) => s.from !== null))
 
 function draw(): void {
   const el = canvas.value
@@ -519,9 +519,8 @@ function draw(): void {
     ctx.strokeStyle = '#9ca3af'
     ctx.lineWidth = 1
     ctx.stroke()
-    if (s.backAt === null) continue
-    const left = Math.max(0, s.backAt - spotsNow.value)
-    const label = left < 60_000 ? '<1m' : `${Math.ceil(left / 60_000)}m`
+    const label = spotLabel(s, spotsNow.value)
+    if (label === null) continue
     ctx.lineWidth = 3
     ctx.strokeStyle = 'rgba(0,0,0,0.85)'
     ctx.strokeText(label, x, y + size / 2 + 11)

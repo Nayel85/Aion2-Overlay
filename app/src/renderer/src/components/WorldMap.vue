@@ -5,7 +5,7 @@
 // zoom), it keeps you in the middle instead, at that zoom, until you drag it; a double-click or 10 s
 // later it follows again. Hidden Cubes draw as golden cubes, gatherables as their icons.
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import type { IconLayer, SpotMark } from '@/lib/gatherables.ts'
+import { spotLabel, type IconLayer, type SpotMark } from '@/lib/gatherables.ts'
 import { useNow } from '@/lib/now.ts'
 import { mapImage, project, type World } from '@/lib/spawns.ts'
 import { petIcon, petInfo } from '@/lib/petDb.ts'
@@ -62,13 +62,9 @@ const enemyXY = computed(() =>
 const pinPath = (s: number): string =>
   `M0 0C${-0.12 * s} ${-0.35 * s} ${-0.38 * s} ${-0.5 * s} ${-0.38 * s} ${-0.72 * s}A${0.38 * s} ${0.38 * s} 0 1 1 ${0.38 * s} ${-0.72 * s}C${0.38 * s} ${-0.5 * s} ${0.12 * s} ${-0.35 * s} 0 0Z`
 // A depleted spot's time left, by the minute.
-const now = useNow(15_000, () => !!props.spots?.some((s) => s.backAt !== null))
+const now = useNow(15_000, () => !!props.spots?.some((s) => s.from !== null))
 const spotXY = computed(() =>
-  (props.spots ?? []).map((s) => {
-    const left = s.backAt === null ? null : Math.max(0, s.backAt - now.value)
-    const label = left === null ? null : left < 60_000 ? '<1m' : `${Math.ceil(left / 60_000)}m`
-    return { state: s.state, label, xy: project(props.world, s.position).map((v) => v * SIZE) as [number, number] }
-  }),
+  (props.spots ?? []).map((s) => ({ state: s.state, label: spotLabel(s, now.value), xy: project(props.world, s.position).map((v) => v * SIZE) as [number, number] })),
 )
 const iconXY = computed(() =>
   (props.icons ?? []).map((l) => ({ ...l, xy: l.points.map((p) => project(props.world, p).map((v) => v * SIZE) as [number, number]) })),

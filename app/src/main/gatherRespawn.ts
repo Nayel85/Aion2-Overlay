@@ -46,7 +46,7 @@ export function startGatherRespawn(): void {
     if (seen.state !== state) {
       keep(seen.state)
       const delay = respawnDelay(state, ev.template)
-      if (delay !== before) log(`gathering spot ${ev.template}: respawns in ${Math.round((delay ?? 0) / 1000)} s`)
+      if (JSON.stringify(delay) !== JSON.stringify(before)) log(`gathering spot ${ev.template}: respawns in ${Math.round((delay?.from ?? 0) / 1000)} to ${Math.round((delay?.by ?? 0) / 1000)} s (${state.delays[ev.template]?.length} seen)`)
     }
     if (seen.back) {
       back = [...back.filter((b) => now - b.at < BACK_SHOWN_MS), { ...spot, at: now }]

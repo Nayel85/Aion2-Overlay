@@ -7,11 +7,11 @@ const empty: RespawnState = { depleted: [], delays: {} }
 
 test('a depleted spot seen again tells its kind respawn delay, and is no more depleted', () => {
   const s = spotDepleted(empty, ODYLE, 1_000_000)
-  assert.deepEqual(shownSpots(s, [], 1_000_000).depleted, [[1010, -124_720, -106_720, 1_000_000, null]])
+  assert.deepEqual(shownSpots(s, [], 1_000_000).depleted, [[1010, -124_720, -106_720, 1_000_000, null, null]])
   // Back in view a while later, (re)spawned 5 minutes after its depletion.
   const seen = spotSeen(s, { ...ODYLE, x: ODYLE.x + 3 }, 1_300_000, 2_000_000)
   assert.equal(seen.back, false, 'walked up to, not seen coming back')
-  assert.equal(respawnDelay(seen.state, ODYLE.template), 300_000)
+  assert.deepEqual(respawnDelay(seen.state, ODYLE.template), { from: 300_000, by: 300_000 })
   assert.deepEqual(seen.state.depleted, [])
 })
 
@@ -24,13 +24,14 @@ test('a spot created as it shows has just come back', () => {
   assert.equal(spotSeen(empty, ODYLE, 1_300_000, 1_400_000).back, false)
 })
 
-test("a depleted spot is shown with its time back, until it comes; another kind's delay is not its", () => {
-  let s: RespawnState = { depleted: [], delays: { '1500000': [400_000, 300_000] } }
+test("a depleted spot is shown with its time back, a range (random), until it comes; another kind's delay is not its", () => {
+  // Five delays seen: from the shortest to the longest but the top fifth (a spot gathered meanwhile, out of view).
+  let s: RespawnState = { depleted: [], delays: { '1500000': [400_000, 300_000, 360_000, 900_000, 330_000] } }
   s = spotDepleted(s, ODYLE, 1_000_000)
   s = spotDepleted(s, { ...ODYLE, template: 1_500_022, x: 0 }, 1_000_000)
-  assert.deepEqual(shownSpots(s, [], 1_100_000).depleted, [[1010, -124_720, -106_720, 1_000_000, 1_300_000], [1010, 0, -106_720, 1_000_000, null]])
+  assert.deepEqual(shownSpots(s, [], 1_100_000).depleted, [[1010, -124_720, -106_720, 1_000_000, 1_300_000, 1_400_000], [1010, 0, -106_720, 1_000_000, null, null]])
   // Its time come: back by now, out of view.
-  assert.deepEqual(shownSpots(s, [], 1_300_000).depleted.length, 1)
+  assert.deepEqual(shownSpots(s, [], 1_400_000).depleted.length, 1)
 })
 
 test('seen with its creation before the depletion: not the one depleted; old depletions forgotten', () => {
