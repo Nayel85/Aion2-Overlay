@@ -90,10 +90,13 @@ pub struct GatherRoll {
 /// Proficient Handling 810), 100 a failure (Delicate Touch 105), 300 Lady Luck, 71000 the doubling;
 /// none, a roll as it fell. The `00` comes before the actions' count on some later rolls. The owner's
 /// gatherings filled their gauge to 360 (Odyle) or 630 with them.
-/// The doublings' actions: Odyle's Plentiful Harvest 71000; 21000 a gemstone's (the owner's Ruby
-/// Gemstones of 2026-11-30, its level 21001: each one firing it gave one more, and played 1 s more,
-/// as 71000 does).
-const DOUBLINGS: [u32; 2] = [71_000, 21_000];
+/// A doubling's action: each kind of gathering (Ore, Gem, Log, Herb, Ingredient, Odyle) has a
+/// Plentiful Harvest of its own, the same skill, its action `<kind>1000`. Seen: the Gem's 21000 (the
+/// owner's Ruby Gemstones of 2026-11-30, Lv. 2 21001: each one firing it gave one more and played
+/// 1 s more) and the Odyle's 71000; the others taken by that run.
+fn doubling(action: u32) -> bool {
+    action % 10_000 == 1_000 && (1..=7).contains(&(action / 10_000))
+}
 
 pub fn gather_rolls(b: &[u8]) -> Vec<GatherRoll> {
     let u = |at: usize| u32_at(b, at);
@@ -113,7 +116,7 @@ pub fn gather_rolls(b: &[u8]) -> Vec<GatherRoll> {
         let levels: Vec<u32> = (0..actions).filter_map(|m| u(at + 9 * m + 5)).collect();
         let values = at + 9 * actions;
         let (Some(success), Some(failure)) = (u(values + 4), u(values + 12)) else { break };
-        let doubled = skills.iter().any(|s| DOUBLINGS.contains(s));
+        let doubled = skills.iter().any(|&s| doubling(s));
         rolls.push(GatherRoll {
             ms: if matches!(kind, 0 | 4 | 6) { 1210 } else { 1510 } + if doubled { 1010 } else { 0 },
             success,

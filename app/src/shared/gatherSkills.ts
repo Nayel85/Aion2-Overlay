@@ -21,11 +21,9 @@ export const GATHER_SKILLS: GatherSkill[] = [
   { name: 'Delicate Touch', base: 100, levels: 20, about: 'Less failure gauge on a failed roll' },
   { name: 'Lady Luck', base: 300, levels: 20, about: 'A chance of x2.5 or x4 success gauge, the failure gauge at half or more' },
   { name: 'Proficient Handling', base: 800, levels: 20, about: 'More success gauge on every successful roll' },
-  // Lv. 3: 30% (the game's text), taken as 10% a level.
-  { name: 'Plentiful Harvest', base: 70_999, levels: 20, about: 'A chance of twice the gathered material', chancePerLevel: 0.1 },
-  // A gemstone's doubling (Ruby Gemstones, 2026-11-30: Lv. 2 21001), its game name not seen yet: taken
-  // as Plentiful Harvest, its chance not known.
-  { name: 'Plentiful Harvest', base: 20_999, levels: 20, about: 'A chance of twice the gathered material' },
+  // Each kind of gathering's own, the same skill: its ids from `<kind>0999` (the Gem's Lv. 2 21001 and
+  // the Odyle's Lv. 3 71002 seen, the others by that run). Lv. 3: 30% (the game's text), taken as 10% a level.
+  ...[1, 2, 3, 4, 5, 6, 7].map((kind) => ({ name: 'Plentiful Harvest', base: kind * 10_000 + 999, levels: 20, about: 'A chance of twice the gathered material', chancePerLevel: 0.1 })),
 ]
 
 /** A fired skill's name and level, from its id; null for one not known (its id shown instead). */
