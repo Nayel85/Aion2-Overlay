@@ -5,7 +5,7 @@
 // zoom), it keeps you in the middle instead, at that zoom, until you drag it; a double-click or 10 s
 // later it follows again. Hidden Cubes draw as golden cubes, gatherables as their icons.
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { spotLabel, type IconLayer, type SpotMark } from '@/lib/gatherables.ts'
+import { depletedAt, spotLabel, spotProgress, type IconLayer, type SpotMark } from '@/lib/gatherables.ts'
 import { useNow } from '@/lib/now.ts'
 import { mapImage, project, type World } from '@/lib/spawns.ts'
 import { petIcon, petInfo } from '@/lib/petDb.ts'
@@ -33,6 +33,8 @@ const props = defineProps<{
   icons?: IconLayer[]
   /** Gathering spots depleted (greyed, with when they are back) or just back (a green ring, pulsing). */
   spots?: SpotMark[]
+  /** A circle around you this far (the game's units): how far the game shows things. */
+  viewRange?: number | null
   /** Enemy players in view: red pins (grey when they cannot attack you), the name on hover. */
   enemies?: { name: string; position: [number, number]; threat: boolean }[]
   /** Where you last died, in this zone: a skull. */
@@ -64,11 +66,30 @@ const pinPath = (s: number): string =>
 // A depleted spot's time left, by the minute.
 const now = useNow(15_000, () => !!props.spots?.some((s) => s.from !== null))
 const spotXY = computed(() =>
-  (props.spots ?? []).map((s) => ({ state: s.state, label: spotLabel(s, now.value), xy: project(props.world, s.position).map((v) => v * SIZE) as [number, number] })),
+  (props.spots ?? []).map((s) => ({
+    state: s.state,
+    label: spotLabel(s, now.value),
+    progress: spotProgress(s, now.value),
+    // Past when it can be back: maybe back already.
+    maybe: s.from !== null && s.from <= now.value,
+    xy: project(props.world, s.position).map((v) => v * SIZE) as [number, number],
+  })),
 )
 const iconXY = computed(() =>
-  (props.icons ?? []).map((l) => ({ ...l, xy: l.points.map((p) => project(props.world, p).map((v) => v * SIZE) as [number, number]) })),
+  (props.icons ?? []).map((l) => ({
+    ...l,
+    xy: l.points.map((p) => project(props.world, p).map((v) => v * SIZE) as [number, number]),
+    dim: l.points.map((p) => !!props.spots?.length && depletedAt(props.spots, p)),
+  })),
 )
+/** The view circle's radius on the map, from the zone's scale where you are. */
+const viewR = computed(() => {
+  if (!props.you || !props.viewRange || !youXY.value) return null
+  const [x, y] = project(props.world, [props.you[0] + props.viewRange, props.you[1]]).map((v) => v * SIZE)
+  return Math.hypot(x! - youXY.value[0]!, y! - youXY.value[1]!)
+})
+/** A depleted spot's ring: its circumference, for the arc of its way back. */
+const ringC = (r: number): number => 2 * Math.PI * r
 /**
  * A gatherable's icon, in screen pixels: small over the whole zone (hundreds of them), full size
  * zoomed in. 6 px at the zone's own size, 18 px from about 8 times it.
@@ -345,20 +366,28 @@ defineExpose({ fit, recentre })
             :y="p[1] - iconPx / 2 / view.k"
             :width="iconPx / view.k"
             :height="iconPx / view.k"
+            :opacity="layer.dim[i] ? 0.35 : 1"
           ><title>{{ layer.name }}</title></image>
         </g>
-        <!-- Gathering spots: depleted ones greyed with their time left, those just back ringed. -->
+        <!-- Gathering spots: depleted ones (their icon dimmed) ringed with their way back and time left, those just back ringed green. -->
         <g v-for="(s, i) in picked ? [] : spotXY" :key="`spot-${i}`" :transform="`translate(${s.xy[0]} ${s.xy[1]})`">
           <template v-if="s.state === 'depleted'">
-            <!-- Its icon hidden: a grey disc, struck through. -->
-            <circle :r="(iconPx / 2 + 1) / view.k" fill="#374151" stroke="#9ca3af" :stroke-width="1 / view.k" />
-            <line
-              :x1="-iconPx / 3 / view.k"
-              :y1="iconPx / 3 / view.k"
-              :x2="iconPx / 3 / view.k"
-              :y2="-iconPx / 3 / view.k"
-              stroke="#9ca3af"
-              :stroke-width="1.5 / view.k"
+            <!-- A grey ring (dashed while its delay is not known), its arc filling as it comes back: amber, green once it may be. -->
+            <circle
+              :r="(iconPx / 2 + 2) / view.k"
+              fill="none"
+              stroke="#6b7280"
+              :stroke-width="2.5 / view.k"
+              :stroke-dasharray="s.progress === null ? `${3 / view.k} ${2 / view.k}` : undefined"
+            />
+            <circle
+              v-if="s.progress !== null"
+              :r="(iconPx / 2 + 2) / view.k"
+              fill="none"
+              :stroke="s.maybe ? '#4ade80' : '#f59e0b'"
+              :stroke-width="2.5 / view.k"
+              :stroke-dasharray="`${ringC((iconPx / 2 + 2) / view.k) * s.progress} ${ringC((iconPx / 2 + 2) / view.k)}`"
+              transform="rotate(-90)"
             />
             <text
               v-if="s.label"
@@ -405,6 +434,8 @@ defineExpose({ fit, recentre })
           >{{ m.name }}</text>
         </template>
         <!-- You: a ring with a dot, drawn last so nothing covers it. -->
+        <!-- The view circle: how far the game shows the spots around you. -->
+        <circle v-if="youXY && viewR" :cx="youXY[0]" :cy="youXY[1]" :r="viewR" fill="#60a5fa" fill-opacity="0.06" stroke="#60a5fa" stroke-opacity="0.6" :stroke-width="1.5 / view.k" :stroke-dasharray="`${6 / view.k} ${4 / view.k}`" />
         <g v-if="youXY">
           <circle :cx="youXY[0]" :cy="youXY[1]" :r="11 / view.k" fill="none" stroke="#ffffff" :stroke-width="3 / view.k" />
           <circle :cx="youXY[0]" :cy="youXY[1]" :r="11 / view.k" fill="none" stroke="#3b82f6" :stroke-width="1.5 / view.k" />

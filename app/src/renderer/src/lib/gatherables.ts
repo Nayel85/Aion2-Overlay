@@ -87,10 +87,22 @@ export function gatherLayers(data: GatherData | null, world: number | null, pinn
 export interface SpotMark {
   position: [number, number]
   state: 'depleted' | 'back'
+  /** When it was depleted, or came back (ms). */
+  at: number
   /** Depleted: when its kind's delays say it can be back, and when it should be (ms); null while not known. */
   from: number | null
   by: number | null
 }
+
+/** A depleted spot's way to its return (0 depleted, 1 when it should be back), null while not known: its ring. */
+export function spotProgress(s: SpotMark, now: number): number | null {
+  if (s.by === null || s.by <= s.at) return null
+  return Math.min(1, Math.max(0, (now - s.at) / (s.by - s.at)))
+}
+
+/** A map point with a depleted spot at it: its icon dimmed (its kind still told). */
+export const depletedAt = (marks: SpotMark[], [x, y]: [number, number]): boolean =>
+  marks.some((m) => m.state === 'depleted' && Math.abs(m.position[0] - x) < 150 && Math.abs(m.position[1] - y) < 150)
 
 /**
  * A depleted spot's label: the minutes before it can be back to those before it should ("4-7m"), then
@@ -121,8 +133,8 @@ export function useSpotMarks(world: () => number | null, on: () => boolean): Com
     const w = world()
     if (!on() || w === null) return []
     return [
-      ...spots.value.depleted.filter(([z]) => z === w).map(([, x, y, , from, by]): SpotMark => ({ position: [x, y], state: 'depleted', from, by })),
-      ...spots.value.back.filter(([z]) => z === w).map(([, x, y]): SpotMark => ({ position: [x, y], state: 'back', from: null, by: null })),
+      ...spots.value.depleted.filter(([z]) => z === w).map(([, x, y, at, from, by]): SpotMark => ({ position: [x, y], state: 'depleted', at, from, by })),
+      ...spots.value.back.filter(([z]) => z === w).map(([, x, y, at]): SpotMark => ({ position: [x, y], state: 'back', at, from: null, by: null })),
     ]
   })
 }

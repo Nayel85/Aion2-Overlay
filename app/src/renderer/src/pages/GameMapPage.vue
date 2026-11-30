@@ -6,7 +6,7 @@
 // With the game's map closed (or another one open) nothing matches, and nothing is drawn.
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { bridge } from '@/lib/bridge.ts'
-import { gatherLayers, spotLabel, useGatherables, useSpotMarks } from '@/lib/gatherables.ts'
+import { depletedAt, gatherLayers, spotLabel, spotProgress, useGatherables, useSpotMarks } from '@/lib/gatherables.ts'
 import { useNow } from '@/lib/now.ts'
 import { mapImage, nearbyPets, PET_COLORS, project, useSpawns , useCurrentWorld } from '@/lib/spawns.ts'
 import { useApp } from '@/stores/app.ts'
@@ -496,10 +496,14 @@ function draw(): void {
     if (!img.complete) continue
     for (const p of layer.points) {
       const [x, y] = at(p)
-      if (inside([x, y], size)) ctx.drawImage(img, x - size / 2, y - size / 2, size, size)
+      if (!inside([x, y], size)) continue
+      // A depleted spot's icon dimmed: its kind still told.
+      ctx.globalAlpha = spots.value.length && depletedAt(spots.value, p) ? 0.35 : 1
+      ctx.drawImage(img, x - size / 2, y - size / 2, size, size)
     }
   }
-  // Gathering spots: depleted ones greyed with their time left, those just back ringed green.
+  ctx.globalAlpha = 1
+  // Gathering spots: depleted ones ringed with their way back and time left, those just back ringed green.
   ctx.font = '600 11px Inter Variable, Segoe UI, sans-serif'
   ctx.textAlign = 'center'
   for (const s of spots.value) {
@@ -513,18 +517,21 @@ function draw(): void {
       ctx.stroke()
       continue
     }
-    // Its icon hidden: a grey disc, struck through.
-    ctx.arc(x, y, size / 2 + 1, 0, Math.PI * 2)
-    ctx.fillStyle = '#374151'
-    ctx.fill()
-    ctx.strokeStyle = '#9ca3af'
-    ctx.lineWidth = 1
+    // A grey ring (dashed while its delay is not known), its arc filling as it comes back: amber, green once it may be.
+    const progress = spotProgress(s, spotsNow.value)
+    const r = size / 2 + 2
+    ctx.arc(x, y, r, 0, Math.PI * 2)
+    ctx.strokeStyle = '#6b7280'
+    ctx.lineWidth = 3
+    ctx.setLineDash(progress === null ? [4, 3] : [])
     ctx.stroke()
-    ctx.beginPath()
-    ctx.moveTo(x - size / 3, y + size / 3)
-    ctx.lineTo(x + size / 3, y - size / 3)
-    ctx.lineWidth = 1.5
-    ctx.stroke()
+    ctx.setLineDash([])
+    if (progress !== null && progress > 0) {
+      ctx.beginPath()
+      ctx.arc(x, y, r, -Math.PI / 2, -Math.PI / 2 + progress * Math.PI * 2)
+      ctx.strokeStyle = s.from !== null && s.from <= spotsNow.value ? '#4ade80' : '#f59e0b'
+      ctx.stroke()
+    }
     const label = spotLabel(s, spotsNow.value)
     if (label === null) continue
     ctx.lineWidth = 3

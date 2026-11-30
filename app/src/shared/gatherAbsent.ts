@@ -8,6 +8,8 @@
  * Kept in the main process (main/gatherMap.ts), applied with the fit by `fixMap`.
  */
 
+/** How far the game shows the spots around you: none went out of view nearer (the minimap's view circle). */
+export const VIEW_RANGE = 3_800
 /** A point this near you is in view, surely (spots went out of view from 3820). */
 export const CHECK_RANGE = 2_500
 /** A spot this near a point (fitted, ~1 unit off): it is there. */

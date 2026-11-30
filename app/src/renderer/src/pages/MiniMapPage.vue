@@ -19,6 +19,7 @@ import WorldMap, { type MapLayer } from '@/components/WorldMap.vue'
 import { clampTo, cornerResize } from '@/lib/cornerResize.ts'
 import { plural, t } from '@/lib/i18n.ts'
 import { gatherLayers, useGatherables, useSpotMarks } from '@/lib/gatherables.ts'
+import { VIEW_RANGE } from '@shared/gatherAbsent.ts'
 import { displayName } from '@/lib/petDb.ts'
 import { nearbyPets, PET_COLORS, useSpawns , useCurrentWorld } from '@/lib/spawns.ts'
 import { windowDrag } from '@/lib/windowDrag.ts'
@@ -202,6 +203,7 @@ onMounted(() => {
             :cubes="cubes"
             :icons="icons"
             :spots="spots"
+            :view-range="cfg.viewCircle ? VIEW_RANGE : null"
             :enemies="enemyPins"
             :death="death"
             :follow="cfg.zoom"

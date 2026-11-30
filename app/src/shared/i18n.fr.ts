@@ -1868,4 +1868,6 @@ export const FR: Record<string, string> = {
   'Stats: Crafts and Gathering tell how lucky each row was, as Loot does.': 'Stats : Crafts et Gathering indiquent la chance de chaque ligne, comme Loot.',
   'Stats: the loot luck leaves out the items that drop several at once (Amplify Stone Fragments), whose rates are unsure.': 'Stats : la chance du loot laisse de côté les objets qui tombent par plusieurs (fragments de pierre d\'amplification), dont les taux sont incertains.',
   'DPS meter: just the size of your row alone or of your group, whatever the height set.': 'Compteur DPS : juste la taille de ta ligne en solo ou de ton groupe, quelle que soit la hauteur réglée.',
+  'View circle': 'Cercle de vision',
+  'A circle around you: how far the game shows the gathering spots (about 38 m). A point of the map inside it that the game does not show is not there now.': 'Un cercle autour de toi : la distance à laquelle le jeu montre les points de récolte (environ 38 m). Un point de la carte à l’intérieur que le jeu ne montre pas n’est pas là en ce moment.',
 }
