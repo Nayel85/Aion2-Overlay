@@ -88,8 +88,11 @@ pub struct GatherRoll {
 /// [00] <actions u8> (<skill u32> 01 <skill u32>)×actions <success u32> <success after skills u32>
 /// <failure u32> <failure after skills u32>`. The skills are those that fired: 800 a success (with
 /// Proficient Handling 810), 100 a failure (Delicate Touch 105), 300 Lady Luck, 71000 the doubling;
-/// none, a roll as it fell. The `00` comes before the actions' count on some later rolls. The owner's
-/// gatherings filled their gauge to 360 (Odyle) or 630 with them.
+/// none, a roll as it fell. The `00` comes before the actions' count on some later rolls (a count of
+/// 1 to 4 after it); a `00` followed by another is a roll with no action, the failure's last one
+/// (`06 00 <0 u32> <0 u32> <78 u32> <78 u32>`, filling its gauge to 630: read as the other, it was
+/// lost, and a failure ended a roll early, 2026-11-30). The owner's gatherings filled their gauge
+/// to 360 (Odyle) or 630 with them.
 /// A doubling's action: each kind of gathering (Ore, Gem, Log, Herb, Ingredient, Odyle) has a
 /// Plentiful Harvest of its own, the same skill, its action `<kind>1000`. Seen: the Gem's 21000 (the
 /// owner's Ruby Gemstones of 2026-11-30, Lv. 2 21001: each one firing it gave one more and played
@@ -106,7 +109,7 @@ pub fn gather_rolls(b: &[u8]) -> Vec<GatherRoll> {
     for _ in 0..count {
         let (Some(&kind), Some(&next)) = (b.get(p), b.get(p + 1)) else { break };
         let (actions, at) = match b.get(p + 2) {
-            Some(&k) if next == 0 && k <= 4 => (k as usize, p + 3),
+            Some(&k) if next == 0 && (1..=4).contains(&k) => (k as usize, p + 3),
             _ => (next as usize, p + 2),
         };
         if actions > 4 {
