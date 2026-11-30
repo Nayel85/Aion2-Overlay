@@ -249,11 +249,18 @@ export function nextLevelSouls(pet: Pick<Pet, 'level' | 'souls'>): number | null
   return pet.level >= MAX_LEVEL ? null : (LEVEL_NEED[pet.level] ?? null)
 }
 
-/** 0..1 of the way to the cap: the 105 souls of every level together. */
+/** Souls of every level together: the cap's 105. */
+export const CAP_SOULS = 105
+
+/** Souls a pet has towards the cap, its levels below counted (CAP_SOULS once at it). */
+export function capSouls(pet: Pick<Pet, 'souls' | 'level'>): number {
+  if (pet.level >= MAX_LEVEL) return CAP_SOULS
+  return Math.min(CAP_SOULS, (LEVEL_BEFORE[pet.level] ?? 0) + pet.souls)
+}
+
+/** 0..1 of the way to the cap. */
 export function capProgress(pet: Pick<Pet, 'souls' | 'level'>): number {
-  if (pet.level >= MAX_LEVEL) return 1
-  const done = (LEVEL_BEFORE[pet.level] ?? 0) + pet.souls
-  return Math.min(1, done / 105)
+  return capSouls(pet) / CAP_SOULS
 }
 
 /** One item in the Black Cloud Merchant's stock, as the tab's `91 56` record gives it. */

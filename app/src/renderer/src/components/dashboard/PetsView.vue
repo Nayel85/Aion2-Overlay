@@ -22,7 +22,7 @@ import { ago } from '@/lib/format.ts'
 import { CONTINENTS, formatDistance, nearbyPets, petContinents, petDistance, petWorlds, useSpawns, type NearbyPet } from '@/lib/spawns.ts'
 import { displayName, GENERA, GENUS_LABEL, monsterName, PET_DB_DATE, PET_DB_SIZE, PET_DB_SOURCE, petInfo, type Genus } from '@/lib/petDb.ts'
 import { useApp } from '@/stores/app.ts'
-import { blankPet, MAX_LEVEL, nextLevelSouls, type Pet } from '@shared/tracker.ts'
+import { blankPet, CAP_SOULS, capSouls, MAX_LEVEL, nextLevelSouls, type Pet } from '@shared/tracker.ts'
 import { MAX_PINNED, type Settings } from '@shared/settings.ts'
 
 const store = useApp()
@@ -187,7 +187,9 @@ const list = computed(() => {
 const hiddenCount = computed(() => (query.value.trim() ? 0 : store.pets.filter((p) => store.hiddenPet(p.id)).length))
 const totals = computed(() => ({
   pets: store.pets.length,
-  souls: store.pets.reduce((n, p) => n + p.souls, 0),
+  // Towards every pet at the cap: their levels below counted, the count restarting at each level-up.
+  souls: store.pets.reduce((n, p) => n + capSouls(p), 0),
+  need: store.pets.length * CAP_SOULS,
   maxed: store.pets.filter((p) => p.level >= MAX_LEVEL).length,
 }))
 
@@ -247,7 +249,10 @@ const syncedAgo = computed(() => (store.status?.synced ? ago(store.status.synced
       </div>
       <div class="rounded-xl border border-card bg-card px-4 py-3">
         <div class="text-xs text-darker">Souls</div>
-        <div class="text-2xl font-semibold tabular-nums">{{ totals.souls }}</div>
+        <div class="flex items-baseline gap-2" :title="t('Souls of every pet towards Lv{n}, the levels before counted', { n: MAX_LEVEL })">
+          <span class="text-2xl font-semibold tabular-nums">{{ totals.souls }}<span class="text-base font-normal text-darker">/{{ totals.need }}</span></span>
+          <span class="text-sm tabular-nums text-darker">{{ totals.need ? Math.floor((totals.souls / totals.need) * 100) : 0 }}%</span>
+        </div>
       </div>
       <div class="rounded-xl border border-card bg-card px-4 py-3">
         <div class="text-xs text-darker">{{ t('At Lv{n}', { n: MAX_LEVEL }) }}</div>
