@@ -56,6 +56,13 @@ export const NO_DUTY: DutyState = { board: null, history: [], rerollCosts: {} }
 
 /** Missions the account can take a day, all its characters together. */
 export const DUTY_SLOTS = 5
+/**
+ * Every mission of the day taken, on today's board: nothing left to pick, so the board is neither
+ * watched for on the screen nor its window opened (until the daily reset brings a new one).
+ */
+export function dutyDayFull(board: DutyBoard | null, now: number): boolean {
+  return !!board && board.expires !== null && board.expires > now && board.missions.filter((m) => m.place > 0).length >= DUTY_SLOTS
+}
 /** The rerolls' costs as the owner paid them (2026-11-24), until learned. */
 export const KNOWN_REROLL_COSTS: Record<number, number> = { 1: 1000, 2: 2500, 3: 6000 }
 /** Boards seen before a new one's worth is told. */

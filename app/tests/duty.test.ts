@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { DEFAULT_DUTY_VALUES, dutyAdvice, type DutyBoard, type DutyState } from '../src/shared/duty.ts'
+import { DEFAULT_DUTY_VALUES, dutyAdvice, dutyDayFull, type DutyBoard, type DutyState } from '../src/shared/duty.ts'
 
 const KINA = 930100031
 /** A board of 15 missions, offered, each worth its Kina (at a sure chance); `taken` more already taken. */
@@ -66,4 +66,15 @@ test('a mission giving an item wanted first is taken first, whatever its worth',
   assert.equal(a.picks[0], 1005)
   assert.equal(a.picks.length, 5)
   assert.ok(!a.picks.includes(1004))
+})
+
+test('the day is full with five missions taken on a board still today', () => {
+  const now = 1_000_000
+  const today = (taken: number): DutyBoard => ({ ...board([], 0, taken), expires: now + 3_600_000 })
+  assert.equal(dutyDayFull(today(5), now), true)
+  assert.equal(dutyDayFull(today(4), now), false)
+  // Yesterday's, or one whose time is not known: not full, the board is watched for again.
+  assert.equal(dutyDayFull({ ...today(5), expires: now - 1 }, now), false)
+  assert.equal(dutyDayFull({ ...today(5), expires: null }, now), false)
+  assert.equal(dutyDayFull(null, now), false)
 })

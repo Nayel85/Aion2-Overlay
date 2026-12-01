@@ -16,7 +16,8 @@ import { startInView } from './inView.ts'
 import { startCharacters } from './characters.ts'
 import { startSessions } from './sessions.ts'
 import { startInventory } from './inventory.ts'
-import { startDuty } from './duty.ts'
+import { dutyStore, startDuty } from './duty.ts'
+import { dutyDayFull } from '../shared/duty.ts'
 import { startExpeditions } from './expeditions.ts'
 import { startMerchantSeen } from './merchantSeen.ts'
 import { registerIconScheme, startIcons } from './icons.ts'
@@ -155,14 +156,16 @@ if (!app.requestSingleInstanceLock()) {
     const leftAll = (why: string): void => SCREENS.forEach((id) => left(id, why))
     tracker.onShop(() => openedBy('merchant'))
     // Not a board past its time: the day before's, sent as you log in or switch character.
-    tracker.onEvent('dutyBoard', (ev) => ev.opened === true && (ev.expires === null || ev.expires > Date.now()) && openedBy('duty'))
-    tracker.onEvent('dutyTaken', () => openedBy('duty'))
+    // Every mission of the day taken: no more to pick, the board is left alone until the reset.
+    const dutyFull = (): boolean => dutyDayFull(dutyStore.get().board, Date.now())
+    tracker.onEvent('dutyBoard', (ev) => ev.opened === true && (ev.expires === null || ev.expires > Date.now()) && !dutyFull() && openedBy('duty'))
+    tracker.onEvent('dutyTaken', () => !dutyFull() && openedBy('duty'))
     // The board opened again, its board already loaded: the game says nothing then (its `41 8D` comes
     // as it closes), so the Journal's Duty tab is looked for on the screen, once learned.
     let fightAt = 0
     tracker.onEvent('combat', () => (fightAt = Date.now()))
     watchDutyScreen({
-      looking: () => gameInFront && Date.now() - fightAt > FIGHT_QUIET_MS && settings.get('duty').overlay,
+      looking: () => gameInFront && Date.now() - fightAt > FIGHT_QUIET_MS && settings.get('duty').overlay && !dutyFull(),
       seen: () => openedBy('duty'),
       gone: () => left('duty', "the Journal's Duty tab is gone", true),
     })
