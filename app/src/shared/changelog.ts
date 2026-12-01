@@ -11,6 +11,19 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.3.29',
+    items: [
+      "Minimap: follows you as you walk, ride or fly, read off the game's minimap on the screen (an option: pick the game's minimap once), with an arrow the way you are going.",
+      "Gatherables on the maps: the spots the game shows you bright, the map's other places dimmed; the map's points corrected to the game's, and those that do not exist left out.",
+      "Gathering respawns: the spots you depleted ringed with when they should be back (an option), and the minimap's view circle (an option).",
+      "Gathering outcome: every kind's Plentiful Harvest and the gemstones' doubling read, a failure's last roll no longer lost, the ring in the colour of what it gives; a bonus item beside it no longer squeezes it.",
+      "Pets: the Souls box tells your souls out of all those needed for every pet at the top level, and the percentage.",
+      "Duty board: left alone once the day's five missions are taken.",
+      "Memory: the overlays share one process and keep only what they show, about 40% less memory.",
+      "Join requests cleared as a dungeon starts; a dungeon in another mode shown on its map; an overlay Windows left at its old size set again.",
+    ],
+  },
+  {
     version: '0.3.28',
     items: [
       "Stats: Crafts and Gathering tell how lucky each row was, as Loot does.",
