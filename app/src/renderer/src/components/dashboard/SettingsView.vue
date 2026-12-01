@@ -18,12 +18,15 @@ import { plural, t } from '@/lib/i18n.ts'
 import { useApp } from '@/stores/app.ts'
 import type { SyncResult } from '@shared/lokthar.ts'
 import { NO_PACKET_LOG, type PacketLog } from '@shared/meter.ts'
+import type { InvokeResult } from '@shared/ipc.ts'
 import { LANGS } from '@shared/i18n.ts'
 import { serverLabel } from '@shared/servers.ts'
 
 const store = useApp()
-const info = ref<{ version: string; settingsFile: string; logFile: string } | null>(null)
+const info = ref<InvokeResult<'app:info'> | null>(null)
 onMounted(async () => (info.value = await bridge().invoke('app:info')))
+/** How the app started (the setting is taken at the start): a restart is offered when it differs. */
+const softwareAtStart = computed(() => info.value?.softwareRendering ?? null)
 
 
 
@@ -122,6 +125,15 @@ const lastPacket = computed(() => {
       </SettingRow>
       <SettingRow label="Hide from screen recordings" hint="Keeps the overlays and this window out of OBS, Discord and screenshots.">
         <Toggle :model-value="store.settings.hideFromCapture" @update:model-value="store.set('hideFromCapture', $event)" />
+      </SettingRow>
+      <SettingRow
+        label="Draw without the graphics card"
+        hint="Less memory (about 100 MB): the overlays are drawn by the processor instead. Watch the game's frame rate when you try it. Taken at the app's next start."
+      >
+        <div class="flex items-center gap-2">
+          <Button v-if="softwareAtStart !== null && store.settings.softwareRendering !== softwareAtStart" size="sm" @click="bridge().invoke('app:restart')">{{ t('Restart now') }}</Button>
+          <Toggle :model-value="store.settings.softwareRendering" @update:model-value="store.set('softwareRendering', $event)" />
+        </div>
       </SettingRow>
     </Section>
 

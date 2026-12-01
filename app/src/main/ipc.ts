@@ -81,9 +81,14 @@ const isPoint = (p: unknown): p is { x: number; y: number } =>
   typeof p === 'object' && p !== null && Number.isFinite((p as { x: unknown }).x) && Number.isFinite((p as { y: unknown }).y)
 
 export function registerIpc(): void {
-  handle('app:info', () => ({ version: app.getVersion(), settingsFile: settings.path, logFile: logPath() }))
+  handle('app:info', () => ({ version: app.getVersion(), settingsFile: settings.path, logFile: logPath(), softwareRendering: !app.isHardwareAccelerationEnabled() }))
   handle('app:quit', () => {
     markQuitting()
+    app.quit()
+  })
+  handle('app:restart', () => {
+    markQuitting()
+    app.relaunch()
     app.quit()
   })
   handle('app:openPath', (path) => {

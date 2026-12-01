@@ -44,8 +44,10 @@ export const KEEPS = { sessions: ['panel', 'unified'], inventories: ['panel'] } 
 export const keeps = (what: keyof typeof KEEPS, route: string): boolean => (KEEPS[what] as readonly string[]).includes(route)
 
 export interface InvokeChannels {
-  'app:info': { args: []; result: { version: string; settingsFile: string; logFile: string } }
+  'app:info': { args: []; result: { version: string; settingsFile: string; logFile: string; softwareRendering: boolean } }
   'app:quit': { args: []; result: void }
+  /** Quit and start again (a setting taken only at the start). */
+  'app:restart': { args: []; result: void }
   'app:openPath': { args: [path: string]; result: void }
 
   'settings:all': { args: []; result: Settings }
@@ -330,7 +332,7 @@ export interface Bridge {
 
 export const INVOKE_CHANNELS: readonly InvokeChannel[] = [
   'inventory:arrivals',
-  'app:info', 'app:quit', 'app:openPath',
+  'app:info', 'app:quit', 'app:restart', 'app:openPath',
   'settings:all', 'settings:set',
   'tracker:get', 'gamemap:pick', 'gamemap:setRegion', 'gamemap:report', 'gamemap:requestPreview', 'gamemap:get', 'gamemap:log', 'gamemap:openLog', 'gamemap:restart', 'gamemap:detail', 'gamemap:saveFeatures', 'gamemap:display', 'gamemap:grab', 'minimapvision:place', 'characters:get', 'sessions:get', 'inventory:get', 'duty:get', 'market:get', 'history:you', 'expeditions:get', 'merchant:seen', 'duty:close', 'duty:screenLearned', 'duty:learnScreen', 'duty:forgetScreen', 'items:details', 'characters:refresh', 'characters:forget', 'tracker:setSouls', 'tracker:setName', 'tracker:restart', 'tracker:resetSession', 'tracker:clearPvp',
   'killfeed:open', 'killfeed:close', 
