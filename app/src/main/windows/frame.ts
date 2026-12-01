@@ -52,7 +52,7 @@ export function overlayWindow(options: Electron.BrowserWindowConstructorOptions)
   })
   win.webContents.on('will-navigate', (event, url) => {
     const dev = process.env['ELECTRON_RENDERER_URL']
-    if (!(url.startsWith('file://') || url.startsWith(`${PAGE_SCHEME}://app/`) || (dev && url.startsWith(dev)))) event.preventDefault()
+    if (!(url.startsWith('file://') || url.startsWith(`${PAGE_SCHEME}://`) || (dev && url.startsWith(dev)))) event.preventDefault()
   })
   // A window's errors in the app's log, with its page: one that fails shows nothing, and says so here.
   win.webContents.on('console-message', (e) => {
