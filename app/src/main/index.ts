@@ -20,6 +20,7 @@ import { startDuty } from './duty.ts'
 import { startExpeditions } from './expeditions.ts'
 import { startMerchantSeen } from './merchantSeen.ts'
 import { registerIconScheme, startIcons } from './icons.ts'
+import { startPageScheme } from './windows/pageScheme.ts'
 import { applyGameMap, onGameMapStatus, startGameMap } from './gameMap.ts'
 import { startFieldBosses } from './fieldBosses.ts'
 import { startHealthWatch } from './health.ts'
@@ -50,6 +51,8 @@ import { applyWindowSettings, closeOverlay, markQuitting, openOverlay, overlayBo
 app.setName(DISPLAY_NAME)
 // The item icons not bundled come through their own scheme (icons.ts): declared before ready.
 registerIconScheme()
+// All the pages of a site in one renderer process: the overlays share one (windows/pageScheme.ts).
+app.commandLine.appendSwitch('process-per-site')
 const copied = copyDataFolder(join(app.getPath('appData'), LOKTHAR_FOLDER), app.getPath('userData'))
 /** A moment after a merchant tab or the duty board opens before anything is taken as you having left it (a position the same traffic brings). */
 const SHOP_SETTLE_MS = 1_500
@@ -71,6 +74,7 @@ if (!app.requestSingleInstanceLock()) {
 
   void app.whenReady().then(() => {
     startIcons()
+    startPageScheme()
     if (migrated) log(`data folder: ${migrated}`)
     if (copied !== 'nothing to copy') log(`data folder: ${copied}`)
     applyLayoutUpdates()

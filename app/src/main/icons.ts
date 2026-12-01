@@ -10,6 +10,7 @@ import { app, protocol } from 'electron'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { log } from './tracker.ts'
+import { PAGE_SCHEME_PRIVILEGES } from './windows/pageScheme.ts'
 
 const SCHEME = 'itemicon'
 const CDN = 'https://cdn.questlog.gg/aion-2/assets/Game/UI/Resource/Texture/'
@@ -22,9 +23,12 @@ export const portraitsDir = (): string => join(app.getPath('userData'), 'portrai
 /** A path the CDN did not have: not asked again this run. */
 const missing = new Set<string>()
 
-/** Before the app is ready: the scheme loads like a file (images, the CSP's img-src). */
+/**
+ * Before the app is ready: the scheme loads like a file (images, the CSP's img-src). With the
+ * windows' own (windows/pageScheme.ts): Electron takes all the schemes in one call.
+ */
 export function registerIconScheme(): void {
-  protocol.registerSchemesAsPrivileged([{ scheme: SCHEME, privileges: { standard: true, secure: true, supportFetchAPI: true } }])
+  protocol.registerSchemesAsPrivileged([{ scheme: SCHEME, privileges: { standard: true, secure: true, supportFetchAPI: true } }, PAGE_SCHEME_PRIVILEGES])
 }
 
 /** Once ready: answer the windows' icons from the cache, else from the CDN (then cached). */

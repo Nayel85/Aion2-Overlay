@@ -5,6 +5,7 @@
 import { app, BrowserWindow, screen, shell, type Rectangle } from 'electron'
 import { join } from 'node:path'
 import { registerWindowRoute } from '../broadcast.ts'
+import { PAGE_SCHEME, pageUrl } from './pageScheme.ts'
 import { settings } from '../settings.ts'
 import { log } from '../tracker.ts'
 
@@ -51,7 +52,7 @@ export function overlayWindow(options: Electron.BrowserWindowConstructorOptions)
   })
   win.webContents.on('will-navigate', (event, url) => {
     const dev = process.env['ELECTRON_RENDERER_URL']
-    if (!(url.startsWith('file://') || (dev && url.startsWith(dev)))) event.preventDefault()
+    if (!(url.startsWith('file://') || url.startsWith(`${PAGE_SCHEME}://app/`) || (dev && url.startsWith(dev)))) event.preventDefault()
   })
   // A window's errors in the app's log, with its page: one that fails shows nothing, and says so here.
   win.webContents.on('console-message', (e) => {
@@ -64,8 +65,10 @@ export function overlayWindow(options: Electron.BrowserWindowConstructorOptions)
 export function load(win: BrowserWindow, route: string): void {
   registerWindowRoute(win, route)
   const dev = process.env['ELECTRON_RENDERER_URL']
-  if (!app.isPackaged && dev) void win.loadURL(`${dev}#/${route}`)
-  else void win.loadFile(join(__dirname, '../renderer/index.html'), { hash: `/${route}` })
+  if (!app.isPackaged && dev) return void win.loadURL(`${dev}#/${route}`)
+  const page = pageUrl(route)
+  if ('url' in page) void win.loadURL(page.url)
+  else void win.loadFile(page.file, { hash: page.hash })
 }
 
 /**

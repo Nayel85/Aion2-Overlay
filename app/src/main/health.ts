@@ -92,7 +92,10 @@ export function startHealthWatch(): void {
         busy.delete(contents.id)
         if (answered || contents.isDestroyed()) return
         log(`health: ${label(contents)} did not answer for ${HANG_MS / 1000} s`)
-        rebuild(contents, 'its renderer stopped answering')
+        // Its renderer is ended rather than its window rebuilt: the overlays share one (process-per-site,
+        // windows/pageScheme.ts), and a new window would go into that frozen one. Gone, each of its
+        // windows is rebuilt ('render-process-gone' above), in a new one.
+        contents.forcefullyCrashRenderer()
       }, HANG_MS).unref()
     }
   }, HANG_CHECK_MS).unref()
