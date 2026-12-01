@@ -173,7 +173,7 @@ onMounted(() => {
         <!-- The gauges: the item and what it will be, then the success gauge and the failure one filling roll by roll. -->
         <div
           v-if="cfg.style === 'gauges' && gauges"
-          class="rounded-lg bg-black/70 shadow-[0_2px_8px_rgba(0,0,0,0.6)] ring-1 ring-black/40"
+          class="shrink-0 rounded-lg bg-black/70 shadow-[0_2px_8px_rgba(0,0,0,0.6)] ring-1 ring-black/40"
           :style="{ width: `${190 * cfg.scale}px`, padding: `${6 * cfg.scale}px ${8 * cfg.scale}px` }"
         >
           <div class="flex items-center font-bold" :style="{ gap: `${6 * cfg.scale}px`, fontSize: `${12 * cfg.scale}px`, color: colour }">
@@ -193,7 +193,7 @@ onMounted(() => {
         <!-- The ring: its outcome's colour around, running down; the item inside (greyed on a failure). -->
         <div
           v-else-if="cfg.style !== 'pill'"
-          class="relative"
+          class="relative shrink-0"
           :style="{ width: `${52 * cfg.scale}px`, height: `${52 * cfg.scale}px` }"
           :title="textOf(shownGather)"
         >
@@ -227,7 +227,7 @@ onMounted(() => {
 
         <span
           v-else
-          class="flex items-center gap-1.5 whitespace-nowrap rounded-full font-bold shadow-[0_2px_8px_rgba(0,0,0,0.6)] ring-1 ring-black/40"
+          class="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full font-bold shadow-[0_2px_8px_rgba(0,0,0,0.6)] ring-1 ring-black/40"
           :style="{
             fontSize: `${15 * cfg.scale}px`,
             padding: `${4 * cfg.scale}px ${14 * cfg.scale}px`,
@@ -248,14 +248,14 @@ onMounted(() => {
           {{ textOf(shownGather) }}
         </span>
 
-        <!-- A bonus that came with it (a Poko's Skin Bundle), beside it, ringed in gold. -->
+        <!-- A bonus that came with it (a Poko's Skin Bundle), beside it, ringed in gold; neither squeezes the other. -->
         <img
           v-if="bonus?.icon"
           :src="bonus.icon"
           :alt="bonus.name"
           :title="bonus.name"
           draggable="false"
-          class="rounded-lg bg-black/70 shadow-[0_0_8px_#f5d77a] ring-2 ring-[#f5d77a]"
+          class="shrink-0 rounded-lg bg-black/70 shadow-[0_0_8px_#f5d77a] ring-2 ring-[#f5d77a]"
           :style="{ width: `${36 * cfg.scale}px`, height: `${36 * cfg.scale}px`, marginLeft: `${6 * cfg.scale}px` }"
         />
       </div>
