@@ -11,6 +11,12 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.3.30',
+    items: [
+      "Screen captures (the minimap's follow, Map V2) only while the game runs, even with the app kept awake without it.",
+    ],
+  },
+  {
     version: '0.3.29',
     items: [
       "Minimap: follows you as you walk, ride or fly, read off the game's minimap on the screen (an option: pick the game's minimap once), with an arrow the way you are going.",
