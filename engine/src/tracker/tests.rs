@@ -595,7 +595,7 @@ fn view_edge() {
             }
             if let Some(o) = p::object_spawn(&f) {
                 placed.insert(o.id, (o.x, -o.y));
-                kinds.insert(o.id, Kind::of(o.template).map_or("object", |k| k.name()));
+                kinds.insert(o.id, match Kind::of(o.template) { Some(Kind::Spot) if std::env::var("BY_TEMPLATE").is_ok() => Box::leak(format!("spot {}", o.template).into_boxed_str()), k => k.map_or("object", |k| k.name()) });
                 ev.push((kinds[&o.id], true, (o.x, -o.y)));
             }
             if let Some((id, reason)) = p::object_removed(&f) {
