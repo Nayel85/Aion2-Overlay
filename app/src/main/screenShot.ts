@@ -6,11 +6,42 @@
  *
  * Not the screen capture stream (getDisplayMedia): on the owner's PC it would not start, and the
  * game crashed while it was tried (2026-12-01); these thumbnails have run with the game for weeks.
+ *
+ * Each picture is some 13 MB held outside JavaScript's heap, which does not count it: left to
+ * themselves they piled up between two collections, the main process going from 150 to 640 MB and
+ * back (2026-12-01, the minimap followed and the duty board watched). A collection is asked for
+ * after them, now and then, so they go as soon as they are used.
  */
 import { desktopCapturer, type Display, type NativeImage } from 'electron'
+import { setFlagsFromString } from 'node:v8'
+import { runInNewContext } from 'node:vm'
 
 /** A picture this recent is shared. */
 const SHARE_MS = 150
+/** The pictures let go of at most this often. */
+const COLLECT_EVERY_MS = 2_000
+
+/** V8's collector, which Node keeps to itself unless asked for at the start. */
+const collect: (() => void) | null = (() => {
+  try {
+    setFlagsFromString('--expose_gc')
+    const gc: unknown = runInNewContext('gc')
+    return typeof gc === 'function' ? (gc as () => void) : null
+  } catch {
+    return null
+  }
+})()
+let collectAt = 0
+let collectTimer: NodeJS.Timeout | null = null
+/** Once the pictures taken are used (soon after, not at once). */
+function collectSoon(): void {
+  if (!collect || collectTimer) return
+  collectTimer = setTimeout(() => {
+    collectTimer = null
+    collectAt = Date.now()
+    collect()
+  }, Math.max(500, COLLECT_EVERY_MS - (Date.now() - collectAt)))
+}
 
 let last: { display: number; width: number; height: number; at: number; shot: Promise<NativeImage | null> } | null = null
 
@@ -25,5 +56,6 @@ export function screenShot(display: Display, size: { width: number; height: numb
     })
     .catch(() => null)
   last = { display: display.id, width: size.width, height: size.height, at: now, shot }
+  collectSoon()
   return shot
 }

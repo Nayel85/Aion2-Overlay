@@ -212,7 +212,9 @@ function watcher(kind: VisionKind) {
       const region = settings.get(kind).region
       if (!region || !(w >= 16 && h >= 16 && w <= 2048 && h <= 2048)) return null
       const d = screen.getDisplayMatching(region)
-      const scale = Math.min(d.scaleFactor, Math.max(w / region.width, h / region.height))
+      // At most the display's own size (its DIPs, not its pixels): enough to match on, a third less to
+      // hold, and the duty board's size, so one picture serves both (screenShot.ts).
+      const scale = Math.min(1, Math.max(w / region.width, h / region.height))
       const size = { width: Math.ceil(d.bounds.width * scale), height: Math.ceil(d.bounds.height * scale) }
       const shot = await screenShot(d, size)
       if (!shot) return null
