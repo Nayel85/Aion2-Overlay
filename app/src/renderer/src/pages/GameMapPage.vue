@@ -155,12 +155,32 @@ function centreOnMap(): [number, number] | null {
   return det ? [(e * x - b * y) / det / ref.width, (a * y - d * x) / det / ref.height] : null
 }
 
+/**
+ * The minimap's place this far from where the engine has you (game units), for this long, is the
+ * picture matched somewhere else: the engine leaves out a place too far from the last exact one (a
+ * gathering, a cast), and the map, still following that wrong place, is looked for again around you.
+ */
+const ASTRAY_UNITS = 5_000
+const ASTRAY_MS = 1_500
+let astraySince = 0
+
 /** The game's minimap is centred on you: where its centre falls is where you are. */
 function tellPlace(): void {
   const w = world.value
   const uv = centreOnMap()
   if (!w || !uv || worldId.value === null || uv.some((v) => v < 0 || v > 1)) return
   const [x, y] = unproject(w, uv)
+  const at = store.nearby.position
+  if (at && Math.hypot(at[0] - x, at[1] - y) > ASTRAY_UNITS) {
+    astraySince ||= Date.now()
+    if (Date.now() - astraySince >= ASTRAY_MS) {
+      astraySince = 0
+      placed.value = null
+      worker.postMessage({ type: 'lost' })
+      note(`followed ${Math.round(Math.hypot(at[0] - x, at[1] - y) / 100)} m from where you are: looked for again around you`)
+      return
+    }
+  } else astraySince = 0
   void api.invoke('minimapvision:place', x, y, worldId.value)
 }
 let detailGroup = ''

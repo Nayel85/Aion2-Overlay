@@ -816,6 +816,15 @@ self.onmessage = async (e: MessageEvent): Promise<void> => {
     | { type: 'reference'; key: string; url: string }
     | { type: 'detail'; key: string; features?: ArrayBuffer; cols?: number; rows?: number; col: number; row: number; tiles?: MapTile[] }
     | { type: 'frame'; key: string; width: number; height: number; rgba: Uint8ClampedArray<ArrayBuffer>; player: [number, number] | null }
+    | { type: 'lost' }
+  if (msg.type === 'lost') {
+    // The map followed somewhere you are not (the page knows where you are): looked for again around you.
+    last = null
+    flowRun = 0
+    tentative = false
+    verified = null
+    return
+  }
   if (msg.type === 'scales') {
     known = { ...msg.known, ...known }
     return

@@ -852,3 +852,19 @@ fn the_minimap_place_follows_you_but_a_fresh_exact_one_comes_first() {
     t.screen_place(3_100, 130.0, 230.0);
     assert_eq!(t.position, Some((130.0, 230.0)));
 }
+
+#[test]
+fn a_minimap_place_across_the_zone_from_the_last_exact_one_is_left_out() {
+    let (mut t, _events) = tracker();
+    // Gathering: exact, at (500, 600).
+    t.move_to(1_000, 500.0, -600.0, true);
+    // The minimap matched elsewhere, 3 s later: 80,000 units away is no walk.
+    t.screen_place(4_000, 80_500.0, 600.0);
+    assert_eq!(t.position, Some((500.0, 600.0)));
+    // Walked 30 m off meanwhile: taken.
+    t.screen_place(4_200, 3_500.0, 600.0);
+    assert_eq!(t.position, Some((3_500.0, 600.0)));
+    // Long after, far is possible again (a ride across the zone).
+    t.screen_place(30_000, 80_500.0, 600.0);
+    assert_eq!(t.position, Some((80_500.0, 600.0)));
+}

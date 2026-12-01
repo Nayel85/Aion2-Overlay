@@ -8,6 +8,12 @@ use super::*;
 const SETTLE_MS: i64 = 5_000;
 /// Your place from the game's minimap is not taken this soon after an exact one (a cast, a gathering).
 const SCREEN_AFTER_EXACT_MS: i64 = 1_000;
+/// Your place from the game's minimap farther from the last exact one than this speed allows (game
+/// units a second, flying or mounted with room to spare) and SCREEN_SLACK (the minimap read a little
+/// off) is a misread: the picture matched somewhere else on the map (2026-12-01, the minimap looked
+/// for where it no longer was put you across the zone while you gathered).
+const SCREEN_SPEED: f32 = 6_000.0;
+const SCREEN_SLACK: f32 = 2_000.0;
 
 /// The objects in view the overlay follows.
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -110,14 +116,21 @@ impl Tracker {
         self.position_exact = exact;
         self.nearby_dirty = true;
         if exact {
+            self.exact_place = Some((ts, (x, -y)));
             self.objects_view(ts);
         }
     }
 
     /// Where the game's minimap shows you (the app reads it off the screen), at the map data's (x, y):
-    /// kept as your place as you walk, ride or fly, but not exact, so a fresh exact one is kept instead.
+    /// kept as your place as you walk, ride or fly, but not exact, so a fresh exact one is kept instead,
+    /// and one too far from the last exact one for the time since is left out.
     pub fn screen_place(&mut self, ts: i64, x: f32, y: f32) {
         if self.position_exact && ts - self.position_ms < SCREEN_AFTER_EXACT_MS {
+            return;
+        }
+        if let Some((at, (ex, ey))) = self.exact_place
+            && (ex - x).hypot(ey - y) > SCREEN_SLACK + SCREEN_SPEED * ((ts - at).max(0) as f32 / 1000.0)
+        {
             return;
         }
         self.position = Some((x, y));

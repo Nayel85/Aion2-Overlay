@@ -153,6 +153,9 @@ pub struct Tracker {
     /// zone load, a teleport, an effect on you) rather than a cast's target.
     position_ms: i64,
     position_exact: bool,
+    /// The last place known exactly and when (the map data's x, y): what the game's minimap is
+    /// checked against (around.rs).
+    exact_place: Option<(i64, (f32, f32))>,
     pub nearby_dirty: bool,
 
     /// The objects in view the overlay follows (Hidden Cubes, gathering spots), by object id (around.rs).
@@ -287,6 +290,7 @@ impl Tracker {
             position: None,
             position_ms: 0,
             position_exact: false,
+            exact_place: None,
             nearby_dirty: false,
             in_view: HashMap::new(),
             players: HashMap::new(),
@@ -413,6 +417,7 @@ impl Tracker {
         self.world = None;
         self.position = None;
         self.position_exact = false;
+        self.exact_place = None;
         self.nearby_dirty = true;
     }
 
