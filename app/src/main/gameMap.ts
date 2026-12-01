@@ -19,7 +19,7 @@ import { broadcast, send } from './broadcast.ts'
 import { screenShot } from './screenShot.ts'
 import { settings } from './settings.ts'
 import { gameMapLogPath, glog } from './gameMapLog.ts'
-import { load, gameMapHidden, panelVisible } from './windows.ts'
+import { keepTransparent, load, gameMapHidden, panelVisible } from './windows.ts'
 import { gameMapChanged, type GameMapState, type VisionKind } from '../shared/gameMap.ts'
 import type { Rect } from '../shared/settings.ts'
 
@@ -78,6 +78,7 @@ function watcher(kind: VisionKind) {
       webPreferences: PREFS,
     })
     overlay = win
+    keepTransparent(win)
     win.setAlwaysOnTop(true, 'screen-saver')
     win.setIgnoreMouseEvents(true)
     // Never in the picture it matches (nor in recordings).
@@ -146,6 +147,7 @@ function watcher(kind: VisionKind) {
         webPreferences: PREFS,
       })
       picker = win
+      keepTransparent(win)
       win.setAlwaysOnTop(true, 'screen-saver')
       win.once('ready-to-show', () => {
         if (!alive(win)) return

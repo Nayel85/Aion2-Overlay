@@ -44,6 +44,7 @@ export function overlayWindow(options: Electron.BrowserWindowConstructorOptions)
     ...options,
   })
   win.setAlwaysOnTop(true, 'screen-saver')
+  if (options.transparent !== false) keepTransparent(win)
   win.setContentProtection(settings.get('hideFromCapture'))
   // Links go to the browser; the windows themselves never navigate away from the app.
   win.webContents.setWindowOpenHandler(({ url }) => {
@@ -60,6 +61,17 @@ export function overlayWindow(options: Electron.BrowserWindowConstructorOptions)
   })
   win.webContents.on('render-process-gone', (_e, d) => log(`window ${win.webContents.getURL().split('#')[1] ?? '?'}: gone (${d.reason})`))
   return win
+}
+
+/**
+ * A transparent window kept so: in a renderer process another window already has (the overlays share
+ * one, windows/pageScheme.ts), Chromium paints the second and later ones on white (the duty board's
+ * window was a white box, 2026-12-01). Their background set again once each page is up does it.
+ */
+export function keepTransparent(win: BrowserWindow): void {
+  win.webContents.on('dom-ready', () => {
+    if (!win.isDestroyed()) win.setBackgroundColor('#00000000')
+  })
 }
 
 export function load(win: BrowserWindow, route: string): void {

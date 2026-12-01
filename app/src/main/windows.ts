@@ -50,7 +50,7 @@ import { alive, clampToDisplay, EDGE, load, overlayWindow } from './windows/fram
 import { MEASURED, measuredWins, OVERLAYS, resetHudEditing, setHudEditing } from './windows/overlays.ts'
 // The overlays' own, and loading a window on its route, as they always were from here.
 export * from './windows/overlays.ts'
-export { load } from './windows/frame.ts'
+export { keepTransparent, load } from './windows/frame.ts'
 
 const BUBBLE_SIZE = 64
 
