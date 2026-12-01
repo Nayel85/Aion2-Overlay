@@ -35,6 +35,14 @@ import type { InView, Enemy, Nearby, TargetPlayer, Pet, PvpKill, PvpSummary, Sho
 export const OVERLAY_IDS = ['aggro', 'applicants', 'party', 'flight', 'gather', 'skills', 'minimap', 'buffs', 'cc', 'enemies', 'training', 'packets', 'hud', 'merchant', 'meter', 'timerbar', 'unified', 'killfeed', 'duty'] as const
 export type OverlayId = (typeof OVERLAY_IDS)[number]
 
+/**
+ * The windows (their routes) that keep the big things: the play sessions (hundreds of KB, sent again
+ * with every item) and the characters' inventories. Only these are sent them and ask for them; the
+ * other overlays never show them, and a copy each cost every overlay's memory and time.
+ */
+export const KEEPS = { sessions: ['panel', 'unified'], inventories: ['panel'] } as const
+export const keeps = (what: keyof typeof KEEPS, route: string): boolean => (KEEPS[what] as readonly string[]).includes(route)
+
 export interface InvokeChannels {
   'app:info': { args: []; result: { version: string; settingsFile: string; logFile: string } }
   'app:quit': { args: []; result: void }

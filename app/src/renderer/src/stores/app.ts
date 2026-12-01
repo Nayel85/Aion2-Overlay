@@ -25,10 +25,14 @@ import { setPlayerRegion } from '@shared/timers.ts'
 import type { FlightPower } from '@shared/flight.ts'
 import type { GatherForecast } from '@shared/gather.ts'
 import { bridge } from '@/lib/bridge.ts'
+import { keeps } from '@shared/ipc.ts'
 import type { Genus } from '@/lib/petDb.ts'
 import type { Continent } from '@/lib/spawns.ts'
 
 const TOAST_MS = 5000
+
+/** This window's page, as App.vue reads it: what it keeps of the big things (shared/ipc.ts KEEPS). */
+const page = location.hash.replace(/^#\/?/, '') || 'panel'
 
 export const useApp = defineStore('app', () => {
   const settings = ref<Settings>(structuredClone(SETTINGS_DEFAULTS))
@@ -191,8 +195,8 @@ export const useApp = defineStore('app', () => {
     api.on('tracker:shop', (s) => (shop.value = s))
     api.on('tracker:fieldBosses', (b) => (fieldBosses.value = b))
     api.on('characters:changed', (c) => (characters.value = c))
-    api.on('sessions:changed', (s) => (sessions.value = s))
-    api.on('inventory:changed', (i) => (inventories.value = i))
+    if (keeps('sessions', page)) api.on('sessions:changed', (s) => (sessions.value = s))
+    if (keeps('inventories', page)) api.on('inventory:changed', (i) => (inventories.value = i))
     api.on('applicants:changed', (a) => (applicants.value = a))
     api.on('meter:dps', (m) => {
       if (m.battleTime === battleTime) return
@@ -243,8 +247,8 @@ export const useApp = defineStore('app', () => {
     rifts.value = t.rifts
     fieldBosses.value = t.fieldBosses
     characters.value = await api.invoke('characters:get')
-    sessions.value = await api.invoke('sessions:get')
-    inventories.value = await api.invoke('inventory:get')
+    if (keeps('sessions', page)) sessions.value = await api.invoke('sessions:get')
+    if (keeps('inventories', page)) inventories.value = await api.invoke('inventory:get')
     applicants.value = await api.invoke('applicants:get')
     party.value = await api.invoke('party:get')
     flight.value = await api.invoke('flight:get')

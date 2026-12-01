@@ -14,6 +14,7 @@ import { app } from 'electron'
 import { appendFile, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { broadcast } from './broadcast.ts'
+import { KEEPS } from '../shared/ipc.ts'
 import { log, tracker } from './tracker.ts'
 import { characterId } from '../shared/characters.ts'
 import { addChanges, applySlots, fromList, heldItems, NO_INVENTORIES, type Arrival, type ArrivalSource, type Inventories } from '../shared/inventory.ts'
@@ -93,7 +94,7 @@ function load(): void {
 }
 
 function changed(): void {
-  broadcast('inventory:changed', inventories)
+  broadcast('inventory:changed', inventories, KEEPS.inventories)
   file.save(() => inventories)
 }
 

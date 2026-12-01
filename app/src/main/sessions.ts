@@ -16,6 +16,7 @@ import type { EngineEvents } from './engineEvents.ts'
 import { dataFile } from './dataFile.ts'
 import { abyss } from './abyss.ts'
 import { broadcast } from './broadcast.ts'
+import { KEEPS } from '../shared/ipc.ts'
 import { log, lootCubes, tracker } from './tracker.ts'
 import { onCrafted, onGathered } from './gather.ts'
 import { onArrival } from './inventory.ts'
@@ -121,7 +122,7 @@ function load(): void {
 }
 
 function changed(): void {
-  broadcast('sessions:changed', sessions)
+  broadcast('sessions:changed', sessions, KEEPS.sessions)
   file.save(() => sessions)
 }
 
