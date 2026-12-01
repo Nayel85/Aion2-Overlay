@@ -57,9 +57,15 @@ function watcher(kind: VisionKind) {
     return { bounds: d.bounds, scaleFactor: d.scaleFactor }
   }
 
-  function createOverlay(): void {
+  /** On, with a region: and for the game's minimap, only while our minimap shows (no pictures for nothing). */
+  function wanted(): boolean {
     const { enabled, region } = settings.get(kind)
-    if (gameMapHidden() || !awake || !enabled || !region || alive(overlay)) return
+    return enabled && !!region && (kind !== 'minimapVision' || settings.get('minimap').enabled)
+  }
+
+  function createOverlay(): void {
+    const { region } = settings.get(kind)
+    if (gameMapHidden() || !awake || !wanted() || !region || alive(overlay)) return
     const win = new BrowserWindow({
       ...region,
       show: false,
@@ -253,8 +259,8 @@ function watcher(kind: VisionKind) {
 
     /** Settings changed: open, close or move the overlay to match. */
     apply(): void {
-      const { enabled, region } = settings.get(kind)
-      if (gameMapHidden() || !enabled || !region) return closeOverlay()
+      const { region } = settings.get(kind)
+      if (gameMapHidden() || !wanted() || !region) return closeOverlay()
       if (alive(overlay)) {
         const b = overlay.getBounds()
         if (b.x !== region.x || b.y !== region.y || b.width !== region.width || b.height !== region.height) overlay.setBounds(region)
