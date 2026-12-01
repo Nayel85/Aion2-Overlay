@@ -380,12 +380,6 @@ export interface Settings {
   /** Hide every overlay window from screenshots, OBS and Discord (WDA_EXCLUDEFROMCAPTURE). */
   hideFromCapture: boolean
 
-  /**
-   * Draw the windows without the graphics card (Electron's hardware acceleration off): its process,
-   * 140 MB, mostly goes, the drawing done by the processor instead. Taken at the app's start.
-   */
-  softwareRendering: boolean
-
   /** Which one-time layout updates were applied to these settings (main/settings.ts `applyLayoutUpdates`). */
   layoutVersion: number
 
@@ -495,7 +489,6 @@ export const SETTINGS_DEFAULTS: Settings = {
   buffs: { enabled: false, position: { x: 1178, y: 800 }, opacity: 0.92, size: 34, perRow: 10, debuffs: true, passives: false, consumables: false, cc: true, ccPosition: { x: 1181, y: 345 }, ccDebuffs: false, hideIdle: false, idleSeconds: 30 },
   meter: { enabled: true, position: { x: 362, y: 72 }, targetMode: 'bossTargets', players: 'party', stat: 'damage', rows: 8, opacity: 0.92, collapsed: false, width: 321, height: 328, hideIdle: true, idleSeconds: 15, power: 'below', gear: 'below', deaths: true, style: 'compact', barsOnly: false, barsBackground: 0.6 },
   hideFromCapture: false,
-  softwareRendering: false,
   layoutVersion: 5,
   language: 'en',
   faction: 'elyos',
@@ -588,7 +581,6 @@ export function normalise<K extends SettingKey>(key: K, value: unknown): Setting
     case 'arrangeWithPanel':
     case 'clock24':
     case 'hideFromCapture':
-    case 'softwareRendering':
     case 'hideMaxed':
     case 'sleepWithoutGame':
     case 'hideWhenGameAway':

@@ -5,7 +5,7 @@
 import { pveInstance } from '@shared/sessions.ts'
 import { groupSizeAt } from '@shared/instances.ts'
 import { defineStore } from 'pinia'
-import { computed, reactive, ref, toRaw } from 'vue'
+import { computed, reactive, ref, shallowReactive, toRaw } from 'vue'
 import { SETTINGS_DEFAULTS, type SettingKey, type Settings } from '@shared/settings.ts'
 import { canAttack, MAX_LEVEL, pvpSummary, NO_NEARBY, type AggroMob, type Cube, type Enemy, type InView, VIEW_RANGE, type Nearby, type TargetPlayer, type Pet, type ShopStock, type SoulToast, type TrackerStatus } from '@shared/tracker.ts'
 import { kinaPerHour, kinaSeries, NO_KINA, type KinaSession } from '@shared/kina.ts'
@@ -42,7 +42,18 @@ export const useApp = defineStore('app', () => {
   const hudEditing = ref(false)
   const panelVisible = ref(false)
   const ready = ref(false)
-  const nearby = ref<Nearby>(NO_NEARBY)
+  /**
+   * Where you are and what is around (the engine's `nearby`), each part set alone and only when it
+   * changes: the game's minimap gives your place a few times a second, and what reads the zone or
+   * the monsters (the pets around, in every overlay) does not run again with each step.
+   */
+  const nearby = shallowReactive<Nearby>({ ...NO_NEARBY })
+  function setNearby(n: Nearby): void {
+    if (n.world !== nearby.world) nearby.world = n.world
+    if (String(n.position) !== String(nearby.position)) nearby.position = n.position
+    if (n.positionAt !== nearby.positionAt) nearby.positionAt = n.positionAt
+    if (JSON.stringify(n.monsters) !== JSON.stringify(nearby.monsters)) nearby.monsters = n.monsters
+  }
   /** The timers alerting now (the bubble shakes while there are any). */
   const alerting = ref<TimerAlert[]>([])
   /** The field bosses as the map last listed them (the Gartua timer). */
@@ -63,9 +74,9 @@ export const useApp = defineStore('app', () => {
   /** Your party and its members' HP (the party frames). */
   const party = ref<Party>(NO_PARTY)
   /** In a PvE instance (a dungeon, a raid): only your group is there. */
-  const inInstance = computed(() => pveInstance(nearby.value.world))
+  const inInstance = computed(() => pveInstance(nearby.world))
   /** Your group's size: your party's, or the instance's (a raid's 10, two parties). */
-  const groupSize = computed(() => Math.max(party.value.members.length, groupSizeAt(nearby.value.world) ?? 0))
+  const groupSize = computed(() => Math.max(party.value.members.length, groupSizeAt(nearby.world) ?? 0))
   /** Your flight power (the flight timer). */
   const flight = ref<FlightPower | null>(null)
   /** A gathering's outcome, known as it starts (the CC banner). */
@@ -82,7 +93,7 @@ export const useApp = defineStore('app', () => {
   const cubes = computed<Cube[]>(() => inView.value.objects.filter((o) => o.kind === 'cube'))
   const enemies = ref<Enemy[]>([])
   /** In the Abyss: everyone there can attack you. */
-  const inAbyss = computed(() => abyssWorld(nearby.value.world))
+  const inAbyss = computed(() => abyssWorld(nearby.world))
   /** Whether an enemy can attack you, here: every window asks this. */
   const isThreat = (e: Enemy): boolean => canAttack(e, inAbyss.value)
   /** The enemies around who can attack you. */
@@ -191,7 +202,7 @@ export const useApp = defineStore('app', () => {
       setPet(t.pet)
       addToast(t)
     })
-    api.on('tracker:nearby', (n) => (nearby.value = n))
+    api.on('tracker:nearby', setNearby)
     api.on('tracker:shop', (s) => (shop.value = s))
     api.on('tracker:fieldBosses', (b) => (fieldBosses.value = b))
     api.on('characters:changed', (c) => (characters.value = c))
@@ -240,7 +251,7 @@ export const useApp = defineStore('app', () => {
     aggro.value = t.aggro
     target.value = t.target
     petMap.value = new Map(t.pets.map((p) => [p.id, p]))
-    nearby.value = t.nearby
+    setNearby(t.nearby)
     shop.value = t.shop
     kina.value = t.kina
     abyss.value = t.abyss

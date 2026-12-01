@@ -64,8 +64,6 @@ const FIGHT_QUIET_MS = 3_000
 const migrated = OLD_NAMES.map((name) => moveDataFolder(join(app.getPath('appData'), name), app.getPath('userData')))
   .filter((m) => m !== 'nothing to move')
   .join('; ')
-// Drawing without the graphics card (Settings): only before the app is ready, so it takes a restart.
-if (settings.get('softwareRendering')) app.disableHardwareAcceleration()
 // Nayel85's build: its own id, so it installs beside Lokthar rather than over it (Windows ties the shortcut to it).
 app.setAppUserModelId('com.nayel85.aion2-overlay')
 

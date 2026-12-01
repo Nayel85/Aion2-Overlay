@@ -19,7 +19,7 @@ import { runInNewContext } from 'node:vm'
 /** A picture this recent is shared. */
 const SHARE_MS = 150
 /** The pictures let go of at most this often. */
-const COLLECT_EVERY_MS = 2_000
+const COLLECT_EVERY_MS = 1_000
 
 /** V8's collector, which Node keeps to itself unless asked for at the start. */
 const collect: (() => void) | null = (() => {
@@ -40,7 +40,7 @@ function collectSoon(): void {
     collectTimer = null
     collectAt = Date.now()
     collect()
-  }, Math.max(500, COLLECT_EVERY_MS - (Date.now() - collectAt)))
+  }, Math.max(300, COLLECT_EVERY_MS - (Date.now() - collectAt)))
 }
 
 let last: { display: number; width: number; height: number; at: number; shot: Promise<NativeImage | null> } | null = null

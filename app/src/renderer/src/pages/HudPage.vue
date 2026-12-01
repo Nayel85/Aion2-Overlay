@@ -102,7 +102,7 @@ const onKey = (e: KeyboardEvent): void => {
 // A hidden window does not run ResizeObserver (Chromium pauses rendering there), and the HUD is
 // hidden exactly while it is empty: the first soul would never show it. So it also measures
 // itself after every change to what it shows, which works hidden or not.
-watch([nearRows, rows, toasts, resting, noGame, () => store.hudEditing, () => hud.value.scale, () => store.nearby], () => void nextTick(report), { deep: true })
+watch([nearRows, rows, toasts, resting, noGame, () => store.hudEditing, () => hud.value.scale, () => store.nearby.monsters], () => void nextTick(report), { deep: true })
 
 onMounted(() => {
   window.addEventListener('keydown', onKey)
