@@ -69,6 +69,9 @@ onBeforeUnmount(() => timer && clearInterval(timer))
         <Toggle :model-value="follow.enabled && !!follow.region" @update:model-value="setFollow" />
       </div>
     </SettingRow>
+    <SettingRow label="Direction arrow" hint="An arrow on you, pointing the way you are going, as on the game's minimap: from your last steps (smooth with the game's minimap followed).">
+      <Toggle :model-value="mini.heading" @update:model-value="set({ heading: $event })" />
+    </SettingRow>
     <SettingRow label="View circle" hint="A circle around you: how far the game shows the gathering spots (38 m at least, wider as it shows them farther). Inside it the gatherables shown bright are the game's; dimmed ones are not there now.">
       <Toggle :model-value="mini.viewCircle" @update:model-value="set({ viewCircle: $event })" />
     </SettingRow>

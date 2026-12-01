@@ -117,7 +117,7 @@ export interface Settings {
 
   /** The map overlay: your zone around you, your tracked pets' spawns and the Hidden Cubes. */
   /** `size` is its width; `height` the map's, dragged by the corner (null: square). */
-  minimap: { enabled: boolean; position: Point | null; size: number; height: number | null; opacity: number; zoom: number; collapsed: boolean; gatherables: boolean; viewCircle: boolean }
+  minimap: { enabled: boolean; position: Point | null; size: number; height: number | null; opacity: number; zoom: number; collapsed: boolean; gatherables: boolean; viewCircle: boolean; heading: boolean }
 
   /** The Map page's switches, kept as they were left: what it shows besides the tracked pets. */
   mapPage: { needed: boolean; cubes: boolean; gatherables: boolean; hiddenPets: number[] }
@@ -458,7 +458,7 @@ export const SETTINGS_DEFAULTS: Settings = {
   clock24: true,
   hud: { enabled: false, position: { x: 1758, y: 39 }, mode: 'pinned', nearby: true, nearbyCount: 3, pinned: [], recentCount: 3, toasts: true, opacity: 0.92, scale: 1, hideWithoutGame: true, idleHideSeconds: 45, merchant: true },
   cubes: { sound: true, soundId: 'chime', volume: 0.6, customName: null },
-  minimap: { enabled: false, position: { x: 2098, y: 722 }, size: 260, height: null, opacity: 0.92, zoom: 16.26, collapsed: false, gatherables: false, viewCircle: false },
+  minimap: { enabled: false, position: { x: 2098, y: 722 }, size: 260, height: null, opacity: 0.92, zoom: 16.26, collapsed: false, gatherables: false, viewCircle: false, heading: true },
   mapPage: { needed: true, cubes: false, gatherables: false, hiddenPets: [] },
   gatherables: { pinned: [], respawnRings: false },
   gameMap: { enabled: false, region: null, gatherables: true, pets: true, cubes: true, enemies: true, showArea: false },
@@ -630,7 +630,7 @@ export function normalise<K extends SettingKey>(key: K, value: unknown): Setting
       return {
         ...fields(v, d.minimap, {
           enabled: BOOL, position: POINT, size: whole(MINIMAP_WIDTH[0], MINIMAP_WIDTH[1]), opacity: range(0.3, 1), zoom: range(1, 40),
-          gatherables: BOOL, viewCircle: BOOL,
+          gatherables: BOOL, viewCircle: BOOL, heading: BOOL,
         }),
         height: v.height === null || v.height === undefined ? null : Math.round(num(v.height, MINIMAP_HEIGHT[0], MINIMAP_HEIGHT[1], d.minimap.size)),
         collapsed: bool(v.collapsed, false),

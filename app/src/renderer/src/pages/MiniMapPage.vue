@@ -19,6 +19,7 @@ import WorldMap, { type MapLayer } from '@/components/WorldMap.vue'
 import { clampTo, cornerResize } from '@/lib/cornerResize.ts'
 import { plural, t } from '@/lib/i18n.ts'
 import { gatherLayers, useGatherables, useSpotMarks } from '@/lib/gatherables.ts'
+import { useHeading } from '@/lib/heading.ts'
 import { displayName } from '@/lib/petDb.ts'
 import { nearbyPets, PET_COLORS, useSpawns , useCurrentWorld } from '@/lib/spawns.ts'
 import { windowDrag } from '@/lib/windowDrag.ts'
@@ -73,6 +74,7 @@ const cubes = computed(() => store.cubes.map((c) => c.position))
 /** Gatherables around you (Map page → Gatherables): the pinned ones, or all. */
 const gather = useGatherables()
 const icons = computed(() => (cfg.value.gatherables ? gatherLayers(gather.value, worldId.value, store.settings.gatherables.pinned, store.inView.objects) : []))
+const heading = useHeading(() => store.nearby.position)
 const spots = useSpotMarks(() => worldId.value, () => cfg.value.gatherables && store.settings.gatherables.respawnRings)
 /** Enemy players in view whose place is known: red pins, grey with their PvP off outside the Abyss (PvP page, Enemies nearby). */
 const enemyPins = computed(() =>
@@ -199,6 +201,7 @@ onMounted(() => {
             :layers="layers"
             :focus="NO_FOCUS"
             :you="store.nearby.position"
+            :heading="cfg.heading ? heading : null"
             :cubes="cubes"
             :icons="icons"
             :spots="spots"

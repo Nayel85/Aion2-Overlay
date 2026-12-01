@@ -1870,6 +1870,8 @@ export const FR: Record<string, string> = {
   'DPS meter: just the size of your row alone or of your group, whatever the height set.': 'Compteur DPS : juste la taille de ta ligne en solo ou de ton groupe, quelle que soit la hauteur réglée.',
   'View circle': 'Cercle de vision',
   'Respawn rings': 'Anneaux de repop',
+  'Direction arrow': 'Flèche de direction',
+  "An arrow on you, pointing the way you are going, as on the game's minimap: from your last steps (smooth with the game's minimap followed).": 'Une flèche sur toi, dans la direction où tu vas, comme sur la mini-carte du jeu : d\'après tes derniers pas (fluide avec le suivi de la mini-carte du jeu).',
   "Follow the game's minimap": 'Suivre la mini-carte du jeu',
   "Where you are as you walk, ride or fly, read off the game's minimap (the screen, like a recording does: nothing of the game is touched). Keep the game's minimap shown; pick it once, the box centred on your arrow.": 'Ta position quand tu marches, montes ou voles, lue sur la mini-carte du jeu (à l\'écran, comme un enregistrement : rien du jeu n\'est touché). Garde la mini-carte du jeu affichée ; choisis-la une fois, le cadre centré sur ta flèche.',
   'Pick it': 'La choisir',

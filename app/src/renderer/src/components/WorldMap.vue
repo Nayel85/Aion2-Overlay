@@ -28,6 +28,8 @@ const props = defineProps<{
   layers: MapLayer[]
   focus: [number, number][]
   you?: [number, number] | null
+  /** Which way you are going (degrees on the map, lib/heading.ts): an arrow on you, as in the game. */
+  heading?: number | null
   cubes?: [number, number][]
   /** Gatherables: each place as its icon, the name on hover. */
   icons?: IconLayer[]
@@ -444,13 +446,23 @@ defineExpose({ fit, recentre })
             class="pointer-events-none select-none"
           >{{ m.name }}</text>
         </template>
-        <!-- You: a ring with a dot, drawn last so nothing covers it. -->
+        <!-- You: a ring with a dot (and the way you are going), drawn last so nothing covers it. -->
         <!-- The view circle: how far the game shows the spots around you. -->
         <circle v-if="youXY && viewR" :cx="youXY[0]" :cy="youXY[1]" :r="viewR" fill="#60a5fa" fill-opacity="0.06" stroke="#60a5fa" stroke-opacity="0.6" :stroke-width="1.5 / view.k" :stroke-dasharray="`${6 / view.k} ${4 / view.k}`" />
         <g v-if="youXY">
           <circle :cx="youXY[0]" :cy="youXY[1]" :r="11 / view.k" fill="none" stroke="#ffffff" :stroke-width="3 / view.k" />
           <circle :cx="youXY[0]" :cy="youXY[1]" :r="11 / view.k" fill="none" stroke="#3b82f6" :stroke-width="1.5 / view.k" />
           <circle :cx="youXY[0]" :cy="youXY[1]" :r="4 / view.k" fill="#ffffff" stroke="#3b82f6" :stroke-width="1.5 / view.k" />
+          <!-- The way you are going: an arrowhead just past the ring. -->
+          <path
+            v-if="heading !== null && heading !== undefined"
+            :transform="`translate(${youXY[0]} ${youXY[1]}) rotate(${heading}) scale(${1 / view.k})`"
+            d="M21 0 L12 -7 L14.5 0 L12 7 Z"
+            fill="#ffffff"
+            stroke="#3b82f6"
+            stroke-width="1.5"
+            stroke-linejoin="round"
+          />
         </g>
       </svg>
     </div>
