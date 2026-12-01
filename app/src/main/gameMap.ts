@@ -16,6 +16,7 @@
 import { BrowserWindow, desktopCapturer, screen, session, shell } from 'electron'
 import { join } from 'node:path'
 import { broadcast, send } from './broadcast.ts'
+import { game } from './game.ts'
 import { screenShot } from './screenShot.ts'
 import { settings } from './settings.ts'
 import { gameMapLogPath, glog } from './gameMapLog.ts'
@@ -57,10 +58,13 @@ function watcher(kind: VisionKind) {
     return { bounds: d.bounds, scaleFactor: d.scaleFactor }
   }
 
-  /** On, with a region: and for the game's minimap, only while our minimap shows (no pictures for nothing). */
+  /**
+   * On, with a region, and the game running (the app may stay awake without it: Settings → Sleep while
+   * Aion 2 is closed off); for the game's minimap, only while our minimap shows. No pictures for nothing.
+   */
   function wanted(): boolean {
     const { enabled, region } = settings.get(kind)
-    return enabled && !!region && (kind !== 'minimapVision' || settings.get('minimap').enabled)
+    return enabled && !!region && game.running() && (kind !== 'minimapVision' || settings.get('minimap').enabled)
   }
 
   function createOverlay(): void {
@@ -299,6 +303,8 @@ export function applyGameMap(): void {
 }
 
 export function startGameMap(): void {
+  // The game started or closed: the watchers with it.
+  game.onChange(() => applyGameMap())
   // The overlay's page asks for the screen its region is on; nothing else in the app captures it.
   session.defaultSession.setDisplayMediaRequestHandler(
     (request, callback) => {
