@@ -83,6 +83,28 @@ function keep(): void {
   gatherMap.changed()
 }
 
+/** A spot of an unknown kind seen: a vote for the resource of the map's point nearest it; kept once sure. */
+function vote(template: number, world: number, x: number, y: number): void {
+  if (templates[template]) return
+  let best: [string, number] | null = null
+  for (const [name, zone, px, py] of gatherMap.points()) {
+    if (zone !== world) continue
+    const d = Math.hypot(px - x, py - y)
+    if (d < NEAR && (!best || d < best[1])) best = [name, d]
+  }
+  if (!best) return
+  const v = votes.get(template) ?? new Map<string, number>()
+  v.set(best[0], (v.get(best[0]) ?? 0) + 1)
+  votes.set(template, v)
+  const told = voted(template)
+  if (told?.sure) {
+    templates = { ...templates, [template]: told.item }
+    votes.delete(template)
+    log(`gathering: spots ${template} told by the map: ${best[0]}`)
+    keep()
+  }
+}
+
 export function startGather(): void {
   // A bonus (a Poko's Skin Bundle) reaching your bags just after a gathering: shown a moment with its item.
   onArrival((a) => {
@@ -97,6 +119,9 @@ export function startGather(): void {
     const plain = gatherStore.plainOf(template)
     return plain === null ? null : (resourceName(plain) ?? null)
   })
+  // The votes start from every spot seen before, not from nothing with each run (a kind seen a few
+  // times a session was never sure: Sapphire Gemstone's spots went unnamed).
+  for (const [template, world, x, y] of gatherMap.seen()) vote(template, world, x, y)
   tracker.onEvent('objectIn', (ev) => {
     if (ev.kind !== 'spot') return
     const template = ev.template
@@ -104,24 +129,7 @@ export function startGather(): void {
     const [x, y] = ev.position
     if (world === null) return
     gatherMap.spot(template, world, x, y)
-    if (templates[template]) return
-    let best: [string, number] | null = null
-    for (const [name, zone, px, py] of gatherMap.points()) {
-      if (zone !== world) continue
-      const d = Math.hypot(px - x, py - y)
-      if (d < NEAR && (!best || d < best[1])) best = [name, d]
-    }
-    if (!best) return
-    const v = votes.get(template) ?? new Map<string, number>()
-    v.set(best[0], (v.get(best[0]) ?? 0) + 1)
-    votes.set(template, v)
-    const told = voted(template)
-    if (told?.sure) {
-      templates = { ...templates, [template]: told.item }
-      votes.delete(template)
-      log(`gathering: spots ${template} told by the map: ${best[0]}`)
-      keep()
-    }
+    vote(template, world, x, y)
   })
   tracker.onEvent('objectsInView', (ev) => gatherMap.view(ev.world, ev.position, (ev.objects ?? []).filter((o) => o.kind === 'spot').map((o) => o.position)))
   tracker.onEvent('gatherStart', (ev) => {

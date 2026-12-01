@@ -120,6 +120,8 @@ export const gatherMap = {
     }
     return best?.[0] ?? null
   },
+  /** Every spot seen, by zone: [kind, x, y]. */
+  seen: (): [number, number, number, number][] => Object.entries(all()).flatMap(([zone, list]) => list.map(([t, x, y]): [number, number, number, number] => [t, Number(zone), x, y])),
   /** A spot in view: kept if new. */
   spot(template: number, world: number, x: number, y: number): void {
     const list = (all()[world] ??= [])
