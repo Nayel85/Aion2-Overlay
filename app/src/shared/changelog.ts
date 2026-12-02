@@ -11,6 +11,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.3.31',
+    items: [
+      "Large Hidden Cube: the new big cube found, bigger and violet on the maps, by its name on the minimap and the bar.",
+      "Minimap follow: a place read off the game's minimap that cannot be where you surely are (gathering, casting) is left out, and the minimap looked for again around you.",
+      "Gatherables: Sapphire and Orichalcum spots named from the start, and every kind learnt from all the spots ever seen.",
+    ],
+  },
+  {
     version: '0.3.30',
     items: [
       "Screen captures (the minimap's follow, Map V2) only while the game runs, even with the app kept awake without it.",
