@@ -63,7 +63,7 @@ const MAX_JUMP_MS: i64 = 2000;
 /// aion2_radar.py). 1200039 and 1200041 (Verteron) were also seen opened in
 /// dr89mh/aion2-cube-radar's captures (FINDINGS B5, B9); the rest are that
 /// list's alone. Each zone and version of a cube has its own.
-const CUBE_TEMPLATES: [u32; 26] = [
+const CUBE_TEMPLATES: [u32; 27] = [
     1_000_295, // Basic_HiddenCube_01
     1_000_548, // Basic_HiddenCube_01_V01
     1_000_556, // Basic_HiddenCube_01_V02
@@ -82,6 +82,7 @@ const CUBE_TEMPLATES: [u32; 26] = [
     1_200_707, // E_L1_FE_SpecterEvasion_HiddenCube_01
     1_201_054, // E_HiddenCube_01_004
     1_201_055, // E_HiddenCube_01_005
+    1_201_756, // a big Hidden Cube, new (Verteron, 2026-12-02: one beside the owner, in none of the older recordings)
     1_300_081, // E_D1_TreasureBoxRare_001 (Asmodian)
     1_300_082, // E_D1_TreasureBoxLegend_001 (Asmodian)
     1_300_754, // E_D1_HiddenCube_01 (Asmodian)

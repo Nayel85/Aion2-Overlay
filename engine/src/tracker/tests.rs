@@ -868,3 +868,38 @@ fn a_minimap_place_across_the_zone_from_the_last_exact_one_is_left_out() {
     t.screen_place(30_000, 80_500.0, 600.0);
     assert_eq!(t.position, Some((80_500.0, 600.0)));
 }
+
+/// Where you were as each object came into view (`SPOTS_LOG`: a recording): an unknown object's kind
+/// found by the one beside you.
+#[test]
+#[ignore]
+fn objects_by_you() {
+    let Ok(path) = std::env::var("SPOTS_LOG") else { return };
+    let (mut t, _events) = tracker();
+    for line in std::fs::read_to_string(&path).unwrap_or_default().lines() {
+        let parts: Vec<&str> = line.split('|').map(str::trim).collect();
+        let tm: Vec<f64> = parts.first().map(|x| x.split(':').filter_map(|v| v.parse().ok()).collect()).unwrap_or_default();
+        if parts.len() != 4 || tm.len() != 3 {
+            continue;
+        }
+        let ms = ((tm[0] * 3600.0 + tm[1] * 60.0 + tm[2]) * 1000.0) as i64;
+        let bytes: Vec<u8> = (0..parts[3].len()).step_by(2).filter_map(|i| u8::from_str_radix(parts[3].get(i..i + 2)?, 16).ok()).collect();
+        let mut f = Vec::new();
+        let mut n = bytes.len() as u32 + 3;
+        loop {
+            let b = (n & 0x7f) as u8;
+            n >>= 7;
+            if n == 0 {
+                f.push(b);
+                break;
+            }
+            f.push(b | 0x80);
+        }
+        f.extend_from_slice(&bytes);
+        if let Some(o) = p::object_spawn(&f) {
+            let you = t.position.map(|(x, y)| format!("you {x:.0},{:.0} ({} ms ago{}) {:.0} m", -y, ms - t.position_ms, if t.position_exact { ", exact" } else { "" }, (x - o.x).hypot(-y - o.y) / 100.0));
+            println!("{} {} at {:.0},{:.0} | {}", parts[0], o.template, o.x, o.y, you.unwrap_or_default());
+        }
+        t.frame(ms, &f);
+    }
+}
