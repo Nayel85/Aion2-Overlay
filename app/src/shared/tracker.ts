@@ -143,6 +143,15 @@ export interface InViewObject {
 /** A Hidden Cube in view. */
 export type Cube = InViewObject
 
+/**
+ * The Large Hidden Cubes' templates (among the engine's CUBE_TEMPLATES): drawn bigger and violet,
+ * named apart. 1201756 seen in Verteron on 2026-12-02.
+ */
+export const LARGE_CUBE_TEMPLATES: ReadonlySet<number> = new Set([1_201_756])
+export const isLargeCube = (cube: { template: number }): boolean => LARGE_CUBE_TEMPLATES.has(cube.template)
+/** Its name, to translate: "Large Hidden Cube" or "Hidden Cube". */
+export const cubeName = (cube: { template: number }): string => (isLargeCube(cube) ? 'Large Hidden Cube' : 'Hidden Cube')
+
 /** The objects in view, and how far the game shows them. */
 export interface InView {
   objects: InViewObject[]

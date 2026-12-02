@@ -10,6 +10,7 @@ import { useNow } from '@/lib/now.ts'
 import { mapImage, project, type World } from '@/lib/spawns.ts'
 import { petIcon, petInfo } from '@/lib/petDb.ts'
 import { t } from '@/lib/i18n.ts'
+import { isLargeCube, type Cube } from '@shared/tracker.ts'
 import SkullMark from '@/components/SkullMark.vue'
 
 export interface MapLayer {
@@ -30,7 +31,8 @@ const props = defineProps<{
   you?: [number, number] | null
   /** Which way you are going (degrees on the map, lib/heading.ts): an arrow on you, as in the game. */
   heading?: number | null
-  cubes?: [number, number][]
+  /** Hidden Cubes in view: golden cubes, a Large Hidden Cube bigger and violet. */
+  cubes?: Cube[]
   /** Gatherables: each place as its icon, the name on hover. */
   icons?: IconLayer[]
   /** Gathering spots depleted (greyed, with when they are back) or just back (a green ring, pulsing). */
@@ -147,7 +149,7 @@ const petMarkers = computed(() => {
   return out.sort((a, b) => Number(a.active) - Number(b.active))
 })
 const deathXY = computed(() => (props.death ? (project(props.world, props.death).map((v) => v * SIZE) as [number, number]) : null))
-const cubeXY = computed(() => (props.cubes ?? []).map((c) => project(props.world, c).map((v) => v * SIZE) as [number, number]))
+const cubeXY = computed(() => (props.cubes ?? []).map((c) => ({ xy: project(props.world, c.position).map((v) => v * SIZE) as [number, number], large: isLargeCube(c) })))
 /** A golden cube's three faces, centred on 0,0, at `r` map units across. */
 function cubeFaces(r: number): { top: string; left: string; right: string } {
   const p = (x: number, y: number): string => `${x * r},${y * r}`
@@ -416,11 +418,28 @@ defineExpose({ fit, recentre })
           </template>
           <circle v-else class="spot-back" :r="(iconPx / 2 + 3) / view.k" fill="none" stroke="#4ade80" :stroke-width="2.5 / view.k" />
         </g>
-        <!-- Hidden Cubes: golden cubes. -->
-        <g v-for="(c, i) in picked ? [] : cubeXY" :key="`cube-${i}`" :transform="`translate(${c[0]} ${c[1]})`">
-          <polygon :points="cubeFaces(9 / view.k).top" fill="#fde68a" stroke="#78350f" :stroke-width="1 / view.k" />
-          <polygon :points="cubeFaces(9 / view.k).left" fill="#f59e0b" stroke="#78350f" :stroke-width="1 / view.k" />
-          <polygon :points="cubeFaces(9 / view.k).right" fill="#b45309" stroke="#78350f" :stroke-width="1 / view.k" />
+        <!-- Hidden Cubes: golden cubes; a Large Hidden Cube bigger, violet, outlined in gold, its name under it. -->
+        <g v-for="(c, i) in picked ? [] : cubeXY" :key="`cube-${i}`" :transform="`translate(${c.xy[0]} ${c.xy[1]})`">
+          <template v-if="c.large">
+            <polygon :points="cubeFaces(14 / view.k).top" fill="#e9d5ff" stroke="#fbbf24" :stroke-width="1.5 / view.k" />
+            <polygon :points="cubeFaces(14 / view.k).left" fill="#a855f7" stroke="#fbbf24" :stroke-width="1.5 / view.k" />
+            <polygon :points="cubeFaces(14 / view.k).right" fill="#6b21a8" stroke="#fbbf24" :stroke-width="1.5 / view.k" />
+            <text
+              :y="26 / view.k"
+              text-anchor="middle"
+              :font-size="11 / view.k"
+              font-weight="600"
+              fill="#e9d5ff"
+              stroke="#111827"
+              :stroke-width="2.5 / view.k"
+              paint-order="stroke"
+            >{{ t('Large Hidden Cube') }}</text>
+          </template>
+          <template v-else>
+            <polygon :points="cubeFaces(9 / view.k).top" fill="#fde68a" stroke="#78350f" :stroke-width="1 / view.k" />
+            <polygon :points="cubeFaces(9 / view.k).left" fill="#f59e0b" stroke="#78350f" :stroke-width="1 / view.k" />
+            <polygon :points="cubeFaces(9 / view.k).right" fill="#b45309" stroke="#78350f" :stroke-width="1 / view.k" />
+          </template>
         </g>
         <!-- Enemy players: pins pointing at where they stand, red when they can attack you, grey when not. -->
         <g v-for="(e, i) in picked ? [] : enemyXY" :key="`enemy-${i}`" :transform="`translate(${e.xy[0]} ${e.xy[1]})`">

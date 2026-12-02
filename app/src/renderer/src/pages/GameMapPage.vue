@@ -17,6 +17,7 @@ import { useApp } from '@/stores/app.ts'
 import MapVision from '@/workers/mapVision.ts?worker'
 import { gameMapChanged, detailGroupAt, visionKindOf, type GameMapState } from '@shared/gameMap.ts'
 import type { InvokeResult } from '@shared/ipc.ts'
+import { isLargeCube } from '@shared/tracker.ts'
 import { drawSkull } from '@/lib/skull.ts'
 
 /** The game's map, or the game's minimap (this window's page says which). */
@@ -623,19 +624,20 @@ function draw(): void {
       ctx.stroke()
     }
   }
-  // Hidden Cubes: golden diamonds.
+  // Hidden Cubes: golden diamonds; a Large Hidden Cube bigger and violet, outlined in gold.
   if (cfg.value.cubes) {
     for (const cube of store.cubes) {
       const [x, y] = at(cube.position)
-      if (!inside([x, y], 10)) continue
+      const k = isLargeCube(cube) ? 1.5 : 1
+      if (!inside([x, y], 10 * k)) continue
       ctx.beginPath()
-      ctx.moveTo(x, y - 9)
-      ctx.lineTo(x + 8, y)
-      ctx.lineTo(x, y + 9)
-      ctx.lineTo(x - 8, y)
+      ctx.moveTo(x, y - 9 * k)
+      ctx.lineTo(x + 8 * k, y)
+      ctx.lineTo(x, y + 9 * k)
+      ctx.lineTo(x - 8 * k, y)
       ctx.closePath()
-      ctx.fillStyle = '#fbbf24'
-      ctx.strokeStyle = '#78350f'
+      ctx.fillStyle = k > 1 ? '#a855f7' : '#fbbf24'
+      ctx.strokeStyle = k > 1 ? '#fbbf24' : '#78350f'
       ctx.lineWidth = 2
       ctx.fill()
       ctx.stroke()

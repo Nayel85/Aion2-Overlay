@@ -95,7 +95,7 @@ const layers = computed<MapLayer[]>(() => {
     ...tracked.value.filter((t) => !hidden.value.has(t.id)).flatMap((t) => of(t.id, t.color, true)),
   ]
 })
-const cubes = computed(() => (inZone.value && showCubes.value ? store.cubes.map((c) => c.position) : []))
+const cubes = computed(() => (inZone.value && showCubes.value ? store.cubes : []))
 const you = computed(() => (inZone.value ? store.nearby.position : null))
 
 // "Find me": the map fits you, once (the map refits whenever focus changes).

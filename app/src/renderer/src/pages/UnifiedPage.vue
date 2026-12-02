@@ -37,7 +37,7 @@ import { formatKina } from '@shared/kina.ts'
 import { CLASS_COLORS, meterRows, NO_METER, timeToKill, type MeterData, type NewBest } from '@shared/meter.ts'
 import { serverTag } from '@shared/servers.ts'
 import { bossPortrait, type TimerDef } from '@shared/timers.ts'
-import { blankPet, nextLevelSouls, type Pet } from '@shared/tracker.ts'
+import { blankPet, cubeName, isLargeCube, nextLevelSouls, type Pet } from '@shared/tracker.ts'
 
 /** What can be open under the bar: a peek at an overlay, or what a chip points at. */
 type PanelId = 'meter' | 'map' | 'pvp' | 'pets' | 'applicants' | 'corridors' | 'timers' | 'cube' | 'death' | 'enemies'
@@ -230,8 +230,12 @@ const meterMax = computed(() => Math.max(1, ...meterTop.value.map((r) => r.value
 const spawns = useSpawns()
 const { worldId, world } = useCurrentWorld(() => store.nearby)
 
-const cube = computed(() => (cfg.value.cubes ? (cubeBearings(store.cubes, store.nearby.position)[0] ?? null) : null))
-const cubePins = computed(() => store.cubes.map((c) => c.position))
+const cube = computed(() => {
+  if (!cfg.value.cubes) return null
+  const all = cubeBearings(store.cubes, store.nearby.position)
+  return all.find((c) => isLargeCube(c.cube)) ?? all[0] ?? null
+})
+const cubePins = computed(() => store.cubes)
 
 /** The enemies who can attack you: their PvP on, or anyone in the Abyss. */
 const threats = computed(() => (cfg.value.enemies ? store.threats : []))
@@ -414,8 +418,8 @@ onBeforeUnmount(() => {
             @pointerdown.stop
             @click="show('cube')"
           >
-            <CubeIcon :size="14" />
-            {{ t('Hidden Cube') }}
+            <CubeIcon :size="14" :large="isLargeCube(cube.cube)" />
+            {{ t(cubeName(cube.cube)) }}
             <template v-if="cube.distance !== null"> · {{ meters(cube.distance) }} {{ cube.direction }}</template>
           </button>
 
@@ -706,7 +710,7 @@ onBeforeUnmount(() => {
                 <span class="text-[11px] text-darker">{{ deathWorld?.name }} · {{ ago(death.at) }}</span>
               </template>
               <template v-else-if="shown === 'cube'">
-                <span class="text-[13px] font-semibold">{{ t('Hidden Cube') }}</span>
+                <span class="text-[13px] font-semibold">{{ t(cube ? cubeName(cube.cube) : 'Hidden Cube') }}</span>
                 <span v-if="cube && cube.distance !== null" class="text-xs text-dark">{{ meters(cube.distance) }} {{ cube.direction }}</span>
                 <span class="text-[11px] text-darker">{{ world?.name }}</span>
               </template>

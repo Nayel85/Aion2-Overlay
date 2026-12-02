@@ -25,7 +25,7 @@ import { nearbyPets, PET_COLORS, useSpawns , useCurrentWorld } from '@/lib/spawn
 import { windowDrag } from '@/lib/windowDrag.ts'
 import { useApp } from '@/stores/app.ts'
 import { MINIMAP_HEIGHT, MINIMAP_WIDTH, SETTINGS_DEFAULTS, type Settings } from '@shared/settings.ts'
-import { blankPet } from '@shared/tracker.ts'
+import { blankPet, isLargeCube } from '@shared/tracker.ts'
 
 /** The map overlay follows you rather than fitting anything. */
 const NO_FOCUS: [number, number][] = []
@@ -70,7 +70,8 @@ const layers = computed<MapLayer[]>(() =>
 )
 /** The legend: the tracked pets (all with spawns in this zone). */
 const legend = tracked
-const cubes = computed(() => store.cubes.map((c) => c.position))
+const cubes = computed(() => store.cubes)
+const largeCubes = computed(() => store.cubes.filter(isLargeCube).length)
 /** Gatherables around you (Map page → Gatherables): the pinned ones, or all. */
 const gather = useGatherables()
 const icons = computed(() => (cfg.value.gatherables ? gatherLayers(gather.value, worldId.value, store.settings.gatherables.pinned, store.inView.objects) : []))
@@ -141,8 +142,11 @@ onMounted(() => {
         <header class="flex cursor-move items-center gap-1.5 px-2 py-1 text-[11px]" :title="t('Drag to move')" @pointerdown="drag.onPointerDown">
           <span class="truncate font-semibold text-dark">{{ world?.name ?? t('Map') }}</span>
           <span class="flex-1" />
-          <span v-if="store.cubes.length" class="shrink-0 rounded-full bg-yellow/15 px-1.5 font-semibold text-yellow">
-            {{ plural(store.cubes.length, '{n} cube', '{n} cubes') }}
+          <span v-if="largeCubes" class="shrink-0 rounded-full bg-purple-500/20 px-1.5 font-semibold text-purple-300">
+            {{ largeCubes === 1 ? t('Large Hidden Cube') : t('{n} Large Hidden Cubes', { n: largeCubes }) }}
+          </span>
+          <span v-if="store.cubes.length > largeCubes" class="shrink-0 rounded-full bg-yellow/15 px-1.5 font-semibold text-yellow">
+            {{ plural(store.cubes.length - largeCubes, '{n} cube', '{n} cubes') }}
           </span>
           <span v-if="!store.nearby.position && !cfg.collapsed" class="shrink-0 text-darkest">{{ t('where you are: unknown') }}</span>
           <CollapseButton :collapsed="cfg.collapsed" class="-my-0.5" @toggle="toggleCollapsed" />

@@ -1388,6 +1388,8 @@ export const FR: Record<string, string> = {
   'Rift farm': 'Farm de rift',
   'Field boss alive': 'Boss de terrain vivant',
   'Hidden Cube': 'Hidden Cube',
+  'Large Hidden Cube': 'Large Hidden Cube',
+  '{n} Large Hidden Cubes': '{n} Large Hidden Cubes',
   'Your last death': 'Ta dernière mort',
   'Local time': 'Heure locale',
   'Hide the widgets it replaces': 'Cacher les widgets qu\'elle remplace',
