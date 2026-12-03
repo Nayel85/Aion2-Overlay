@@ -11,6 +11,13 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.3.32',
+    items: [
+      "Duty board: a reroll's cost learned from its own Kina spend only (two rerolls close together were added up), and the window no longer blinks as you reroll.",
+      "A data file Windows refused to save for a moment is saved again a second later.",
+    ],
+  },
+  {
     version: '0.3.31',
     items: [
       "Large Hidden Cube: the new big cube found, bigger and violet on the maps, by its name on the minimap and the bar.",
