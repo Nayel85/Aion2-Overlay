@@ -46,11 +46,17 @@ export const dutyStore = {
   get: (): DutyState => state,
 }
 
-/** A reroll's board: what was spent about then is its cost. */
+/**
+ * A reroll's board: the spend nearest it is its cost, and no other's. Not all spent about then: two
+ * rerolls a few seconds apart were added up (the 5th learned 49,000 Kina, its 35,000 and the 4th's
+ * 14,000, 2026-12-03).
+ */
 function learnCost(board: DutyBoard): void {
   setTimeout(() => {
-    const cost = spent.filter((s) => Math.abs(s.at - board.at) <= COST_WITHIN_MS).reduce((n, s) => n + s.amount, 0)
-    if (cost <= 0) return log(`duty: reroll ${board.rerolls}'s cost not seen`)
+    const near = spent.filter((s) => Math.abs(s.at - board.at) <= COST_WITHIN_MS).sort((a, b) => Math.abs(a.at - board.at) - Math.abs(b.at - board.at))[0]
+    if (!near) return log(`duty: reroll ${board.rerolls}'s cost not seen`)
+    spent = spent.filter((s) => s !== near)
+    const cost = near.amount
     state = { ...state, rerollCosts: { ...state.rerollCosts, [board.rerolls]: cost } }
     log(`duty: reroll ${board.rerolls} cost ${cost} Kina`)
     changed()

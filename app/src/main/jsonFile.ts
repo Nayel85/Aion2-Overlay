@@ -24,12 +24,14 @@ export interface JsonFile {
 }
 
 const files = new Set<JsonFile>()
+/** A failed save is tried again this long after. */
+const RETRY_MS = 1_000
 
 export function jsonFile(where: string | (() => string), afterMs = 0, onError: (err: unknown) => void = (err) => console.error(`not saved: ${String(err)}`)): JsonFile {
   const at = (): string => (typeof where === 'string' ? where : where())
   let pending: (() => unknown) | null = null
   let timer: ReturnType<typeof setTimeout> | null = null
-  function write(get: () => unknown): void {
+  function write(get: () => unknown, retry = true): void {
     try {
       const path = at()
       mkdirSync(dirname(path), { recursive: true })
@@ -38,6 +40,9 @@ export function jsonFile(where: string | (() => string), afterMs = 0, onError: (
       renameSync(tmp, path)
     } catch (err) {
       onError(err)
+      // Once more a moment later, unless a newer save comes first: the file held open elsewhere for an
+      // instant (a reader, an antivirus) refused the rename, and the change was kept only in memory.
+      if (retry) setTimeout(() => !pending && write(get, false), RETRY_MS)
     }
   }
   const file: JsonFile = {

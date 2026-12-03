@@ -31,6 +31,11 @@ const MATCH = 0.7
 const EXTRA = 0.35
 /** Too few bright spots learned: not the Journal (learned with something else in front). */
 const FEWEST = 40
+/**
+ * Looks in a row without the tab before it is gone (about 2 s): one or two missed (a dialog dimming
+ * the screen as you reroll) closed the window and opened it again, blinking (2026-12-03).
+ */
+const GONE_AFTER = 3
 /** Learning waits this long for the game to be in front. */
 const WAIT_MS = 15_000
 const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms))
@@ -117,16 +122,20 @@ async function isTab(): Promise<boolean | null> {
   const pic = await band(display)
   if (!pic || pic.width !== print.width || pic.height !== print.height) return null
   const learned = new Set(print.bright)
+  // Bright as the band is now: the whole screen dimmed (a dialog over it) dims the tab's text too.
+  let max = 0
+  for (const v of pic.spots) if (v > max) max = v
+  const level = Math.min(print.level, Math.round(max * BRIGHT))
   let total = 0
   let lit = 0
   for (const i of print.bright) {
     const v = pic.spots[i]!
     if (v < 0) continue
     total++
-    if (v >= print.level) lit++
+    if (v >= level) lit++
   }
   let extra = 0
-  pic.spots.forEach((v, i) => v >= print!.level && !learned.has(i) && extra++)
+  pic.spots.forEach((v, i) => v >= level && !learned.has(i) && extra++)
   if (total < FEWEST) return null
   return lit / total >= MATCH && extra <= total * EXTRA
 }
@@ -150,7 +159,7 @@ async function look(w: DutyScreenWatch): Promise<void> {
         up = true
         w.seen()
       }
-    } else if (up && ++misses >= 2) {
+    } else if (up && ++misses >= GONE_AFTER) {
       up = false
       w.gone()
     }
