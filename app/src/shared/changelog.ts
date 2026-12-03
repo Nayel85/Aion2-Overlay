@@ -11,6 +11,13 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.3.33',
+    items: [
+      "Abyss: players of your own server no longer shown as enemies (their server was sometimes read wrong, 6400 for 1305).",
+      "Black Cloud Merchant: a soul bought shows +5 souls, as the game gives, not +1.",
+    ],
+  },
+  {
     version: '0.3.32',
     items: [
       "Duty board: a reroll's cost learned from its own Kina spend only (two rerolls close together were added up), and the window no longer blinks as you reroll.",

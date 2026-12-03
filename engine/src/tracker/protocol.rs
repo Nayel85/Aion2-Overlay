@@ -721,6 +721,13 @@ mod tests {
     }
 
     #[test]
+    fn a_player_in_view_reads_its_server_not_a_byte_early() {
+        // Kaelthas of 1305, legion uwu (2026-12-03, Abyss): `00 19 05 ... 00 19 05` read 6400 a byte early.
+        let p = player(&frame(OP_PLAYER, &hex("ec600320a00317084b61656c7468617321000000010101c0d2d0a603c766a9ad4600001c46285da84373ef01b6f601b6f6013f0e00003f0e00000000000000000000189f0200189f02001d3f0100f049020001000000a0860100a08601008ee2070090230b000101000000012cd8cc016c4ecb010927a80019055f0000000000190503757775010002000000000000000000000000000000211110d7c7c901ffffffffffffffff8075d52abb030000ec600100d77177473a4f0446005afa4611f56593250000ffffffffffffffff8075d52abb030000ec6001177a81c3750cd34200bf1e47138b506dacfa0ac0d40100"))).unwrap();
+        assert_eq!((p.name.as_str(), p.server, p.legion.as_deref(), p.faction), ("Kaelthas", Some(1305), Some("uwu"), Some(ELYOS)));
+    }
+
+    #[test]
     fn a_player_in_view_reads_its_pvp_switch() {
         // Coby (PvP on, 2026-10-26 23:47) and ZergBR (off, 2026-10-28): the same first byte, 03.
         let coby = player(&frame(OP_PLAYER, &hex("a00b0320a4030704436f627924000000020280d2c45e9fc7162d95c7"))).unwrap();

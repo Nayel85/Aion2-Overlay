@@ -13,7 +13,7 @@ import PetIcon from '@/components/PetIcon.vue'
 import petItems from '@/data/petItems.json'
 import { bridge } from '@/lib/bridge.ts'
 import { t } from '@/lib/i18n.ts'
-import { merchantOffers, type MerchantOffer } from '@/lib/merchant.ts'
+import { MERCHANT_SOULS, merchantOffers, type MerchantOffer } from '@/lib/merchant.ts'
 import { displayName } from '@/lib/petDb.ts'
 import { CONTINENTS, petContinents, useSpawns, type Continent } from '@/lib/spawns.ts'
 import { windowDrag } from '@/lib/windowDrag.ts'
@@ -146,7 +146,7 @@ onMounted(() => {
               </div>
               <div class="mt-0.5 flex items-center gap-1.5 text-[11px]">
                 <span v-if="o.gives === 'unlock'" class="rounded bg-green/20 px-1 font-bold text-green">{{ t('unlocks') }}</span>
-                <span v-else class="text-darker">+1 soul{{ progress(o) }}</span>
+                <span v-else class="text-darker">+{{ MERCHANT_SOULS }} souls{{ progress(o) }}</span>
                 <span class="ml-auto flex shrink-0 items-center gap-1">
                   <span v-for="c in where(o.pet)" :key="c" class="rounded border border-light px-1 text-[10px] text-darker">
                     {{ SHORT[c] }}

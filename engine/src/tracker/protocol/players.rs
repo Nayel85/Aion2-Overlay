@@ -62,9 +62,11 @@ pub fn player(frame: &[u8]) -> Option<Player> {
     })?;
     let mut server = None;
     let mut legion = None;
+    // A server of a side only: one byte early, `00 19 | 05 ...` read 6400 for 1305 (and 6912), and
+    // players of your own server in the Abyss came in as another server's, enemies (2026-12-03).
     for k in end + 40..(end + 200).min(b.len().saturating_sub(10)) {
         let v = u16_at(b, k)?;
-        if (1000..=9999).contains(&v) && b[k + 4..k + 8] == [0, 0, 0, 0] && u16_at(b, k + 8) == Some(v) {
+        if server_faction(v).is_some() && b[k + 4..k + 8] == [0, 0, 0, 0] && u16_at(b, k + 8) == Some(v) {
             server = Some(v);
             legion = text(b, k + 10, 48).map(|(s, _)| s);
             break;

@@ -1,18 +1,21 @@
 /**
  * The Black Cloud Merchant's pets worth buying: from the stock of the tabs opened (main keeps the
  * latest of each until its restock time), the "Pet: <name>" and "Soul: <name>" items whose pet is
- * not at the cap. A pet item unlocks a pet you do not have yet, and gives one soul otherwise; a
- * soul item gives one soul. One bought (it reached your bags, or was marked) is left out until the
+ * not at the cap. A pet item unlocks a pet you do not have yet, and gives MERCHANT_SOULS otherwise; a
+ * soul item gives MERCHANT_SOULS. One bought (it reached your bags, or was marked) is left out until the
  * restock. Items are matched to pets by petItems.json (scripts/fetch-pet-items.mjs),
  * which the caller passes in (this file imports types only, so the tests can run it).
  */
 import { MAX_LEVEL, type ShopStock } from '../../../shared/tracker.ts'
 
+/** The souls one bought gives its pet: 5, not 1 (a Soul bought, +5 to pet 1160, 2026-12-03). */
+export const MERCHANT_SOULS = 5
+
 export interface MerchantOffer {
   pet: number
   /** The shop item it is (to mark it bought). */
   item: number
-  /** What buying does: unlock the pet, or add one soul to it. */
+  /** What buying does: unlock the pet, or add MERCHANT_SOULS to it. */
   gives: 'unlock' | 'soul'
   price: number
   base: number
