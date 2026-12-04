@@ -79,11 +79,13 @@ pub struct Collection {
     pub levels: Vec<(u32, u32)>,
     /// pet -> souls, as the Pets menu shows them
     pub souls: Vec<(u32, u32)>,
+    /// Your Daevanion genus boards and the preset in use (`sheet.rs`), when they read.
+    pub genus: Option<(Vec<Genus>, u8)>,
 }
 
 /// `00 90 <u32> <varint n> n × (<pet u32> <pet u32> <level u32>) <varint m>
-/// m × (<pet u32> <souls u32>) ...`: your whole collection, sent once as you
-/// enter the world. Anything that doesn't read as pets (a pet id out of
+/// m × (<pet u32> <souls u32>) <k varint> k × (<genus u8> <crystals u32>) <0 varint> <genus boards>`: your
+/// whole collection, sent once as you enter the world. Anything that doesn't read as pets (a pet id out of
 /// range, a level past 3, a count past 1000) gives no sync at all: better no
 /// sync than a wrong one.
 pub fn collection(frame: &[u8]) -> Option<Collection> {
@@ -110,5 +112,12 @@ pub fn collection(frame: &[u8]) -> Option<Collection> {
         out.souls.push((pet, souls));
         pos += 8;
     }
+    // The crystals of each genus, then the boards: what an export needs (the pets read without them).
+    // Then a list empty in every log seen (its count 0): anything in it, and the boards are not read.
+    out.genus = varint(b, pos).and_then(|(k, ln)| {
+        let after = pos + ln + 5 * k as usize;
+        let (_, ln) = varint(b, after).filter(|&(n, _)| n == 0)?;
+        genus(b, after + ln)
+    });
     Some(out)
 }

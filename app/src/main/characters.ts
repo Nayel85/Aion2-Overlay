@@ -1,8 +1,9 @@
 /**
  * Your characters (the Characters page): every one the character selection screen lists, their
  * class, level and gear score as it lists them, and each one's counters (Odyle energy, entry
- * counts) as the game sends them when it logs in. Combat power and portraits come from NCSoft's
- * site (the game sends neither for you), asked once a day per character.
+ * counts) as the game sends them when it logs in, and its combat power as the game tells it.
+ * Portraits come from NCSoft's site, asked once a day per character, and its combat power until
+ * the game has told one.
  *
  * Kept across restarts in `<userData>/characters.json`.
  */
@@ -116,7 +117,8 @@ async function fetchOne(c: TrackedCharacter): Promise<void> {
   const power = (await Promise.allSettled([fetchCombatPower(c)]))[0]
   const portrait = (await Promise.allSettled([fetchPortrait(c)]))[0]
   const got = <T>(r: PromiseSettledResult<T | null>): T | null => (r.status === 'fulfilled' ? r.value : null)
-  c.combatPower = got(power) ?? c.combatPower
+  // The game's own figure, once told, is the one kept: NCSoft's lags a day.
+  if (c.combatPowerAt === undefined) c.combatPower = got(power) ?? c.combatPower
   c.portrait = got(portrait) ?? c.portrait
   // Done for the day only with both: a missing portrait is asked again after RETRY_MS.
   if (got(power) !== null && got(portrait) !== null) c.fetchedAt = Date.now()
@@ -186,6 +188,14 @@ export const characterStore = {
     if (!c) return
     asked.set(id, Date.now() + RETRY_MS)
     await fetchOne(c)
+  },
+  /** Their combat power as the game tells it (main/charSheet.ts, which knows whose it is). */
+  combatPower(id: string, value: number, at: number): void {
+    const c = characters[id]
+    if (!c || (c.combatPower === value && c.combatPowerAt !== undefined)) return
+    c.combatPower = value
+    c.combatPowerAt = at
+    changed()
   },
   /** Stop tracking a character (it was deleted in game, say). */
   forget(id: string): void {

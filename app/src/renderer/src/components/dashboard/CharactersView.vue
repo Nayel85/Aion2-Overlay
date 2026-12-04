@@ -133,6 +133,25 @@ async function refresh(id: string): Promise<void> {
 
 const num = (n: number | null): string => (n === null ? '–' : n.toLocaleString('en-US'))
 
+/** When each character's sheet was last read (main/charSheet.ts): theirs can be copied for aion2lab.dev. */
+const sheets = ref<Record<string, number>>({})
+const loadSheets = async (): Promise<void> => {
+  sheets.value = await bridge().invoke('charsheet:seen')
+}
+let offSheets: (() => void) | null = null
+onMounted(() => {
+  offSheets = bridge().on('charsheet:changed', (s) => (sheets.value = s))
+  void loadSheets()
+})
+onBeforeUnmount(() => offSheets?.())
+/** The one just copied, for a moment. */
+const copied = ref<string | null>(null)
+async function copySheet(id: string): Promise<void> {
+  if (!(await bridge().invoke('charsheet:copy', id))) return
+  copied.value = id
+  setTimeout(() => copied.value === id && (copied.value = null), 2_000)
+}
+
 const ago = (at: number): string => timeAgo(at, now.value)
 /** A membership's time left: days, or hours in its last day. */
 function left(end: number): string {
@@ -250,7 +269,7 @@ function corridorTitle(list: CorridorState[]): string {
               <div class="text-[10px] uppercase tracking-wide text-darkest">{{ t('Gear') }}</div>
               <div class="text-sm font-semibold tabular-nums">{{ num(r.c.gearScore) }}</div>
             </div>
-            <div class="px-2 py-1.5" :title="t('Combat power, from NCSoft\'s site')">
+            <div class="px-2 py-1.5" :title="t(r.c.combatPowerAt ? 'Combat power, as the game last told it' : 'Combat power, from the NCSoft site until the game tells it (log in)')">
               <div class="text-[10px] uppercase tracking-wide text-darkest">CP</div>
               <div class="text-sm font-semibold tabular-nums text-yellow">{{ num(r.c.combatPower) }}</div>
             </div>
@@ -258,6 +277,15 @@ function corridorTitle(list: CorridorState[]): string {
           <div v-if="!r.c.counters" class="border-t border-card bg-dark/60 px-3 py-1.5 text-center text-[11px] font-medium text-darker">
             {{ t('Log in to track it') }}
           </div>
+          <button
+            v-if="sheets[r.id]"
+            type="button"
+            class="border-t border-card bg-dark/60 px-3 py-1.5 text-center text-[11px] font-medium text-darker transition hover:bg-accent hover:text-white"
+            :title="t('Its stats, skills, genus and titles as of {when}, as a code for the build optimizer of aion2lab.dev (the Abyss Logs format). Paste it in Import character code.', { when: stamp(sheets[r.id]!) })"
+            @click="copySheet(r.id)"
+          >
+            {{ copied === r.id ? t('Copied') : t('Copy aion2lab code') }}
+          </button>
           <div v-else-if="r.energy" class="flex items-center gap-1.5 border-t border-card bg-dark/60 px-3 py-1.5 text-[11px] tabular-nums" :title="t('Odyle Energy')">
             <img :src="ICONS.energy" alt="" draggable="false" class="size-4 shrink-0" />
             <span class="font-semibold">{{ r.energy.now }}</span>

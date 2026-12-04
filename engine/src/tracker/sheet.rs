@@ -1,0 +1,65 @@
+//! Your character sheet (protocol/sheet.rs): each part told to the app as it comes, whose it is
+//! left to the app (the titles come before `33 36` says who you are).
+//! Read by `Tracker::frame` (mod.rs), each message as the game sends it.
+
+use super::*;
+
+impl Tracker {
+    /// Handles `op` if it is one of these messages: false when it is not.
+    pub(super) fn sheet_frame(&mut self, op: [u8; 2], ts: i64, f: &[u8]) -> bool {
+        match op {
+            p::OP_ALL_STATS => {
+                if let Some(stats) = p::all_stats(f) {
+                    (self.emit)(json!({ "type": "sheet", "ts": ts, "part": "stats", "stats": stats }));
+                }
+            }
+            p::OP_SKILLS => {
+                if let Some(skills) = p::skills(f) {
+                    let skills: Vec<Value> =
+                        skills.iter().map(|s| json!({ "skill": s.skill, "level": s.level, "baseLevel": s.base_level })).collect();
+                    (self.emit)(json!({ "type": "sheet", "ts": ts, "part": "skills", "skills": skills }));
+                }
+            }
+            p::OP_SPECIALITIES => {
+                if let Some(picked) = p::specialities(f) {
+                    let picked: Vec<Value> = picked.iter().map(|(skill, slots)| json!({ "skill": skill, "slots": slots })).collect();
+                    (self.emit)(json!({ "type": "sheet", "ts": ts, "part": "specialities", "specialities": picked }));
+                }
+            }
+            p::OP_COMBAT_POWER => {
+                if let Some(value) = p::combat_power(f) {
+                    (self.emit)(json!({ "type": "sheet", "ts": ts, "part": "combatPower", "value": value }));
+                }
+            }
+            p::OP_TITLES => {
+                if let Some(t) = p::titles(f) {
+                    (self.emit)(json!({ "type": "sheet", "ts": ts, "part": "titles", "owned": t.owned, "worn": t.worn }));
+                }
+            }
+            _ => return false,
+        }
+        true
+    }
+
+    /// The genus boards of a collection just read.
+    pub(super) fn sheet_genus(&mut self, ts: i64, boards: &[p::Genus], preset: u8) {
+        let boards: Vec<Value> = boards
+            .iter()
+            .map(|g| {
+                let presets: Vec<Value> = g
+                    .presets
+                    .iter()
+                    .map(|(preset, lines)| {
+                        let lines: Vec<Value> = lines
+                            .iter()
+                            .map(|l| json!({ "slot": l.slot, "grade": l.grade, "stat": l.stat, "value": l.value, "locked": l.locked, "active": l.active }))
+                            .collect();
+                        json!({ "preset": preset, "lines": lines })
+                    })
+                    .collect();
+                json!({ "kind": g.kind, "level": g.level, "presets": presets })
+            })
+            .collect();
+        (self.emit)(json!({ "type": "sheet", "ts": ts, "part": "genus", "preset": preset, "boards": boards }));
+    }
+}

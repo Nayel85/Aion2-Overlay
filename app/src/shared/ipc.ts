@@ -126,6 +126,10 @@ export interface InvokeChannels {
   'characters:refresh': { args: [id: string]; result: void }
   /** Stop tracking a character. */
   'characters:forget': { args: [id: string]; result: void }
+  /** When each character's sheet (its stats) was last read, by id: whose aion2lab code can be copied. */
+  'charsheet:seen': { args: []; result: Record<string, number> }
+  /** A character's aion2lab code, copied to the clipboard by main; null when their sheet was never read. */
+  'charsheet:copy': { args: [id: string]; result: string | null }
   /** Empty the PvP log. */
   'tracker:clearPvp': { args: []; result: void }
   'tracker:setSouls': { args: [pet: number, souls: number]; result: void }
@@ -265,6 +269,8 @@ export interface EventChannels {
   'gamemap:state': GameMapState
   /** Your characters, whenever one changes. */
   'characters:changed': Characters
+  /** A character's sheet read (its stats): when each one's was, by id (main/charSheet.ts). */
+  'charsheet:changed': Record<string, number>
   'sessions:changed': Sessions
   'inventory:changed': Inventories
   'duty:changed': DutyState
@@ -332,7 +338,7 @@ export const INVOKE_CHANNELS: readonly InvokeChannel[] = [
   'inventory:arrivals',
   'app:info', 'app:quit', 'app:openPath',
   'settings:all', 'settings:set',
-  'tracker:get', 'gamemap:pick', 'gamemap:setRegion', 'gamemap:report', 'gamemap:requestPreview', 'gamemap:get', 'gamemap:log', 'gamemap:openLog', 'gamemap:restart', 'gamemap:detail', 'gamemap:saveFeatures', 'gamemap:display', 'gamemap:grab', 'minimapvision:place', 'characters:get', 'sessions:get', 'inventory:get', 'duty:get', 'market:get', 'history:you', 'expeditions:get', 'merchant:seen', 'duty:close', 'duty:screenLearned', 'duty:learnScreen', 'duty:forgetScreen', 'items:details', 'characters:refresh', 'characters:forget', 'tracker:setSouls', 'tracker:setName', 'tracker:restart', 'tracker:resetSession', 'tracker:clearPvp',
+  'tracker:get', 'gamemap:pick', 'gamemap:setRegion', 'gamemap:report', 'gamemap:requestPreview', 'gamemap:get', 'gamemap:log', 'gamemap:openLog', 'gamemap:restart', 'gamemap:detail', 'gamemap:saveFeatures', 'gamemap:display', 'gamemap:grab', 'minimapvision:place', 'characters:get', 'sessions:get', 'inventory:get', 'duty:get', 'market:get', 'history:you', 'expeditions:get', 'merchant:seen', 'duty:close', 'duty:screenLearned', 'duty:learnScreen', 'duty:forgetScreen', 'items:details', 'characters:refresh', 'characters:forget', 'charsheet:seen', 'charsheet:copy', 'tracker:setSouls', 'tracker:setName', 'tracker:restart', 'tracker:resetSession', 'tracker:clearPvp',
   'killfeed:open', 'killfeed:close', 
   
   'panel:open', 'panel:characters',
@@ -349,4 +355,4 @@ export const INVOKE_CHANNELS: readonly InvokeChannel[] = [
 
 export const EVENT_CHANNELS: readonly EventChannel[] = [
   'inventory:arrival',
-  'settings:changed', 'tracker:status', 'tracker:pets', 'tracker:pet', 'tracker:soul', 'tracker:nearby', 'tracker:inView', 'tracker:enemies', 'tracker:aggro', 'applicants:changed', 'party:changed', 'gather:changed', 'gather:fixes', 'gather:spots', 'flight:changed', 'tracker:target', 'tracker:combat', 'tracker:shop', 'tracker:kina', 'tracker:abyss', 'tracker:rifts', 'tracker:rank', 'tracker:fieldBosses', 'sessions:changed', 'inventory:changed', 'duty:changed', 'market:changed', 'expeditions:changed', 'characters:changed', 'gamemap:preview', 'gamemap:state', 'tracker:pvp', 'tracker:pvpSummary', 'tracker:pvpKill', 'panel:showPet', 'panel:showTimers', 'panel:showCharacters', 'timers:alert', 'timers:alerting', 'hud:editing', 'panel:visible', 'panel:maximized', 'meter:dps', 'details:source', 'history:changed', 'meter:personalBest', 'buffs:list', 'overlays:hidden', 'recordings:changed', 'packets:state', 'dummy:state', 'update:state', ]
+  'settings:changed', 'tracker:status', 'tracker:pets', 'tracker:pet', 'tracker:soul', 'tracker:nearby', 'tracker:inView', 'tracker:enemies', 'tracker:aggro', 'applicants:changed', 'party:changed', 'gather:changed', 'gather:fixes', 'gather:spots', 'flight:changed', 'tracker:target', 'tracker:combat', 'tracker:shop', 'tracker:kina', 'tracker:abyss', 'tracker:rifts', 'tracker:rank', 'tracker:fieldBosses', 'sessions:changed', 'inventory:changed', 'duty:changed', 'market:changed', 'expeditions:changed', 'characters:changed', 'charsheet:changed', 'gamemap:preview', 'gamemap:state', 'tracker:pvp', 'tracker:pvpSummary', 'tracker:pvpKill', 'panel:showPet', 'panel:showTimers', 'panel:showCharacters', 'timers:alert', 'timers:alerting', 'hud:editing', 'panel:visible', 'panel:maximized', 'meter:dps', 'details:source', 'history:changed', 'meter:personalBest', 'buffs:list', 'overlays:hidden', 'recordings:changed', 'packets:state', 'dummy:state', 'update:state', ]

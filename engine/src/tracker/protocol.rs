@@ -15,6 +15,7 @@ mod inventory;
 mod pets;
 mod players;
 mod rewards;
+mod sheet;
 mod shop;
 mod wallet;
 mod world;
@@ -27,6 +28,7 @@ pub use inventory::*;
 pub use pets::*;
 pub use players::*;
 pub use rewards::*;
+pub use sheet::*;
 pub use shop::*;
 pub use wallet::*;
 pub use world::*;
@@ -786,5 +788,43 @@ mod tests {
         let arise = include_str!("testdata/target-info-arise.hex");
         let a = target_info(&frame(OP_TARGET_INFO, &hex(arise.trim()))).unwrap();
         assert_eq!((a.name.as_str(), a.server, a.level, a.gear_score), ("Arïse", 2307, 45, 2829));
+    }
+
+    /// Nayel's sheet as she logged in (the owner's 2026-12-03 log), against Abyss Logs' export of
+    /// the same moment: every value below is the export's.
+    #[test]
+    fn the_character_sheet_reads_as_abyss_logs_exports_it() {
+        let sheet = |op, file: &str| frame(op, &hex(file.trim()));
+        let stats = all_stats(&sheet(OP_ALL_STATS, include_str!("testdata/sheet-stats-nayel.hex"))).unwrap();
+        assert_eq!(stats.len(), 143);
+        let stat = |id| stats.iter().find(|s| s.0 == id).map(|s| s.1);
+        // Attack 1291, Damage Boost 8.54%, Cooldown -0.7%, HP 16409.
+        assert_eq!((stat(317), stat(28), stat(385), stat(193)), (Some(1291), Some(854), Some(-70), Some(16409)));
+
+        let skills = skills(&sheet(OP_SKILLS, include_str!("testdata/sheet-skills-nayel.hex"))).unwrap();
+        assert_eq!(skills.len(), 72);
+        let earth = skills.iter().find(|s| s.skill == 17_010_000).unwrap();
+        assert_eq!((earth.level, earth.base_level), (14, 10));
+
+        let picked = specialities(&sheet(OP_SPECIALITIES, include_str!("testdata/sheet-specialities-nayel.hex"))).unwrap();
+        let earth = &picked.iter().find(|p| p.0 == 17_010_000).unwrap().1;
+        assert_eq!(earth, &vec![(1, 17_010_040), (2, 17_010_020)]);
+
+        let t = titles(&sheet(OP_TITLES, include_str!("testdata/sheet-titles-nayel.hex"))).unwrap();
+        assert_eq!(t.owned.len(), 224);
+        assert_eq!(t.worn, vec![(1, 13_010_021), (2, 12_030_003), (3, 12_010_061)]);
+
+        let c = collection(&sheet(OP_COLLECTION, include_str!("testdata/collection-nayel.hex"))).unwrap();
+        assert_eq!(c.levels.len(), 201, "the pets still read");
+        let (boards, preset) = c.genus.unwrap();
+        assert_eq!((boards.len(), preset), (5, 1));
+        let cogni = &boards[0];
+        assert_eq!((cogni.kind, cogni.level, cogni.presets.len()), (2, 10, 3));
+        let lines = &cogni.presets[0].1;
+        // Attack Bonus 12, Epic, locked; Cogni Critical Hit Resist 11, Rare, not locked.
+        assert_eq!((lines[0].stat, lines[0].value, lines[0].grade, lines[0].locked, lines[0].active), (19, 12, 5, true, true));
+        assert_eq!((lines[2].stat, lines[2].value, lines[2].grade, lines[2].locked), (398, 11, 2, false));
+        assert_eq!(cogni.presets[1].1[0].stat, 0, "preset 2 empty");
+        assert_eq!(combat_power(&frame(OP_COMBAT_POWER, &hex("49fd010000000000 1e0b020000000000"))), Some(130_377));
     }
 }

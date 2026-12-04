@@ -17,6 +17,7 @@ mod party;
 mod pets;
 mod players;
 mod rewards;
+mod sheet;
 pub mod protocol;
 pub mod pvp;
 pub mod store;
@@ -666,6 +667,9 @@ impl Tracker {
             }
             p::OP_COLLECTION => {
                 if let Some(coll) = p::collection(f) {
+                    if let Some((boards, preset)) = &coll.genus {
+                        self.sheet_genus(ts, boards, *preset);
+                    }
                     self.pending_sync = Some((ts, coll));
                 }
             }
@@ -918,7 +922,7 @@ impl Tracker {
             }
             // The rest, by domain: gathering and crafts, dungeons and rewards, the party.
             _ => {
-                let _ = self.gathering_frame(op, ts, f) || self.rewards_frame(op, ts, f) || self.party_frame(op, ts, f);
+                let _ = self.gathering_frame(op, ts, f) || self.rewards_frame(op, ts, f) || self.party_frame(op, ts, f) || self.sheet_frame(op, ts, f);
             }
         }
     }

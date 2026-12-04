@@ -5,6 +5,7 @@
  * Each a `type` (not an interface): a handler written for any event (a plain record) takes it.
  */
 import type { Buff, BuffTrack } from '../shared/buffs.ts'
+import type { SheetGenus, SheetSkill } from '../shared/charSheet.ts'
 import type { FlightPower } from '../shared/flight.ts'
 import type { GatherRoll } from '../shared/gather.ts'
 import type { DepotItem } from '../shared/inventory.ts'
@@ -103,6 +104,14 @@ export type EngineEvents = {
   applicantAnswered: Record<string, never>
   ping: { ms: number | null }
   buffs: { buffs?: Buff[] }
+  /** A part of your character sheet (engine/src/tracker/sheet.rs), whoever you are left to main/charSheet.ts. */
+  sheet:
+    | { ts?: number; part: 'stats'; stats: [number, number][] }
+    | { ts?: number; part: 'skills'; skills: SheetSkill[] }
+    | { ts?: number; part: 'specialities'; specialities: { skill: number; slots: [number, number][] }[] }
+    | { ts?: number; part: 'titles'; owned: number[]; worn: [number, number][] }
+    | { ts?: number; part: 'genus'; preset: number; boards: SheetGenus[] }
+    | { ts?: number; part: 'combatPower'; value: number }
   focus: { game?: boolean; app?: boolean }
   packets: { on?: boolean; path?: string; count?: number }
   dps: { fightBuffs?: { durationMs: number; buffs: BuffTrack[] } | null }

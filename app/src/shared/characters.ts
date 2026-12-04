@@ -30,8 +30,13 @@ export interface TrackedCharacter {
   level: number | null
   gearScore: number | null
   legion: string | null
-  /** From NCSoft's site (the game sends only other players' combat power). */
+  /**
+   * The game's own figure as it last changed (`56 36`, main/charSheet.ts tells it), else NCSoft's
+   * site's until the game has sent one (it lags a day).
+   */
   combatPower: number | null
+  /** When the game last told their combat power; missing until it has (NCSoft's figure then). */
+  combatPowerAt?: number
   /** The portrait, as a data URL (downloaded once a day: the window loads only its own images). */
   portrait: string | null
   /** When NCSoft's site was last asked about them (combat power and portrait). */

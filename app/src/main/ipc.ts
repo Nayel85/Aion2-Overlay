@@ -21,6 +21,7 @@ import { characterStore } from './characters.ts'
 import { restartSession, sessionStore } from './sessions.ts'
 import { inventoryStore } from './inventory.ts'
 import { dutyStore } from './duty.ts'
+import { charSheets } from './charSheet.ts'
 import { expeditionsStore } from './expeditions.ts'
 import { merchantSeen } from './merchantSeen.ts'
 import { itemDetails } from './itemDetails.ts'
@@ -156,6 +157,8 @@ export function registerIpc(): void {
   handle('sessions:get', () => sessionStore.all())
   handle('inventory:get', () => inventoryStore.all())
   handle('duty:get', () => dutyStore.get())
+  handle('charsheet:seen', () => charSheets.seen())
+  handle('charsheet:copy', (id) => charSheets.copy(id))
   handle('market:get', () => marketStore.get())
   handle('expeditions:get', () => expeditionsStore.get())
   handle('merchant:seen', () => merchantSeen.get())

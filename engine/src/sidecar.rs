@@ -81,6 +81,10 @@
 //!                                                     the duty board (`1C 8D`), the offered missions too; `opened` right after you opened, rerolled or took from it
 //!   {"type": "expeditions", "entries": [{"world", "cubes", "flag"}]}   each expedition's cubes toward its guaranteed chest, at login (`12 57`)
 //!   {"type": "dutyTaken", "quest", "place"}           a duty mission taken (`11 8D`)
+//!   {"type": "sheet", "part": "stats" | "skills" | "specialities" | "titles" | "genus" | "combatPower", ...}
+//!                                                     your character sheet, each part as the game sends it (tracker/sheet.rs): stats [[stat, raw]],
+//!                                                     skills [{skill, level, baseLevel}], specialities [{skill, slots: [[slot, id]]}], titles owned/worn,
+//!                                                     genus {preset, boards: [{kind, level, presets: [{preset, lines: [{slot, grade, stat, value, locked, active}]}]}]}
 //!   {"type": "dps", ...DpsData}                       the meter, when it changes (else every 5 s)
 //!   {"type": "ping", "ms": 42 | null}                 your ping to the game server, when it changes
 //!   {"type": "buffs", "buffs": [{"id", "stacks", "endsAt", "startedAt", "by", "skill", "mine", "debuff", "passive"}]}

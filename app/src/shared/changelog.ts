@@ -11,6 +11,13 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.3.34',
+    items: [
+      "Characters: a Copy aion2lab code button under each character, its stats, skills and specialities, genus and titles as the code aion2lab.dev's build optimizer imports (the Abyss Logs format), read as the game sends them.",
+      "Characters: the combat power is the game's own once it has told it, no longer NCSoft's site's a day late.",
+    ],
+  },
+  {
     version: '0.3.33',
     items: [
       "Abyss: players of your own server no longer shown as enemies (their server was sometimes read wrong, 6400 for 1305).",
