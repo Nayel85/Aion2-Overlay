@@ -1895,6 +1895,7 @@ export const FR: Record<string, string> = {
   "Minimap: follows you every 150 ms and smoothly, with the game's arrow and camera cone, its distance rings, and the game's own icons masked when matching (the Abyss).": "Minimap : te suit toutes les 150 ms et en douceur, avec la flèche et le cône de caméra du jeu, ses cercles de distance, et les icônes du jeu masquées pour se recaler (l'Abysse).",
   "Enemies: followed as they move, drawn as the game's red triangle, and coloured by their combat power against yours (green to red), their level and item level read as they come.": "Ennemis : suivis dans leurs déplacements, dessinés avec le triangle rouge du jeu, et colorés selon leur puissance de combat face à la tienne (vert à rouge), leur niveau et ilvl lus dès leur arrivée.",
   "Kina chests: the window opens with the market only, no longer with the shop, and closes as you close the market.": "Coffres de Kina : la fenêtre s'ouvre seulement avec le marché, plus avec la boutique, et se ferme quand tu fermes le marché.",
+  "Characters: a link button next to Copy aion2lab code opens the aion2lab.dev build optimizer.": "Personnages : un bouton lien à côté de Copier le code aion2lab ouvre l'optimiseur de build d'aion2lab.dev.",
   'Stats: Crafts and Gathering tell how lucky each row was, as Loot does.': 'Stats : Crafts et Gathering indiquent la chance de chaque ligne, comme Loot.',
   'Stats: the loot luck leaves out the items that drop several at once (Amplify Stone Fragments), whose rates are unsure.': 'Stats : la chance du loot laisse de côté les objets qui tombent par plusieurs (fragments de pierre d\'amplification), dont les taux sont incertains.',
   'DPS meter: just the size of your row alone or of your group, whatever the height set.': 'Compteur DPS : juste la taille de ta ligne en solo ou de ton groupe, quelle que soit la hauteur réglée.',
@@ -1991,4 +1992,5 @@ export const FR: Record<string, string> = {
   "Show as you open the market": "Afficher à l'ouverture du marché",
   "As you open the market in game, the Kina chests' prices on the exchange show over the game, with their chart over time; it closes as you close the market, move or fight, or with its X.": "Quand tu ouvres le marché en jeu, les prix des coffres de Kina sur l'échange s'affichent par-dessus le jeu, avec leur courbe dans le temps ; la fenêtre se ferme quand tu fermes le marché, bouges, combats, ou avec sa croix.",
   "When you open the market: the price of the Kina chests over time": "À l'ouverture du marché : le prix des coffres de Kina dans le temps",
+  "Open the build optimizer of aion2lab.dev": "Ouvrir l'optimiseur de build d'aion2lab.dev",
 }

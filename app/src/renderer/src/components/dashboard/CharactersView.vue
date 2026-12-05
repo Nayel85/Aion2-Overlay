@@ -133,6 +133,8 @@ async function refresh(id: string): Promise<void> {
 
 const num = (n: number | null): string => (n === null ? '–' : n.toLocaleString('en-US'))
 
+/** aion2lab.dev's build optimizer, where the code is pasted (Import character code). */
+const AION2LAB = 'https://aion2lab.dev/gear-optimizer'
 /** When each character's sheet was last read (main/charSheet.ts): theirs can be copied for aion2lab.dev. */
 const sheets = ref<Record<string, number>>({})
 const loadSheets = async (): Promise<void> => {
@@ -277,15 +279,26 @@ function corridorTitle(list: CorridorState[]): string {
           <div v-if="!r.c.counters" class="border-t border-card bg-dark/60 px-3 py-1.5 text-center text-[11px] font-medium text-darker">
             {{ t('Log in to track it') }}
           </div>
-          <button
-            v-if="sheets[r.id]"
-            type="button"
-            class="border-t border-card bg-dark/60 px-3 py-1.5 text-center text-[11px] font-medium text-darker transition hover:bg-accent hover:text-white"
-            :title="t('Its stats, skills, genus and titles as of {when}, as a code for the build optimizer of aion2lab.dev (the Abyss Logs format). Paste it in Import character code.', { when: stamp(sheets[r.id]!) })"
-            @click="copySheet(r.id)"
-          >
-            {{ copied === r.id ? t('Copied') : t('Copy aion2lab code') }}
-          </button>
+          <!-- The code to paste in aion2lab.dev, and the site (its build optimizer) in the browser. -->
+          <div v-if="sheets[r.id]" class="flex border-t border-card bg-dark/60 text-[11px] font-medium text-darker">
+            <button
+              type="button"
+              class="flex-1 px-3 py-1.5 text-center transition hover:bg-accent hover:text-white"
+              :title="t('Its stats, skills, genus and titles as of {when}, as a code for the build optimizer of aion2lab.dev (the Abyss Logs format). Paste it in Import character code.', { when: stamp(sheets[r.id]!) })"
+              @click="copySheet(r.id)"
+            >
+              {{ copied === r.id ? t('Copied') : t('Copy aion2lab code') }}
+            </button>
+            <a
+              :href="AION2LAB"
+              target="_blank"
+              rel="noopener"
+              class="flex items-center border-l border-card px-2.5 transition hover:bg-accent hover:text-white"
+              :title="t('Open the build optimizer of aion2lab.dev')"
+            >
+              <svg viewBox="0 0 16 16" class="size-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h4v4M13 3 7.5 8.5M11.5 9.5V13h-8.5V4.5H6.5" /></svg>
+            </a>
+          </div>
           <div v-else-if="r.energy" class="flex items-center gap-1.5 border-t border-card bg-dark/60 px-3 py-1.5 text-[11px] tabular-nums" :title="t('Odyle Energy')">
             <img :src="ICONS.energy" alt="" draggable="false" class="size-4 shrink-0" />
             <span class="font-semibold">{{ r.energy.now }}</span>

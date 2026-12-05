@@ -11,6 +11,12 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.3.37',
+    items: [
+      "Characters: a link button next to Copy aion2lab code opens the aion2lab.dev build optimizer.",
+    ],
+  },
+  {
     version: '0.3.36',
     items: [
       "Kina chests: the window opens with the market only, no longer with the shop, and closes as you close the market.",
