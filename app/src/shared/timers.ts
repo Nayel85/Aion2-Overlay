@@ -348,18 +348,32 @@ for (const b of FIELD_BOSSES) {
 const MINUTE = 60_000
 const DAY = 24 * 60 * MINUTE
 
+/**
+ * Each zone's clock, made once: a new one each time cost some 0.1 ms, and the rift farms asked for
+ * three a gain over every gain kept (seconds a corridor's burst, the overlay frozen, 2026-12-06).
+ */
+const clocks = new Map<string, Intl.DateTimeFormat>()
+function clockOf(zone: string): Intl.DateTimeFormat {
+  let clock = clocks.get(zone)
+  if (!clock) {
+    clock = new Intl.DateTimeFormat('en-US', {
+      timeZone: zone,
+      hourCycle: 'h23',
+      year: 'numeric',
+      month: 'numeric',
+      day: 'numeric',
+      hour: 'numeric',
+      minute: 'numeric',
+      second: 'numeric',
+    })
+    clocks.set(zone, clock)
+  }
+  return clock
+}
+
 /** How far `zone`'s wall clock is ahead of UTC at instant `t` (ms; daylight saving included). */
 function zoneOffset(zone: string, t: number): number {
-  const parts = new Intl.DateTimeFormat('en-US', {
-    timeZone: zone,
-    hourCycle: 'h23',
-    year: 'numeric',
-    month: 'numeric',
-    day: 'numeric',
-    hour: 'numeric',
-    minute: 'numeric',
-    second: 'numeric',
-  }).formatToParts(t)
+  const parts = clockOf(zone).formatToParts(t)
   const n = (type: string): number => Number(parts.find((p) => p.type === type)?.value)
   const wall = Date.UTC(n('year'), n('month') - 1, n('day'), n('hour'), n('minute'), n('second'))
   return wall - Math.floor(t / 1000) * 1000

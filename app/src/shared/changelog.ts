@@ -11,6 +11,13 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.3.38',
+    items: [
+      "Fix: the overlay no longer freezes (then closes) on Abyss Points bursts, as in the corridors.",
+      "Minimap follow: after a teleport, the minimap is found again at once instead of half a minute later.",
+    ],
+  },
+  {
     version: '0.3.37',
     items: [
       "Characters: a link button next to Copy aion2lab code opens the aion2lab.dev build optimizer.",

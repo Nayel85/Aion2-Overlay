@@ -14,11 +14,24 @@ import { settings } from './settings.ts'
 
 const KEEP_MS = 90 * 24 * 3_600_000
 const SAVE_AFTER_MS = 3000
+/** The rift farms worked out again this long after a gain: once for a burst, not once a gain. */
+const FARMS_AFTER_MS = 1500
 
 let session: AbyssSession = NO_ABYSS
 let gains: AbyssGain[] | null = null
 let farms: RiftFarm[] | null = null
 const file = dataFile('abyss.json', SAVE_AFTER_MS)
+let farmsTimer: NodeJS.Timeout | null = null
+
+/** The rift farms out of date: worked out again (and sent) a moment after the last change. */
+function farmsChanged(): void {
+  farms = null
+  if (farmsTimer) clearTimeout(farmsTimer)
+  farmsTimer = setTimeout(() => {
+    farmsTimer = null
+    broadcast('tracker:rifts', abyss.rifts())
+  }, FARMS_AFTER_MS)
+}
 
 function all(): AbyssGain[] {
   if (gains === null) {
@@ -63,8 +76,7 @@ export const abyss = {
     if (old > 0) list.splice(0, old)
     // What a dungeon gives counts in the rate only if the setting says (settings.rates).
     if (settings.get('rates').abyssDungeons || !pveInstance(ev.world)) setSession(earn(session, ev.gained, now))
-    farms = riftFarms(list)
-    broadcast('tracker:rifts', farms)
+    farmsChanged()
     save()
   },
 
@@ -86,8 +98,7 @@ export const abyss = {
       }
     }
     if (!changed) return
-    farms = riftFarms(all())
-    broadcast('tracker:rifts', farms)
+    farmsChanged()
     save()
   },
 

@@ -101,9 +101,10 @@ export function riftOf(at: number, region: Region = currentRegion()): number | n
 export function riftFarms(gains: readonly AbyssGain[]): RiftFarm[] {
   const farms = new Map<string, RiftFarm>()
   for (const [at, gained, name, world] of gains) {
+    // Out of the rifts' worlds (a corridor's kills) first: the window's time is the dear part.
+    if (world !== undefined && world !== null && !RIFT_WORLDS.has(world)) continue
     const start = riftOf(at)
     if (start === null) continue
-    if (world !== undefined && world !== null && !RIFT_WORLDS.has(world)) continue
     const key = `${start}|${name ?? ''}`
     const farm = farms.get(key)
     if (farm) {

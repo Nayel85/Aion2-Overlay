@@ -880,11 +880,14 @@ self.onmessage = async (e: MessageEvent): Promise<void> => {
     | { type: 'frame'; key: string; width: number; height: number; rgba: Uint8ClampedArray<ArrayBuffer>; player: [number, number] | null }
     | { type: 'lost' }
   if (msg.type === 'lost') {
-    // The map followed somewhere you are not (the page knows where you are): looked for again around you.
+    // The map followed somewhere you are not (the page knows where you are): looked for again, around
+    // you and over the whole zone at once (where you are can be the old place, a teleport not yet told).
     last = null
     flowRun = 0
     tentative = false
     verified = null
+    lastZone = 0
+    misses = ZONE_AFTER_MISSES
     return
   }
   if (msg.type === 'scales') {

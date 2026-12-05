@@ -245,6 +245,20 @@ function measureRings(data: Uint8ClampedArray, w: number, h: number, css: number
 const ASTRAY_UNITS = 5_000
 const ASTRAY_MS = 1_500
 let astraySince = 0
+/**
+ * The engine's place can be the old one too: a teleport is not told until the server sends where you
+ * are again (2026-12-06, the Abyss: the map found where you were, left out, looked for around the old
+ * place half a minute). Found again where it was left out, within ASTRAY_AGAIN_MS, the engine's place
+ * is the stale one: not used (to judge the map, to look for it) until it changes.
+ */
+const ASTRAY_AGAIN_MS = 60_000
+let astray: { at: number; x: number; y: number } | null = null
+let stale: [number, number] | null = null
+/** Where the engine has you, unless found stale. */
+function engineAt(): [number, number] | null {
+  const at = store.nearby.position
+  return at && !(stale && at[0] === stale[0] && at[1] === stale[1]) ? at : null
+}
 
 /** The game's minimap is centred on you: where its centre falls is where you are. */
 function tellPlace(): void {
@@ -252,17 +266,25 @@ function tellPlace(): void {
   const uv = centreOnMap()
   if (!w || !uv || worldId.value === null || uv.some((v) => v < 0 || v > 1)) return
   const [x, y] = unproject(w, uv)
-  const at = store.nearby.position
+  const at = engineAt()
   if (at && Math.hypot(at[0] - x, at[1] - y) > ASTRAY_UNITS) {
     astraySince ||= Date.now()
     if (Date.now() - astraySince >= ASTRAY_MS) {
       astraySince = 0
-      placed.value = null
-      worker.postMessage({ type: 'lost' })
-      lostAt = Date.now()
-      ringSamples.length = 0
-      note(`followed ${Math.round(Math.hypot(at[0] - x, at[1] - y) / 100)} m from where you are: looked for again around you`)
-      return
+      const away = Math.round(Math.hypot(at[0] - x, at[1] - y) / 100)
+      if (astray && Date.now() - astray.at < ASTRAY_AGAIN_MS && Math.hypot(astray.x - x, astray.y - y) < ASTRAY_UNITS) {
+        astray = null
+        stale = [at[0], at[1]]
+        note(`found again ${away} m from where the engine has you: its place is an old one (a teleport), not used until it changes`)
+      } else {
+        astray = { at: Date.now(), x, y }
+        placed.value = null
+        worker.postMessage({ type: 'lost' })
+        lostAt = Date.now()
+        ringSamples.length = 0
+        note(`followed ${away} m from where you are: looked for again`)
+        return
+      }
     }
   } else astraySince = 0
   void api.invoke('minimapvision:place', x, y, worldId.value)
@@ -597,7 +619,7 @@ function send(w: number, h: number, data: Uint8ClampedArray<ArrayBuffer>, css: n
   busy = true
   sentAt = Date.now()
   // Where you are on the zone map: a lost map is looked for around you first (it opens on you).
-  const pos = store.nearby.position
+  const pos = engineAt()
   const ref = reference.value
   const player = pos && world.value && ref ? project(world.value, pos).map((v, i) => v * (i ? ref.height : ref.width)) : null
   worker.postMessage({ type: 'frame', key: ref?.key, width: w, height: h, rgba: data, player }, [data.buffer])
