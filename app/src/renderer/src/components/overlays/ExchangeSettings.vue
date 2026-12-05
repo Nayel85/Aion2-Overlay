@@ -15,7 +15,7 @@ const set = (patch: Partial<typeof cfg.value>): void => void store.set('exchange
 
 <template>
   <Section bare>
-    <SettingRow label="Show as you open the market" hint="As you open the market in game, the Kina chests' prices on the exchange show over the game, with their chart over time; it closes as you move or fight, or with its X.">
+    <SettingRow label="Show as you open the market" hint="As you open the market in game, the Kina chests' prices on the exchange show over the game, with their chart over time; it closes as you close the market, move or fight, or with its X.">
       <Toggle :model-value="cfg.overlay" @update:model-value="set({ overlay: $event })" />
     </SettingRow>
     <OverlayWindowSettings overlay="exchange" setting="exchange" :opacity-min="null" />

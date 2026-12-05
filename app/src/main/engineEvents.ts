@@ -82,6 +82,8 @@ export type EngineEvents = {
   dutyTaken: { quest: number; place: number }
   /** The market opened (`61 E2`): the exchange window, its Kina chests. */
   marketOpened: Record<string, never>
+  /** Around it (`62 E2`): a second one soon after it, the first market or shop of the session (which, not told). */
+  marketBalance: Record<string, never>
   /** The duty board opened again, its board the one already told. */
   dutyOpened: Record<string, never>
   /** A kill in an arena's match: who killed whom, who assisted (names; null when not among its players). */

@@ -750,6 +750,7 @@ impl Tracker {
                 None => {}
             },
             p::OP_MARKET_OPEN => (self.emit)(json!({ "type": "marketOpened", "ts": ts })),
+            p::OP_MARKET_BALANCE => (self.emit)(json!({ "type": "marketBalance", "ts": ts })),
             p::OP_SHOP => {
                 if let Some((tab, items, next)) = p::shop(f) {
                     // As the tab shows it: the app knows which items are pets worth buying.

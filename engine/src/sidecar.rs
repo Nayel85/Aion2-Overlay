@@ -81,7 +81,8 @@
 //!                                                     the duty board (`1C 8D`), the offered missions too; `opened` right after you opened, rerolled or took from it
 //!   {"type": "expeditions", "entries": [{"world", "cubes", "flag"}]}   each expedition's cubes toward its guaranteed chest, at login (`12 57`)
 //!   {"type": "dutyTaken", "quest", "place"}           a duty mission taken (`11 8D`)
-//!   {"type": "marketOpened"}                          the market opened (`61 E2`)
+//!   {"type": "marketOpened"}                          the market opened (`61 E2`), or the shop the first time
+//!   {"type": "marketBalance"}                         the shop currency's balance? (`62 E2`), around it
 //!   {"type": "sheet", "part": "stats" | "skills" | "specialities" | "titles" | "genus" | "combatPower", ...}
 //!                                                     your character sheet, each part as the game sends it (tracker/sheet.rs): stats [[stat, raw]],
 //!                                                     skills [{skill, level, baseLevel}], specialities [{skill, slots: [[slot, id]]}], titles owned/worn,

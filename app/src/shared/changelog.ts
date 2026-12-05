@@ -11,6 +11,12 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.3.36',
+    items: [
+      "Kina chests: the window opens with the market only, no longer with the shop, and closes as you close the market.",
+    ],
+  },
+  {
     version: '0.3.35',
     items: [
       "Recipes: a new tab with every crafting recipe of your faction, by craft and kind, rarity and item level: what each takes with what you have of it, and once priced (one or 20 at once) each ingredient's cost, crafting it buying what you lack or it all, and what it sells for, a proc and your mastery's success counted, on your server and the world market.",

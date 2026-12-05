@@ -58,6 +58,8 @@ app.commandLine.appendSwitch('process-per-site')
 const copied = copyDataFolder(join(app.getPath('appData'), LOKTHAR_FOLDER), app.getPath('userData'))
 /** A moment after a merchant tab or the duty board opens before anything is taken as you having left it (a position the same traffic brings). */
 const SHOP_SETTLE_MS = 1_500
+/** After the market's `61 E2`, how long a second `62 E2` is waited for (the shop's first opening, 0.3-0.4 s on). */
+const MARKET_SETTLE_MS = 700
 /** The duty board's screen drawn whole, its opening over. */
 const DUTY_SETTLE_MS = 1_500
 /** The Duty tab not looked for in a fight, nor this long after it. */
@@ -133,7 +135,7 @@ if (!app.requestSingleInstanceLock()) {
     // you moved or fought, Map V2 found the game's map again (the screen covered it), or the screen is
     // gone (shopScreen.ts: one watched at a time, the two never up together). Opened again, it is back.
     // The market's exchange window: opened as the market opens (`61 E2`), its chests' prices fetched
-    // then; not watched on the screen, closed by its X or as you move or fight.
+    // then; closed as the merchant's, the market gone from the screen (looked at only while it shows).
     const SCREENS = ['merchant', 'duty', 'exchange'] as const
     type Screen = (typeof SCREENS)[number]
     const screenAt: Record<Screen, { at: number; position: string } | null> = { merchant: null, duty: null, exchange: null }
@@ -143,8 +145,8 @@ if (!app.requestSingleInstanceLock()) {
       // The duty board slides in: its picture taken once it is all there (taken as it came in, the board's
       // own drawing read as it gone, 2-4 s after it opened, 2026-11-26).
       const settle = id === 'duty' ? DUTY_SETTLE_MS : undefined
-      // The duty board: dutyScreen.ts tells when the Journal is gone. The exchange: not looked at.
-      if (id === 'duty' || id === 'exchange') return
+      // The duty board: dutyScreen.ts tells when the Journal is gone.
+      if (id === 'duty') return
       if (overlayOpen(id)) watchShopScreen({ open: () => overlayOpen(id), window: () => overlayBounds(id), gameInFront: () => gameInFront, gone: (share) => left(id, `its screen is gone (${Math.round(share * 100)}% changed)`, true), settle })
     }
     // `seen`: told by the screen itself, so taken at once (the settling is for the packets' signs).
@@ -158,10 +160,25 @@ if (!app.requestSingleInstanceLock()) {
     }
     const leftAll = (why: string): void => SCREENS.forEach((id) => left(id, why))
     tracker.onShop(() => openedBy('merchant'))
+    // `61 E2` is the market's, but also the shop's the first time either opens in a session: then a
+    // second `62 E2` follows it within half a second, and it is left (the market's first opening too).
+    let marketAt = 0
+    let marketWait: ReturnType<typeof setTimeout> | null = null
     tracker.onEvent('marketOpened', () => {
       if (!settings.get('exchange').overlay) return
-      void wantChests('30d')
-      openedBy('exchange')
+      marketAt = Date.now()
+      if (marketWait) clearTimeout(marketWait)
+      marketWait = setTimeout(() => {
+        marketWait = null
+        void wantChests('30d')
+        openedBy('exchange')
+      }, MARKET_SETTLE_MS)
+    })
+    tracker.onEvent('marketBalance', () => {
+      if (!marketWait || Date.now() - marketAt > MARKET_SETTLE_MS) return
+      clearTimeout(marketWait)
+      marketWait = null
+      log('exchange window not opened: the first market or shop of the session (which, not told)')
     })
     // Not a board past its time: the day before's, sent as you log in or switch character.
     // Every mission of the day taken: no more to pick, the board is left alone until the reset.

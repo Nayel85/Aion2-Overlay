@@ -49,8 +49,11 @@ pub const OP_ITEM: [u8; 2] = [0x1B, 0x56];
 pub const OP_FIELD_BOSSES: [u8; 2] = [0x01, 0x91];
 pub const OP_SHOP: [u8; 2] = [0x91, 0x56];
 /// `61 E2 00 00`: the market (the broker's window) opened, its exchange's prices fetched by the
-/// client elsewhere (not in this stream). Seen only as you open it (2026-12-05).
+/// client elsewhere (not in this stream), between two `62 E2` (the shop currency's balance?). The
+/// first of the market and the shop opened in a session sends `62 E2`, `61 E2`, `62 E2`; after it,
+/// the market alone sends `62 E2`, `61 E2` (no second), the shop nothing (2026-12-05).
 pub const OP_MARKET_OPEN: [u8; 2] = [0x61, 0xe2];
+pub const OP_MARKET_BALANCE: [u8; 2] = [0x62, 0xe2];
 pub const OP_KILL: [u8; 2] = [0x04, 0x8D];
 pub const OP_PLAYER: [u8; 2] = [0x45, 0x36];
 pub const OP_PLAYER_GONE: [u8; 2] = [0x47, 0x36];
