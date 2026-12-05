@@ -20,6 +20,7 @@ import OverlaysView from '@/components/dashboard/OverlaysView.vue'
 import { OVERLAY_PAGES, useOverlayList, type OverlayEntryId } from '@/lib/overlayList.ts'
 import { searchSettings, showSetting, type SettingEntry } from '@/lib/settingsSearch.ts'
 import DutyView from '@/components/dashboard/DutyView.vue'
+import RecipesView from '@/components/dashboard/RecipesView.vue'
 import DetailsPage from '@/pages/DetailsPage.vue'
 import HomeView from '@/components/dashboard/HomeView.vue'
 import MapView from '@/components/dashboard/MapView.vue'
@@ -41,7 +42,7 @@ import { serverName } from '@shared/servers.ts'
 import { TIMERS, type TimerId } from '@shared/timers.ts'
 import type { UpdateState } from '@shared/update.ts'
 
-type PageId = 'home' | 'characters' | 'overlays' | 'training' | 'map' | 'pets' | 'gatherables' | 'pvp' | 'events' | 'bosses' | 'duty' | 'history' | 'bests' | 'session' | 'sessions' | 'stats' | 'inventory' | 'settings' | 'updates'
+type PageId = 'home' | 'characters' | 'overlays' | 'training' | 'map' | 'pets' | 'gatherables' | 'pvp' | 'events' | 'bosses' | 'duty' | 'recipes' | 'history' | 'bests' | 'session' | 'sessions' | 'stats' | 'inventory' | 'settings' | 'updates'
 interface Page {
   id: PageId
   label: string
@@ -63,6 +64,7 @@ const PAGES: Record<PageId, Page> = {
   events: { id: 'events', label: 'Event Alerts', icon: 'M4 11V7a4 4 0 0 1 8 0v4l1.5 1.5h-11zM6.5 14h3' },
   bosses: { id: 'bosses', label: 'Field Bosses', icon: 'M8 2a5 5 0 0 0-3.5 8.5V13h7v-2.5A5 5 0 0 0 8 2zM6 8.5h.01M10 8.5h.01M7 13v-1.5M9 13v-1.5' },
   duty: { id: 'duty', label: 'Duty board', icon: 'M3.5 2.5h9v11h-9zM5.5 5.5h5M5.5 8h5M5.5 10.5h3' },
+  recipes: { id: 'recipes', label: 'Recipes', icon: 'M5 2.5h6l-1 4.5 3 6.5H3l3-6.5zM5.5 10h5' },
   history: { id: 'history', label: 'Combat history', icon: 'M2 8a6 6 0 1 0 1.8-4.3M2 2.5v3h3M8 5v3l2 1.5', emoji: '💪' },
   bests: { id: 'bests', label: 'Personal bests', icon: 'M5 2.5h6v3a3 3 0 0 1-6 0zM5 3.5H3v1a2 2 0 0 0 2 2M11 3.5h2v1a2 2 0 0 1-2 2M8 8.5v3M5.5 13.5h5' },
   sessions: { id: 'sessions', label: 'Past sessions', icon: 'M2.5 3.5h11M2.5 8h11M2.5 12.5h7M12 11l1.5 1.5L16 10' },
@@ -74,7 +76,7 @@ const PAGES: Record<PageId, Page> = {
 }
 const SECTIONS: { title: string | null; pages: PageId[] }[] = [
   { title: null, pages: ['home', 'characters', 'overlays'] },
-  { title: 'In game', pages: ['map', 'pets', 'gatherables', 'duty', 'events', 'bosses', 'pvp', 'training'] },
+  { title: 'In game', pages: ['map', 'pets', 'gatherables', 'duty', 'recipes', 'events', 'bosses', 'pvp', 'training'] },
   { title: 'Records', pages: ['history', 'bests', 'session', 'sessions', 'stats', 'inventory'] },
   { title: 'App', pages: ['updates'] },
 ]
@@ -419,6 +421,7 @@ onBeforeUnmount(() => {
           <InventoryView v-else-if="page === 'inventory'" />
           <OverlaysView v-else-if="page === 'overlays'" v-model="overlay" />
           <DutyView v-else-if="page === 'duty'" />
+          <RecipesView v-else-if="page === 'recipes'" />
           <SettingsView v-else-if="page === 'settings'" @go="go" />
           <UpdatesView v-else-if="page === 'updates'" @go="go" />
           <template v-else>

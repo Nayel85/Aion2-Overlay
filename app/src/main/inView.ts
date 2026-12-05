@@ -14,8 +14,10 @@ import type { EngineEvents } from './engineEvents.ts'
 const VIEW_MAX = 20_000
 
 const rangeFile = dataFile('view-range.json')
+const ringsFile = dataFile('view-rings.json')
 const objects = new Map<number, InViewObject>()
 let seen = 0
+let rings: number[] = []
 
 function tell(): void {
   broadcast('tracker:inView', inView.get())
@@ -28,11 +30,21 @@ function keep(o: EngineEvents['objectIn'], zone: number | null): InViewObject {
 }
 
 export const inView = {
-  get: (): InView => ({ objects: [...objects.values()], viewRange: Math.max(VIEW_RANGE, seen) }),
+  get: (): InView => ({ objects: [...objects.values()], viewRange: Math.max(VIEW_RANGE, seen), rings }),
+  /** The game's minimap's rings as measured (game units): kept, and told to the maps when they changed. */
+  setRings(next: number[]): void {
+    const clean = next.filter((r) => Number.isFinite(r) && r > 500 && r < VIEW_MAX).map(Math.round).sort((a, b) => a - b).slice(0, 2)
+    if (clean.length === rings.length && clean.every((r, i) => Math.abs(r - rings[i]!) < r * 0.02)) return
+    rings = clean
+    ringsFile.save(() => ({ rings }))
+    log(`in view: the minimap's rings at ${rings.join(' and ')} units`)
+    tell()
+  },
 }
 
 export function startInView(): void {
   seen = (rangeFile.read() as { seen?: number } | null)?.seen ?? 0
+  rings = (ringsFile.read() as { rings?: number[] } | null)?.rings ?? []
   // A (re)started engine knows none in view.
   tracker.onEvent('ready', () => {
     objects.clear()

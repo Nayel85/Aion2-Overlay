@@ -22,6 +22,9 @@ pub struct Player {
     pub place: Option<(f32, f32)>,
     /// Their combat power, as the game shows it (`spawn_combat_power`).
     pub combat_power: Option<u32>,
+    /// Their level and gear score, as their sheet shows them (`spawn_level_gear`): known before
+    /// they are selected or inspected.
+    pub level_gear: Option<(u32, u32)>,
     /// Their PvP switched on as they came into view: bit 02 of the fourth byte after the entity.
     /// Set on Coby, Tributação and RazielGT (PvP on, fought), clear on ZergBR and FAT (off): the
     /// owner's 2026-10-26 and 10-28 logs. SophieGreen, Zuharïs and Yamiel came in with it clear and
@@ -77,9 +80,10 @@ pub fn player(frame: &[u8]) -> Option<Player> {
     let class = u32_at(b, end).filter(|&c| roster_class(c).is_some());
     let place = place_at(b, end + 8);
     let combat_power = spawn_combat_power(b, end);
+    let level_gear = spawn_level_gear(b, end);
     let pvp = at == pos + 5 && b[pos + 3] & 0x02 != 0;
     let open_pvp = at == pos + 5 && b[pos + 4] & 0x10 != 0;
-    Some(Player { entity, name, server, legion, faction, class, place, combat_power, pvp, open_pvp })
+    Some(Player { entity, name, server, legion, faction, class, place, combat_power, level_gear, pvp, open_pvp })
 }
 
 /// What every item of a player's gear in their spawn ends with.
@@ -94,6 +98,18 @@ pub(super) fn unguilded_server(b: &[u8], name_end: usize) -> Option<u16> {
     (name_end + 40..tail.saturating_sub(4))
         .filter(|&k| (1..=40).contains(&b[k + 2]) && [0x10, 0x11, 0x13].contains(&b[k + 3]))
         .find_map(|k| u16_at(b, k).filter(|&v| server_faction(v) == Some(faction)))
+}
+
+/// A spawn's level and gear score: `<level u32> 00 00 00 00 <gear score u32> de 02`, some 357 bytes
+/// before the combat power's mark (one more or less). Khorte, ChangIE and bv45IG (the owner's
+/// 2026-11-27 and 12-05 logs): level 45, gear score 2195, 2203 and 1321, as selecting them told.
+pub(super) fn spawn_level_gear(b: &[u8], name_end: usize) -> Option<(u32, u32)> {
+    let rest = b.get(name_end..)?;
+    let mark = name_end + rest.windows(3).rposition(|w| w == SPAWN_CP_MARK)?;
+    (mark.saturating_sub(420)..mark.saturating_sub(300)).find_map(|p| {
+        let (level, zero, gear) = (u32_at(b, p)?, u32_at(b, p + 4)?, u32_at(b, p + 8)?);
+        ((1..=99).contains(&level) && zero == 0 && (100..100_000).contains(&gear) && b.get(p + 12..p + 14)? == [0xde, 0x02]).then_some((level, gear))
+    })
 }
 
 /// The mark the combat power follows in a player's spawn, at its last place after the name.

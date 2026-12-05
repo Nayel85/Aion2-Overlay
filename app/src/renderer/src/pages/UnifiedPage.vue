@@ -22,6 +22,7 @@ import WorldMap from '@/components/WorldMap.vue'
 import { bridge } from '@/lib/bridge.ts'
 import { cubeBearings, meters } from '@/lib/cubes.ts'
 import { useEnemyAlarm } from '@/lib/enemyAlarm.ts'
+import { oddsColor } from '@shared/enemyOdds.ts'
 import { plural, t } from '@/lib/i18n.ts'
 import { panelStyle } from '@/lib/overlayLook.ts'
 import { displayName } from '@/lib/petDb.ts'
@@ -37,7 +38,7 @@ import { formatKina } from '@shared/kina.ts'
 import { CLASS_COLORS, meterRows, NO_METER, timeToKill, type MeterData, type NewBest } from '@shared/meter.ts'
 import { serverTag } from '@shared/servers.ts'
 import { bossPortrait, type TimerDef } from '@shared/timers.ts'
-import { blankPet, cubeName, isLargeCube, nextLevelSouls, type Pet } from '@shared/tracker.ts'
+import { blankPet, cubeName, isLargeCube, nextLevelSouls, type Enemy, type Pet } from '@shared/tracker.ts'
 
 /** What can be open under the bar: a peek at an overlay, or what a chip points at. */
 type PanelId = 'meter' | 'map' | 'pvp' | 'pets' | 'applicants' | 'corridors' | 'timers' | 'cube' | 'death' | 'enemies'
@@ -257,8 +258,13 @@ const ago = (at: number): string => timeAgo(at, now.value)
 
 const NO_FOCUS: [number, number][] = []
 const NO_LAYERS: never[] = []
+/** An enemy's colour by how they compare with you (shared/enemyOdds.ts); none while not known. */
+const oddsColorOf = (e: Enemy): string | undefined => {
+  const r = store.oddsOf(e)
+  return r === null ? undefined : oddsColor(r)
+}
 const enemyPins = computed(() =>
-  store.enemies.flatMap((e) => (e.position ? [{ name: e.name, position: e.position, threat: store.isThreat(e) }] : [])),
+  store.enemies.flatMap((e) => (e.position ? [{ name: e.name, position: e.position, threat: store.isThreat(e), color: oddsColorOf(e) }] : [])),
 )
 const deathHere = computed(() => {
   const d = store.pvpStats.death
@@ -664,8 +670,8 @@ onBeforeUnmount(() => {
             </div>
             <div class="mt-1.5 space-y-0.5">
               <div v-for="e in threats.slice(0, ENEMY_ROWS)" :key="e.entity" class="flex items-baseline gap-1.5 whitespace-nowrap text-[13px]">
-                <CharName class="self-center" :name="e.name" :class-name="e.className" :size="16" name-class="max-w-[150px] font-medium" :server="e.server || null" server-class="text-[11px] text-red" />
-                <span v-if="e.combatPower" class="text-[11px] font-semibold tabular-nums text-yellow">[{{ e.combatPower.toLocaleString('en-US') }}]</span>
+                <CharName class="self-center" :name="e.name" :class-name="e.className" :size="16" name-class="max-w-[150px] font-medium" :name-color="oddsColorOf(e)" />
+                <span v-if="e.combatPower" class="text-[11px] font-semibold tabular-nums text-yellow" :style="oddsColorOf(e) ? { color: oddsColorOf(e) } : undefined">[{{ e.combatPower.toLocaleString('en-US') }}]</span>
                 <span v-if="e.legion" class="ml-auto min-w-0 truncate pl-3 text-[11px] text-darker">&lt;{{ e.legion }}&gt;</span>
               </div>
             </div>
@@ -694,6 +700,7 @@ onBeforeUnmount(() => {
                 :layers="NO_LAYERS"
                 :focus="NO_FOCUS"
                 :you="store.nearby.position"
+                :camera="store.camera"
                 :cubes="cubePins"
                 :enemies="enemyPins"
                 :death="deathHere"

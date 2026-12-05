@@ -121,11 +121,11 @@ const craftRows = computed(() => {
       return {
         recipe,
         ...r,
-        name: def?.[0][2] ?? `#${recipe}`,
-        grade: def?.[0][3] ?? 11,
-        icon: itemIcon(def?.[0][4]),
-        procName: def?.[1] ? `${def[1][2]}${def[1][1] > 1 ? ` x${def[1][1]}` : ''}` : '',
-        procIcon: itemIcon(def?.[1]?.[4]),
+        name: def?.product.name ?? `#${recipe}`,
+        grade: def?.product.grade ?? 11,
+        icon: itemIcon(def?.product.icon),
+        procName: def?.proc ? `${def.proc.name}${def.proc.quantity > 1 ? ` x${def.proc.quantity}` : ''}` : '',
+        procIcon: itemIcon(def?.proc?.icon),
       }
     })
     .sort((a, b) => b.made - a.made)

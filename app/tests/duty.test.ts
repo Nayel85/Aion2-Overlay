@@ -78,3 +78,15 @@ test('the day is full with five missions taken on a board still today', () => {
   assert.equal(dutyDayFull({ ...today(5), expires: null }, now), false)
   assert.equal(dutyDayFull(null, now), false)
 })
+
+test("the day full on the server: another character's board (none taken on it) does not open it again", async () => {
+  const { dutyServerFull } = await import('../src/shared/duty.ts')
+  const until = Date.parse('2026-12-05T07:00:00Z')
+  const now = until - 3_600_000
+  const otherBoard = { ...board([20_000, 20_000]), expires: until }
+  const taken = { '1305': { until, quests: [1, 2, 3, 4, 5] } }
+  assert.equal(dutyServerFull({ board: otherBoard, history: [], rerollCosts: {}, taken }, 1305, now), true)
+  // Another server's day is its own; past the reset, open again.
+  assert.equal(dutyServerFull({ board: otherBoard, history: [], rerollCosts: {}, taken }, 2405, now), false)
+  assert.equal(dutyServerFull({ board: otherBoard, history: [], rerollCosts: {}, taken }, 1305, until + 1), false)
+})

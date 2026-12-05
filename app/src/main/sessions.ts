@@ -436,7 +436,7 @@ export function startSessions(): void {
     const s = sessions.current
     if (!s) return
     const r = recipeOf(c.recipe)
-    const count = c.failed ? 0 : ((c.proc ? r?.[1]?.[1] : r?.[0][1]) ?? 1)
+    const count = c.failed ? 0 : ((c.proc ? r?.proc?.quantity : r?.product.quantity) ?? 1)
     s.crafts = [...(s.crafts ?? []), c.failed ? { at: c.at, recipe: c.recipe, proc: false, failed: true, item: 0, count } : { at: c.at, recipe: c.recipe, proc: c.proc, item: c.item ?? 0, count }]
     s.last = c.at
     changed()

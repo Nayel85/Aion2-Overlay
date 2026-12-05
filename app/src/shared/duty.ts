@@ -51,6 +51,12 @@ export interface DutyState {
   history: DutyBoard[]
   /** What the nth reroll of a day costs, in Kina: learned from the balance as you reroll. */
   rerollCosts: Record<number, number>
+  /**
+   * The missions taken today on each server (by its id), all its characters together, until the
+   * day's reset: the account has DUTY_SLOTS a day per server, so another character's board (none
+   * taken on it) does not make the day open again (2026-12-05).
+   */
+  taken?: Record<string, { until: number; quests: number[] }>
 }
 export const NO_DUTY: DutyState = { board: null, history: [], rerollCosts: {} }
 
@@ -62,6 +68,13 @@ export const DUTY_SLOTS = 5
  */
 export function dutyDayFull(board: DutyBoard | null, now: number): boolean {
   return !!board && board.expires !== null && board.expires > now && board.missions.filter((m) => m.place > 0).length >= DUTY_SLOTS
+}
+
+/** Every mission of the day taken on this server, by any of its characters (`DutyState.taken`), or on today's board. */
+export function dutyServerFull(state: DutyState, server: number | null, now: number): boolean {
+  if (dutyDayFull(state.board, now)) return true
+  const day = server === null ? undefined : state.taken?.[server]
+  return !!day && day.until > now && day.quests.length >= DUTY_SLOTS
 }
 /** The rerolls' costs as the owner paid them (2026-11-24), until learned. */
 export const KNOWN_REROLL_COSTS: Record<number, number> = { 1: 1000, 2: 2500, 3: 6000 }

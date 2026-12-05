@@ -16,6 +16,7 @@ mod aggro;
 mod bests;
 mod capture;
 mod focus;
+mod grab;
 #[allow(dead_code)] // copied whole from upstream; export_fight_json unused
 mod history;
 mod meter;

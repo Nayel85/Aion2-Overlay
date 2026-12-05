@@ -19,7 +19,7 @@ settings.unified.enabled = true
 settings.language = 'en'
 
 let pvp: PvpKill[] = []
-let inView: InView = { objects: [], viewRange: VIEW_RANGE }
+let inView: InView = { objects: [], viewRange: VIEW_RANGE, rings: [] }
 let enemies: Enemy[] = []
 let target: TargetPlayer | null = null
 let fieldBosses: Record<number, { up: boolean; at: number; seen: number }> = {}

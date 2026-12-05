@@ -135,3 +135,45 @@ pub fn object_removed(frame: &[u8]) -> Option<(u32, u8)> {
     let (id, o) = varint(b, 0)?;
     Some((id, *b.get(o)?))
 }
+
+/// Something moving in view, where it is now (`1C 37 <entity varint> <flags u8> [<u8> when flags'
+/// lowest bit is set] <x f32> <y f32> <z f32> ...`): about once a second for each player and monster
+/// moving, between them `1D 37`'s small steps (not read). 3,011 pairs in a row in the owner's logs
+/// (2026-11/12), a player's run between them 4 m/s, 99% under 20: where they stand. Flags 04 and 05
+/// (the extra byte, 03); other forms (01) are not read.
+pub const OP_MOVE: [u8; 2] = [0x1C, 0x37];
+
+pub fn movement(frame: &[u8]) -> Option<(u32, f32, f32)> {
+    let b = body(frame, OP_MOVE)?;
+    let (entity, pos) = varint(b, 0)?;
+    let flags = *b.get(pos)?;
+    if flags != 4 && flags != 5 {
+        return None;
+    }
+    let (x, y) = place_at(b, pos + 1 + usize::from(flags & 1 == 1))?;
+    Some((entity, x, y))
+}
+
+/// Something moving in view, a step of it (`1D 37 <entity varint> <fields u8> <u8> [<dx i8>] [<dy
+/// i8>] ...`): about ten times a second between `1C 37`'s places, the fields' bits saying which
+/// follow (1 dx, 2 dy, 8 dz, 4 the way it faces). The steps from one `1C 37` to the next add up to
+/// its move, the same way and some 90% of it (1,480 of them in the owner's logs, 2026-11/12).
+pub const OP_STEP: [u8; 2] = [0x1D, 0x37];
+
+pub fn step(frame: &[u8]) -> Option<(u32, f32, f32)> {
+    let b = body(frame, OP_STEP)?;
+    let (entity, pos) = varint(b, 0)?;
+    let fields = *b.get(pos)?;
+    let mut at = pos + 2;
+    let mut read = |on: bool| -> Option<f32> {
+        if !on {
+            return Some(0.0);
+        }
+        let v = *b.get(at)? as i8;
+        at += 1;
+        Some(f32::from(v))
+    };
+    let dx = read(fields & 1 != 0)?;
+    let dy = read(fields & 2 != 0)?;
+    Some((entity, dx, dy))
+}

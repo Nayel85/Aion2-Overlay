@@ -282,6 +282,8 @@ export interface Settings {
    * the items you left out (none of them counts); `priority`: those wanted first (a mission giving one is taken first).
    */
   duty: { values: DutyValues; overlay: boolean; position: Point | null; opacity: number; market: boolean; excluded: number[]; priority: number[] }
+  /** The exchange window (the Kina chests' prices over time): opened as the market opens; where it sits. */
+  exchange: { overlay: boolean; position: Point | null }
 
   /** The kill feed over the game: open (from the PvP page), and where (null = top right). */
   /**
@@ -469,6 +471,7 @@ export const SETTINGS_DEFAULTS: Settings = {
   unified: { enabled: true, position: { x: 1334, y: 0 }, opacity: 0.94, scale: 1, events: false, countdownMinutes: 10, ping: true, target: true, targetSeconds: 8, targetStyle: 'inline', targetMode: 'always', kina: true, abyssRate: true, season: true, rift: false, cubes: false, death: true, deathMinutes: 10, enemies: true, bosses: false, clock: true, odyle: true, replace: false, kinaSession: true, kinaIcon: 'game', apIcon: 'icon', logo: false, widgets: ['party', 'aggro', 'buffs', 'cc', 'flight', 'gather', 'applicants'], applicants: true, bests: true, corridors: true },
   muted: false,
   rates: { kinaDungeons: false, abyssDungeons: false },
+  exchange: { overlay: true, position: null },
   duty: { values: DEFAULT_DUTY_VALUES, overlay: true, position: null, opacity: 0.95, market: true, excluded: [], priority: [] },
   applicants: { enabled: true, position: { x: 872, y: 220 }, opacity: 0.85, collapsed: false, hideAfter: 60 },
   aggro: { enabled: true, position: null, opacity: 0.8, collapsed: false },
@@ -571,6 +574,10 @@ export function normalise<K extends SettingKey>(key: K, value: unknown): Setting
         excluded: Array.isArray(v.excluded) ? v.excluded.filter((x): x is number => typeof x === 'number') : [],
         priority: Array.isArray(v.priority) ? v.priority.filter((x): x is number => typeof x === 'number') : [],
       } as Settings[K]
+    }
+    case 'exchange': {
+      const v = (value ?? {}) as Partial<Settings['exchange']>
+      return { overlay: bool(v.overlay, d.exchange.overlay), position: point(v.position) } as Settings[K]
     }
     case 'rates': {
       const v = (value ?? {}) as Partial<Settings['rates']>

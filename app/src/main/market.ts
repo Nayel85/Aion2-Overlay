@@ -7,10 +7,11 @@
 import { broadcast } from './broadcast.ts'
 import { dataFile } from './dataFile.ts'
 import { log, tracker } from './tracker.ts'
-import { marketItem, type MarketPrice, type MarketPrices } from '../shared/market.ts'
+import { marketItem, worldMarket, type MarketPrice, type MarketPrices } from '../shared/market.ts'
 
-const API = 'https://questlog.gg/aion-2/api/trpc'
-const HEADERS = { 'user-agent': 'nayel-overlay (personal Aion 2 overlay)', accept: 'application/json' }
+/** questlog.gg's market, and how the app asks it (the exchange's Kina chests too: kinaChests.ts). */
+export const API = 'https://questlog.gg/aion-2/api/trpc'
+export const HEADERS = { 'user-agent': 'nayel-overlay (personal Aion 2 overlay)', accept: 'application/json' }
 const FRESH_MS = 6 * 3_600_000
 const GONE_MS = 24 * 3_600_000
 const PAUSE_MS = 300
@@ -33,7 +34,9 @@ let saved: Saved = { server: null, byServer: {} }
 const queue = new Set<number>()
 let working = false
 
-const server = (): number | null => tracker.status().server ?? saved.server
+/** Your server: the one playing, else the last played on. */
+export const marketServer = (): number | null => tracker.status().server ?? saved.server
+const server = marketServer
 
 /** Your server's prices, as known. */
 export const marketStore = {
@@ -44,14 +47,15 @@ export const marketStore = {
 }
 
 /** To be asked again: never asked, or asked too long ago (longer for one not on the market). */
-const due = (p: MarketPrice | undefined): boolean => !p || Date.now() - p.at > (p.median7d === null && p.minPrice === null ? GONE_MS : FRESH_MS)
+// One fetched before the world market was kept (2026-12-05) is asked again for it.
+const due = (p: MarketPrice | undefined): boolean => !p || !p.world || Date.now() - p.at > (p.median7d === null && p.minPrice === null ? GONE_MS : FRESH_MS)
 
-/** Ask for these items' prices (those not known, or old). */
-export function wantPrices(items: number[]): void {
+/** Ask for these items' prices (those not known, or old; `again`: all of them, asked again on request). */
+export function wantPrices(items: number[], again = false): void {
   const s = server()
   if (s === null) return
   const known = saved.byServer[s] ?? {}
-  for (const item of new Set(items.map(marketItem))) if (due(known[item])) queue.add(item)
+  for (const item of new Set(items.map(marketItem))) if (again || due(known[item])) queue.add(item)
   void work()
 }
 
@@ -69,7 +73,15 @@ async function work(): Promise<void> {
         if (!res.ok) throw new Error(`HTTP ${res.status}`)
         const rows = ((await res.json()) as { result?: { data?: Row[] } }).result?.data ?? []
         const row = rows.find((r) => r.serverId === s && r.market === 'market')
-        ;(saved.byServer[s] ??= {})[item] = { minPrice: row?.minPrice ?? null, median7d: row?.median7d ?? null, listings: row?.listings ?? 0, at: Date.now() }
+        const w = worldMarket(s)
+        const worldRow = w === null ? undefined : rows.find((r) => r.serverId === w && r.market === 'market')
+        ;(saved.byServer[s] ??= {})[item] = {
+          minPrice: row?.minPrice ?? null,
+          median7d: row?.median7d ?? null,
+          listings: row?.listings ?? 0,
+          at: Date.now(),
+          world: { minPrice: worldRow?.minPrice ?? null, median7d: worldRow?.median7d ?? null, listings: worldRow?.listings ?? 0 },
+        }
         saved.server = s
         file.save(() => saved)
         broadcast('market:changed', marketStore.get())

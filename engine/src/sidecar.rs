@@ -81,6 +81,7 @@
 //!                                                     the duty board (`1C 8D`), the offered missions too; `opened` right after you opened, rerolled or took from it
 //!   {"type": "expeditions", "entries": [{"world", "cubes", "flag"}]}   each expedition's cubes toward its guaranteed chest, at login (`12 57`)
 //!   {"type": "dutyTaken", "quest", "place"}           a duty mission taken (`11 8D`)
+//!   {"type": "marketOpened"}                          the market opened (`61 E2`)
 //!   {"type": "sheet", "part": "stats" | "skills" | "specialities" | "titles" | "genus" | "combatPower", ...}
 //!                                                     your character sheet, each part as the game sends it (tracker/sheet.rs): stats [[stat, raw]],
 //!                                                     skills [{skill, level, baseLevel}], specialities [{skill, slots: [[slot, id]]}], titles owned/worn,
@@ -118,6 +119,7 @@
 //!   {"cmd": "pvpFight", "id": "..."}   a PvP fight saved on a kill or death of yours
 //!   {"cmd": "history"} · {"cmd": "fight", "id": "..."} · {"cmd": "deleteFight", "id": "..."} · {"cmd": "fightsYou", "ids": [...]} (answered {"type": "fightsYou", "you": {id: {"gearScore", "combatPower"}}})
 //!                                      the saved boss fights (in <data folder>/history)
+//!   {"cmd": "grab", "id", "x", "y", "width", "height", "outWidth", "outHeight", "colour"?}   a part of the screen as grey or colour spots (grab.rs), answered {"type": "grab", "id", "width", "height", "data"}
 //!   {"cmd": "record", "on": true}      record the game's traffic (<data folder>/recordings), or stop
 //!   {"cmd": "recordings"}              the recordings kept
 //!   {"cmd": "packets", "on": true}     write every game message to a text file (<data folder>/recordings), or stop
@@ -152,6 +154,8 @@ use crate::{emit, event};
 const DPS_EVERY: Duration = Duration::from_millis(200);
 const DPS_RESEND: Duration = Duration::from_secs(5);
 const HEARTBEAT: Duration = Duration::from_secs(2);
+/// Where you are, told this soon after it changed at most (nearby).
+const NEARBY_EVERY: Duration = Duration::from_millis(150);
 /// The capture's devices have all been tried by then (physical ones wait 1.5 s).
 const DEVICES_OPEN_WITHIN: Duration = Duration::from_secs(5);
 const NO_DEVICE_OPENED: &str =
@@ -301,6 +305,7 @@ pub fn run(opts: Options) -> Result<(), String> {
     sidecar.heartbeat();
     sidecar.flight();
     sidecar.aggro();
+    sidecar.nearby();
     crate::focus::watch(opts.app_pid);
 
     // Commands, until stdin closes (the app quit) or says quit.
@@ -544,9 +549,31 @@ impl Sidecar {
         });
     }
 
-    /// Every 2 s while capturing: how long since the game's last frame, what
-    /// is around you when it changed, your level when it changed, and the
-    /// players who died since (upstream's: their HP down to 0).
+    /// Where you are and what is around you, as soon as it changed (looked at every NEARBY_EVERY):
+    /// told with the heartbeat alone, every 2 s, your place on the maps moved in 2 s steps however
+    /// fast the minimap was read (2026-12-04).
+    fn nearby(self: &Arc<Self>) {
+        let me = self.clone();
+        self.runtime.spawn(async move {
+            let mut tick = tokio::time::interval(NEARBY_EVERY);
+            loop {
+                tick.tick().await;
+                if !me.capturing.load(Ordering::SeqCst) {
+                    continue;
+                }
+                let mut tracker = me.tracker.lock();
+                if tracker.nearby_dirty {
+                    emit(&event("nearby", tracker.nearby()));
+                }
+                // An enemy's last move, told even without another after it.
+                tracker.flush_enemy_moves(clock::now_ms());
+            }
+        });
+    }
+
+    /// Every 2 s while capturing: how long since the game's last frame, your
+    /// level when it changed, and the players who died since (upstream's:
+    /// their HP down to 0).
     fn heartbeat(self: &Arc<Self>) {
         let me = self.clone();
         self.runtime.spawn(async move {
@@ -581,10 +608,6 @@ impl Sidecar {
                         }
                         emit(&event("playerDied", json!({ "at": at, "name": name, "you": is_you })));
                     }
-                }
-                let mut tracker = me.tracker.lock();
-                if tracker.nearby_dirty {
-                    emit(&event("nearby", tracker.nearby()));
                 }
             }
         });
@@ -649,7 +672,14 @@ impl Sidecar {
                 }
                 "place" => {
                     let (x, y) = (msg["x"].as_f64().ok_or("no x")?, msg["y"].as_f64().ok_or("no y")?);
-                    self.tracker.lock().screen_place(clock::now_ms(), x as f32, y as f32);
+                    let now = clock::now_ms();
+                    self.tracker.lock().screen_place(now, x as f32, y as f32);
+                    self.frame_log.lock().place(now, x, y);
+                }
+                "grab" => {
+                    let n = |k: &str| msg[k].as_i64().map(|v| v as i32).ok_or("no size");
+                    let colour = msg["colour"].as_bool().unwrap_or(false);
+                    crate::grab::answer(msg["id"].as_u64().unwrap_or(0), n("x")?, n("y")?, n("width")?, n("height")?, n("outWidth")?, n("outHeight")?, colour);
                 }
                 "mark" => {
                     let mut log = self.frame_log.lock();

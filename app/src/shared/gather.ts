@@ -1,6 +1,6 @@
 import { GATHER_BONUSES, GATHERABLES, type GatherDrop } from './gatherables.ts'
-import { asItem, type ForecastItem } from './itemRef.ts'
-import { RECIPES } from './recipes.ts'
+import { asItem, type ForecastItem, type ItemTuple } from './itemRef.ts'
+import { recipe as recipeById, type Recipe, type RecipeItem } from './recipeBook.ts'
 
 /** What a gathering or a craft will give: the item, how many, and how it shows. */
 export type { ForecastItem } from './itemRef.ts'
@@ -81,8 +81,8 @@ export function gatherBonus(id: number | string, count: number): ForecastItem | 
   return d ? { ...asItem(d), count } : null
 }
 
-/** A recipe (recipes.ts): its product and proc product ([item id, quantity, name, grade, icon]), its proc chance and craft; null when unknown. */
-export const recipeOf = (recipe: number): (typeof RECIPES)[string] | null => RECIPES[String(recipe)] ?? null
+/** A recipe (recipeBook.ts): its product and proc product, its proc chance and craft; null when unknown. */
+export const recipeOf = (recipe: number): Recipe | null => recipeById(recipe)
 
 /** A resource's plain item, by its name (questlog's: every spot of one gives the same). */
 const PLAIN_BY_NAME = new Map<string, number>()
@@ -94,9 +94,10 @@ export const resourceName = (plain: number): string | undefined => NAME_BY_PLAIN
 
 /** What a craft makes, plain or on a proc; and whether its proc is the same item twice. */
 export function craftItem(recipe: number, proc: boolean): { item: ForecastItem | null; doubled: boolean } {
-  const r = RECIPES[String(recipe)]
+  const r = recipeById(recipe)
   if (!r) return { item: null, doubled: false }
-  const [plain, better] = r
-  if (!proc || !better) return { item: asItem(plain), doubled: false }
-  return { item: asItem(better), doubled: better[0] === plain[0] && better[1] > plain[1] }
+  const tuple = (i: RecipeItem): ItemTuple => [i.item, i.quantity, i.name, i.grade, i.icon]
+  const better = r.proc
+  if (!proc || !better) return { item: asItem(tuple(r.product)), doubled: false }
+  return { item: asItem(tuple(better)), doubled: better.item === r.product.item && better.quantity > r.product.quantity }
 }

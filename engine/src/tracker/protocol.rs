@@ -48,6 +48,9 @@ pub const OP_SELF: [u8; 2] = [0x33, 0x36];
 pub const OP_ITEM: [u8; 2] = [0x1B, 0x56];
 pub const OP_FIELD_BOSSES: [u8; 2] = [0x01, 0x91];
 pub const OP_SHOP: [u8; 2] = [0x91, 0x56];
+/// `61 E2 00 00`: the market (the broker's window) opened, its exchange's prices fetched by the
+/// client elsewhere (not in this stream). Seen only as you open it (2026-12-05).
+pub const OP_MARKET_OPEN: [u8; 2] = [0x61, 0xe2];
 pub const OP_KILL: [u8; 2] = [0x04, 0x8D];
 pub const OP_PLAYER: [u8; 2] = [0x45, 0x36];
 pub const OP_PLAYER_GONE: [u8; 2] = [0x47, 0x36];
@@ -826,5 +829,26 @@ mod tests {
         assert_eq!((lines[2].stat, lines[2].value, lines[2].grade, lines[2].locked), (398, 11, 2, false));
         assert_eq!(cogni.presets[1].1[0].stat, 0, "preset 2 empty");
         assert_eq!(combat_power(&frame(OP_COMBAT_POWER, &hex("49fd010000000000 1e0b020000000000"))), Some(130_377));
+    }
+
+    /// A player's level and gear score in their spawn, as selecting them told (the owner's 2026-12-05 log).
+    #[test]
+    fn a_player_in_view_reads_its_level_and_gear_score() {
+        let p = player(&frame(OP_PLAYER, &hex(include_str!("testdata/spawn-bv45ig.hex").trim()))).unwrap();
+        assert_eq!((p.name.as_str(), p.combat_power, p.level_gear), ("bv45IG", Some(65_863), Some((45, 1_321))));
+    }
+
+    /// Two players moving (the owner's 2026-12-04 and 12-03 logs): flags 04, and 05 with a byte more.
+    #[test]
+    fn something_moving_reads_where_it_is() {
+        let (e, x, y) = movement(&frame(OP_MOVE, &hex("cb9f02042ff33f46152b16480068e546619b619b01"))).unwrap();
+        assert_eq!(e, 36_811);
+        assert!((x - 12_284.8).abs() < 1.0 && (y - 153_772.3).abs() < 1.0, "{x} {y}");
+        let (e, x, y) = movement(&frame(OP_MOVE, &hex("fe7305036afc12c778379446563d1a46f58c8153"))).unwrap();
+        assert_eq!(e, 14_846);
+        assert!((x + 37_628.4).abs() < 1.0 && (y - 18_971.7).abs() < 1.0, "{x} {y}");
+        // Its steps between (the owner's 2026-12-03 log): fields 2f, x +43 and y +39, then +58 and +25.
+        assert_eq!(step(&frame(OP_STEP, &hex("b56f2f032b27ff0010fe0f"))), Some((14_261, 43.0, 39.0)));
+        assert_eq!(step(&frame(OP_STEP, &hex("b56f2f033a19ffdf10df10"))), Some((14_261, 58.0, 25.0)));
     }
 }

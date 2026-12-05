@@ -463,7 +463,8 @@ fn an_enemy_leaves_the_list_when_out_of_view_or_in_a_new_zone() {
 }
 
 /// How far gathering spots show: each one coming into view (or going out of it) against where you
-/// were then. `SPOTS_LOG=<dir> cargo test --release spots_view_range -- --ignored --nocapture`
+/// were then (an exact place, or the minimap's: the log's PLACE lines, since 2026-12-04).
+/// `SPOTS_LOG=<dir> cargo test --release spots_view_range -- --ignored --nocapture`
 #[test]
 #[ignore]
 fn spots_view_range() {
@@ -474,13 +475,24 @@ fn spots_view_range() {
     let (mut views, mut in_views) = (0, 0);
     for path in files {
         let (mut t, events) = tracker();
+        let clock = |t: &str| -> Option<i64> {
+            let tm: Vec<f64> = t.split(':').filter_map(|v| v.parse().ok()).collect();
+            (tm.len() == 3).then(|| ((tm[0] * 3600.0 + tm[1] * 60.0 + tm[2]) * 1000.0) as i64)
+        };
         for line in std::fs::read_to_string(&path).unwrap_or_default().lines() {
-            let parts: Vec<&str> = line.split('|').map(str::trim).collect();
-            let tm: Vec<f64> = parts.first().map(|x| x.split(':').filter_map(|v| v.parse().ok()).collect()).unwrap_or_default();
-            if parts.len() != 4 || tm.len() != 3 {
+            // The minimap's place: `### <time> PLACE <x> <y>`.
+            let words: Vec<&str> = line.split_whitespace().collect();
+            if let ["###", at, "PLACE", x, y] = words[..]
+                && let (Some(ms), Ok(x), Ok(y)) = (clock(at), x.parse::<f32>(), y.parse::<f32>())
+            {
+                t.screen_place(ms, x, y);
                 continue;
             }
-            let ms = ((tm[0] * 3600.0 + tm[1] * 60.0 + tm[2]) * 1000.0) as i64;
+            let parts: Vec<&str> = line.split('|').map(str::trim).collect();
+            if parts.len() != 4 {
+                continue;
+            }
+            let Some(ms) = parts.first().and_then(|t| clock(t)) else { continue };
             let bytes: Vec<u8> = (0..parts[3].len()).step_by(2).filter_map(|i| u8::from_str_radix(parts[3].get(i..i + 2)?, 16).ok()).collect();
             let mut f = Vec::new();
             let mut n = bytes.len() as u32 + 3;
@@ -901,5 +913,64 @@ fn objects_by_you() {
             println!("{} {} at {:.0},{:.0} | {}", parts[0], o.template, o.x, o.y, you.unwrap_or_default());
         }
         t.frame(ms, &f);
+    }
+}
+
+/// Where the minimap put you (the log's PLACE lines) against where the game surely had you (exact
+/// places: a cast, an effect, a teleport), the last exact one before each. To tell a misread minimap
+/// from a misplaced map (2026-12-05, the Abyss).
+/// `SPOTS_LOG=<dir> cargo test --release minimap_against_exact -- --ignored --nocapture`
+#[test]
+#[ignore]
+fn minimap_against_exact() {
+    let Ok(dir) = std::env::var("SPOTS_LOG") else { return };
+    let mut files: Vec<_> = std::fs::read_dir(&dir).unwrap().filter_map(|e| e.ok()).map(|e| e.path()).collect();
+    files.sort();
+    for path in files {
+        let (mut t, _events) = tracker();
+        let clock = |s: &str| -> Option<i64> {
+            let tm: Vec<f64> = s.split(':').filter_map(|v| v.parse().ok()).collect();
+            (tm.len() == 3).then(|| ((tm[0] * 3600.0 + tm[1] * 60.0 + tm[2]) * 1000.0) as i64)
+        };
+        let mut exact: Option<(i64, (f32, f32))> = None;
+        for line in std::fs::read_to_string(&path).unwrap_or_default().lines() {
+            let words: Vec<&str> = line.split_whitespace().collect();
+            if let ["###", at, "PLACE", x, y] = words[..]
+                && let (Some(ms), Ok(x), Ok(y)) = (clock(at), x.parse::<f32>(), y.parse::<f32>())
+            {
+                match exact {
+                    Some((e_ms, (ex, ey))) => println!("{at} minimap {x:.0},{y:.0}  exact {:.1} s before {ex:.0},{ey:.0}  apart {:.0}", (ms - e_ms) as f64 / 1000.0, (ex - x).hypot(ey - y)),
+                    None => println!("{at} minimap {x:.0},{y:.0}  no exact place yet"),
+                }
+                continue;
+            }
+            let parts: Vec<&str> = line.split('|').map(str::trim).collect();
+            if parts.len() != 4 {
+                continue;
+            }
+            let Some(ms) = clock(parts[0]) else { continue };
+            let bytes: Vec<u8> = (0..parts[3].len()).step_by(2).filter_map(|i| u8::from_str_radix(parts[3].get(i..i + 2)?, 16).ok()).collect();
+            let mut f = Vec::new();
+            let mut n = bytes.len() as u32 + 3;
+            loop {
+                let b = (n & 0x7f) as u8;
+                n >>= 7;
+                if n == 0 {
+                    f.push(b);
+                    break;
+                }
+                f.push(b | 0x80);
+            }
+            f.extend_from_slice(&bytes);
+            t.frame(ms, &f);
+            if t.position_exact && t.position_ms == ms {
+                if let Some(p) = t.position {
+                    if exact.is_none_or(|(_, q)| (q.0 - p.0).hypot(q.1 - p.1) > 300.0) {
+                        println!("{} exact {:.0},{:.0} (zone {:?})", parts[0], p.0, p.1, t.world_now());
+                    }
+                    exact = Some((ms, p));
+                }
+            }
+        }
     }
 }

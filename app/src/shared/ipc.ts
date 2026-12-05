@@ -3,8 +3,10 @@
  * handlers against it, preload builds the bridge from it, the renderer calls the bridge. The
  * pattern is marnis-app's (shared/ipc-contract.ts), with this app's channels.
  */
+import type { ChestRange, ChestsState } from './kinaChests.ts'
 import type { MarketPrices } from './market.ts'
 import type { Buff } from './buffs.ts'
+import type { Cone } from './minimapCone.ts'
 import type { Characters } from './characters.ts'
 import type { Sessions } from './sessions.ts'
 import type { Arrival, Inventories } from './inventory.ts'
@@ -32,7 +34,7 @@ import type { InView, Enemy, Nearby, TargetPlayer, Pet, PvpKill, PvpSummary, Sho
 
 /** Renderer → main, request/response. */
 /** The overlays that size themselves to their page, by their route. */
-export const OVERLAY_IDS = ['aggro', 'applicants', 'party', 'flight', 'gather', 'skills', 'minimap', 'buffs', 'cc', 'enemies', 'training', 'packets', 'hud', 'merchant', 'meter', 'timerbar', 'unified', 'killfeed', 'duty'] as const
+export const OVERLAY_IDS = ['aggro', 'applicants', 'party', 'flight', 'gather', 'skills', 'minimap', 'buffs', 'cc', 'enemies', 'training', 'packets', 'hud', 'merchant', 'meter', 'timerbar', 'unified', 'killfeed', 'duty', 'exchange'] as const
 export type OverlayId = (typeof OVERLAY_IDS)[number]
 
 /**
@@ -75,6 +77,10 @@ export interface InvokeChannels {
   'gamemap:grab': { args: [w: number, h: number, kind?: VisionKind]; result: { width: number; height: number; rgba: Uint8Array } | null }
   /** Where you are, as the game's minimap shows (the map data's x, y in `world`): told to the engine. */
   'minimapvision:place': { args: [x: number, y: number, world: number]; result: void }
+  /** Which way the camera looks, read off the game's minimap (shared/minimapCone.ts): null when not seen. */
+  'minimapvision:camera': { args: [cone: Cone | null]; result: void }
+  /** The game's minimap's rings around you, measured (game units, nearest first): main/inView.ts keeps them. */
+  'minimapvision:rings': { args: [rings: number[]]; result: void }
   /** Your characters (the Characters page). */
   'characters:get': { args: []; result: Characters }
   /** The play sessions: the one going on and the past ones (shared/sessions.ts). */
@@ -85,6 +91,8 @@ export interface InvokeChannels {
   'duty:get': { args: []; result: DutyState }
   /** Your server's market prices, as fetched (main/market.ts). */
   'market:get': { args: []; result: MarketPrices }
+  /** Ask for these items' prices (the Recipes page's): fetched one by one, told by `market:changed`. */
+  'market:want': { args: [items: number[], again?: boolean]; result: void }
   /** You in each of these saved fights: your item level and combat power then. */
   'history:you': { args: [ids: string[]]; result: Record<string, FightYou> }
   /** Each character's cubes toward each expedition's guaranteed chest. */
@@ -93,11 +101,11 @@ export interface InvokeChannels {
   'merchant:seen': { args: []; result: MerchantSeen }
   /** The duty board's window closed by its X (it opens again with the board). */
   'duty:close': { args: []; result: void }
-  /** The Journal's Duty tab as the app knows it on the screen (main/dutyScreen.ts): when it was learned, or null. */
-  'duty:screenLearned': { args: []; result: number | null }
-  /** Learn it, once the game is back in front with the tab open: done, and how many bright spots it found. */
-  'duty:learnScreen': { args: []; result: { ok: boolean; spots: number } }
-  'duty:forgetScreen': { args: []; result: void }
+  /** The Kina chests on the exchange (the exchange window): as known, and fetched over a range (told by `chests:changed`). */
+  'chests:get': { args: []; result: ChestsState }
+  'chests:want': { args: [range: ChestRange]; result: void }
+  /** The exchange window closed by its X (it opens again with the market). */
+  'exchange:close': { args: []; result: void }
   /** What came into your characters' hands, the oldest first (the latest 1000). */
   'inventory:arrivals': { args: []; result: Arrival[] }
   /** An equipment's base stats and enchantment bonuses (questlog's, asked once: main/itemDetails.ts). */
@@ -240,6 +248,8 @@ export interface EventChannels {
   'tracker:pet': Pet
   'tracker:soul': SoulToast
   'tracker:nearby': Nearby
+  /** Which way the camera looks (the game's minimap's cone), null when not seen. */
+  'tracker:camera': Cone | null
   /** The Hidden Cubes in view, whenever they change. */
   /** The objects in view (Hidden Cubes, gathering spots), as one comes or goes. */
   'tracker:inView': InView
@@ -286,6 +296,7 @@ export interface EventChannels {
   /** The gathering spots depleted and back, as one changes. */
   'gather:spots': GatherSpots
   'market:changed': MarketPrices
+  'chests:changed': ChestsState
   /** A timer started alerting (once per start: the chime). */
   'timers:alert': TimerAlert
   /** Every timer alerting now (the bubble shakes while there are any). */
@@ -338,7 +349,7 @@ export const INVOKE_CHANNELS: readonly InvokeChannel[] = [
   'inventory:arrivals',
   'app:info', 'app:quit', 'app:openPath',
   'settings:all', 'settings:set',
-  'tracker:get', 'gamemap:pick', 'gamemap:setRegion', 'gamemap:report', 'gamemap:requestPreview', 'gamemap:get', 'gamemap:log', 'gamemap:openLog', 'gamemap:restart', 'gamemap:detail', 'gamemap:saveFeatures', 'gamemap:display', 'gamemap:grab', 'minimapvision:place', 'characters:get', 'sessions:get', 'inventory:get', 'duty:get', 'market:get', 'history:you', 'expeditions:get', 'merchant:seen', 'duty:close', 'duty:screenLearned', 'duty:learnScreen', 'duty:forgetScreen', 'items:details', 'characters:refresh', 'characters:forget', 'charsheet:seen', 'charsheet:copy', 'tracker:setSouls', 'tracker:setName', 'tracker:restart', 'tracker:resetSession', 'tracker:clearPvp',
+  'tracker:get', 'gamemap:pick', 'gamemap:setRegion', 'gamemap:report', 'gamemap:requestPreview', 'gamemap:get', 'gamemap:log', 'gamemap:openLog', 'gamemap:restart', 'gamemap:detail', 'gamemap:saveFeatures', 'gamemap:display', 'gamemap:grab', 'minimapvision:place', 'minimapvision:camera', 'minimapvision:rings', 'characters:get', 'sessions:get', 'inventory:get', 'duty:get', 'market:get', 'market:want', 'history:you', 'expeditions:get', 'merchant:seen', 'duty:close', 'chests:get', 'chests:want', 'exchange:close', 'items:details', 'characters:refresh', 'characters:forget', 'charsheet:seen', 'charsheet:copy', 'tracker:setSouls', 'tracker:setName', 'tracker:restart', 'tracker:resetSession', 'tracker:clearPvp',
   'killfeed:open', 'killfeed:close', 
   
   'panel:open', 'panel:characters',
@@ -355,4 +366,4 @@ export const INVOKE_CHANNELS: readonly InvokeChannel[] = [
 
 export const EVENT_CHANNELS: readonly EventChannel[] = [
   'inventory:arrival',
-  'settings:changed', 'tracker:status', 'tracker:pets', 'tracker:pet', 'tracker:soul', 'tracker:nearby', 'tracker:inView', 'tracker:enemies', 'tracker:aggro', 'applicants:changed', 'party:changed', 'gather:changed', 'gather:fixes', 'gather:spots', 'flight:changed', 'tracker:target', 'tracker:combat', 'tracker:shop', 'tracker:kina', 'tracker:abyss', 'tracker:rifts', 'tracker:rank', 'tracker:fieldBosses', 'sessions:changed', 'inventory:changed', 'duty:changed', 'market:changed', 'expeditions:changed', 'characters:changed', 'charsheet:changed', 'gamemap:preview', 'gamemap:state', 'tracker:pvp', 'tracker:pvpSummary', 'tracker:pvpKill', 'panel:showPet', 'panel:showTimers', 'panel:showCharacters', 'timers:alert', 'timers:alerting', 'hud:editing', 'panel:visible', 'panel:maximized', 'meter:dps', 'details:source', 'history:changed', 'meter:personalBest', 'buffs:list', 'overlays:hidden', 'recordings:changed', 'packets:state', 'dummy:state', 'update:state', ]
+  'settings:changed', 'tracker:status', 'tracker:pets', 'tracker:pet', 'tracker:soul', 'tracker:nearby', 'tracker:camera', 'tracker:inView', 'tracker:enemies', 'tracker:aggro', 'applicants:changed', 'party:changed', 'gather:changed', 'gather:fixes', 'gather:spots', 'flight:changed', 'tracker:target', 'tracker:combat', 'tracker:shop', 'tracker:kina', 'tracker:abyss', 'tracker:rifts', 'tracker:rank', 'tracker:fieldBosses', 'sessions:changed', 'inventory:changed', 'duty:changed', 'market:changed', 'chests:changed', 'expeditions:changed', 'characters:changed', 'charsheet:changed', 'gamemap:preview', 'gamemap:state', 'tracker:pvp', 'tracker:pvpSummary', 'tracker:pvpKill', 'panel:showPet', 'panel:showTimers', 'panel:showCharacters', 'timers:alert', 'timers:alerting', 'hud:editing', 'panel:visible', 'panel:maximized', 'meter:dps', 'details:source', 'history:changed', 'meter:personalBest', 'buffs:list', 'overlays:hidden', 'recordings:changed', 'packets:state', 'dummy:state', 'update:state', ]

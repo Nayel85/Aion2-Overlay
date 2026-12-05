@@ -16,6 +16,8 @@ const props = withDefaults(
     className?: string | null
     /** The name's own classes (its weight, colour, width). */
     nameClass?: string | (string | false | undefined)[]
+    /** The name's colour, over its class's (an enemy's odds). */
+    nameColor?: string
     server?: number | null
     hideOwnServer?: boolean
     serverClass?: string
@@ -30,7 +32,7 @@ const tag = computed(() => (props.server === null || (props.hideOwnServer && pro
 <template>
   <span class="inline-flex min-w-0 items-center gap-1.5" :title="iconOnly ? name : undefined">
     <ClassIcon class="shrink-0" :class-name="className" :size="size" />
-    <span v-if="!iconOnly" :class="['truncate', nameClass]">{{ name }}</span>
+    <span v-if="!iconOnly" :class="['truncate', nameClass]" :style="nameColor ? { color: nameColor } : undefined">{{ name }}</span>
     <span v-if="!iconOnly && tag" :class="['shrink-0 tabular-nums', serverClass]">[{{ tag }}]</span>
   </span>
 </template>

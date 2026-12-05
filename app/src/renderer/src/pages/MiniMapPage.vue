@@ -26,6 +26,7 @@ import { windowDrag } from '@/lib/windowDrag.ts'
 import { useApp } from '@/stores/app.ts'
 import { MINIMAP_HEIGHT, MINIMAP_WIDTH, SETTINGS_DEFAULTS, type Settings } from '@shared/settings.ts'
 import { blankPet, isLargeCube } from '@shared/tracker.ts'
+import { oddsColor } from '@shared/enemyOdds.ts'
 
 /** The map overlay follows you rather than fitting anything. */
 const NO_FOCUS: [number, number][] = []
@@ -80,7 +81,11 @@ const spots = useSpotMarks(() => worldId.value, () => cfg.value.gatherables && s
 /** Enemy players in view whose place is known: red pins, grey with their PvP off outside the Abyss (PvP page, Enemies nearby). */
 const enemyPins = computed(() =>
   store.settings.enemies.mapPins
-    ? store.enemies.flatMap((e) => (e.position ? [{ name: e.name, position: e.position, threat: store.isThreat(e) }] : []))
+    ? store.enemies.flatMap((e) => {
+        if (!e.position) return []
+        const r = store.oddsOf(e)
+        return [{ name: e.name, position: e.position, threat: store.isThreat(e), color: r === null ? undefined : oddsColor(r) }]
+      })
     : [],
 )
 /** Where you last died, when it was in this zone. */
@@ -206,6 +211,9 @@ onMounted(() => {
             :focus="NO_FOCUS"
             :you="store.nearby.position"
             :heading="cfg.heading ? heading : null"
+            :camera="store.camera"
+            :rings="store.inView.rings"
+            :cube-names="false"
             :cubes="cubes"
             :icons="icons"
             :spots="spots"

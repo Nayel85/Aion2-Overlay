@@ -16,6 +16,7 @@ import PartyView from '@/components/dashboard/PartyView.vue'
 import UnifiedView from '@/components/dashboard/UnifiedView.vue'
 import CcSettings from '@/components/overlays/CcSettings.vue'
 import DutySettings from '@/components/overlays/DutySettings.vue'
+import ExchangeSettings from '@/components/overlays/ExchangeSettings.vue'
 import EnemiesSettings from '@/components/overlays/EnemiesSettings.vue'
 import AggroSettings from '@/components/overlays/AggroSettings.vue'
 import EventBarSettings from '@/components/overlays/EventBarSettings.vue'
@@ -50,6 +51,7 @@ const SETTINGS: Record<OverlayEntryId, { component: Component; own?: boolean }> 
   training: { component: TrainingSettings },
   merchant: { component: MerchantSettings },
   duty: { component: DutySettings },
+  exchange: { component: ExchangeSettings },
 }
 const current = computed(() => list.value.find((o) => o.id === picked.value) ?? list.value[0]!)
 </script>

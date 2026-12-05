@@ -4708,6 +4708,163 @@
    "kinaDungeons": false
   }
  ],
+ "exchange": [
+  {
+   "overlay": true,
+   "position": null
+  },
+  {
+   "overlay": true,
+   "position": null
+  },
+  {
+   "overlay": true,
+   "position": null
+  },
+  {
+   "overlay": true,
+   "position": null
+  },
+  {
+   "overlay": true,
+   "position": null
+  },
+  {
+   "overlay": true,
+   "position": null
+  },
+  {
+   "overlay": true,
+   "position": null
+  },
+  {
+   "overlay": true,
+   "position": null
+  },
+  {
+   "overlay": true,
+   "position": null
+  },
+  {
+   "overlay": false,
+   "position": null
+  },
+  {
+   "overlay": true,
+   "position": null
+  },
+  {
+   "overlay": true,
+   "position": null
+  },
+  {
+   "overlay": true,
+   "position": null
+  },
+  {
+   "overlay": true,
+   "position": null
+  },
+  {
+   "overlay": true,
+   "position": null
+  },
+  {
+   "overlay": true,
+   "position": null
+  },
+  {
+   "overlay": true,
+   "position": null
+  },
+  {
+   "overlay": true,
+   "position": null
+  },
+  {
+   "overlay": true,
+   "position": null
+  },
+  {
+   "overlay": true,
+   "position": null
+  },
+  {
+   "overlay": true,
+   "position": null
+  },
+  {
+   "overlay": true,
+   "position": null
+  },
+  {
+   "overlay": true,
+   "position": null
+  },
+  {
+   "overlay": true,
+   "position": null
+  },
+  {
+   "overlay": true,
+   "position": null
+  },
+  {
+   "overlay": true,
+   "position": null
+  },
+  {
+   "overlay": true,
+   "position": null
+  },
+  {
+   "overlay": true,
+   "position": null
+  },
+  {
+   "overlay": true,
+   "position": null
+  },
+  {
+   "overlay": true,
+   "position": null
+  },
+  {
+   "overlay": true,
+   "position": null
+  },
+  {
+   "overlay": true,
+   "position": null
+  },
+  {
+   "overlay": true,
+   "position": null
+  },
+  {
+   "overlay": true,
+   "position": null
+  },
+  {
+   "overlay": true,
+   "position": null
+  },
+  {
+   "overlay": true,
+   "position": null
+  },
+  {
+   "overlay": true,
+   "position": {
+    "x": 11,
+    "y": -3
+   }
+  },
+  {
+   "overlay": true,
+   "position": null
+  }
+ ],
  "duty": [
   {
    "excluded": [],

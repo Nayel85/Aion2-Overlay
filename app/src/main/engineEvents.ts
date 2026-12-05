@@ -80,6 +80,8 @@ export type EngineEvents = {
   inventorySlots: Whose & { slots?: DepotItem[] }
   dutyDone: { quest: number; rewards?: ItemAmount[]; offered?: { item: number; amount: number; chance: number; got: boolean }[] }
   dutyTaken: { quest: number; place: number }
+  /** The market opened (`61 E2`): the exchange window, its Kina chests. */
+  marketOpened: Record<string, never>
   /** The duty board opened again, its board the one already told. */
   dutyOpened: Record<string, never>
   /** A kill in an arena's match: who killed whom, who assisted (names; null when not among its players). */
@@ -104,6 +106,8 @@ export type EngineEvents = {
   applicantAnswered: Record<string, never>
   ping: { ms: number | null }
   buffs: { buffs?: Buff[] }
+  /** A part of the screen copied (engine/src/grab.rs), answering a `grab` command: no `data` when it failed. */
+  grab: { id: number; width: number; height: number; data?: string | null }
   /** A part of your character sheet (engine/src/tracker/sheet.rs), whoever you are left to main/charSheet.ts. */
   sheet:
     | { ts?: number; part: 'stats'; stats: [number, number][] }

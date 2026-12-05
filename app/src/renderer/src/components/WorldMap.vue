@@ -7,10 +7,12 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { spotLabel, spotProgress, type IconLayer, type SpotMark } from '@/lib/gatherables.ts'
 import { useNow } from '@/lib/now.ts'
+import { useSmoothPoint, useSmoothPoints } from '@/lib/smoothPoint.ts'
 import { mapImage, project, type World } from '@/lib/spawns.ts'
 import { petIcon, petInfo } from '@/lib/petDb.ts'
 import { t } from '@/lib/i18n.ts'
 import { isLargeCube, type Cube } from '@shared/tracker.ts'
+import type { Cone } from '@shared/minimapCone.ts'
 import SkullMark from '@/components/SkullMark.vue'
 
 export interface MapLayer {
@@ -31,8 +33,14 @@ const props = defineProps<{
   you?: [number, number] | null
   /** Which way you are going (degrees on the map, lib/heading.ts): an arrow on you, as in the game. */
   heading?: number | null
+  /** Which way the camera looks (the game's minimap's cone, shared/minimapCone.ts): its two edges from you, as in the game. */
+  camera?: Cone | null
+  /** The game's minimap's rings around you (game units, shared/tracker.ts InView): drawn as it draws them, in place of the view circle. */
+  rings?: number[]
   /** Hidden Cubes in view: golden cubes, a Large Hidden Cube bigger and violet. */
   cubes?: Cube[]
+  /** A Large Hidden Cube's name under it (not on the minimap: its header says it). */
+  cubeNames?: boolean
   /** Gatherables: each place as its icon, the name on hover. */
   icons?: IconLayer[]
   /** Gathering spots depleted (greyed, with when they are back) or just back (a green ring, pulsing). */
@@ -40,7 +48,8 @@ const props = defineProps<{
   /** A circle around you this far (the game's units): how far the game shows things. */
   viewRange?: number | null
   /** Enemy players in view: red pins (grey when they cannot attack you), the name on hover. */
-  enemies?: { name: string; position: [number, number]; threat: boolean }[]
+  /** Enemy players: `color` how they compare with you (shared/enemyOdds.ts), grey when they cannot attack you. */
+  enemies?: { name: string; position: [number, number]; threat: boolean; color?: string }[]
   /** Where you last died, in this zone: a skull. */
   death?: [number, number] | null
   /** Keep you in the middle at this zoom (times the whole zone's): the map overlay. */
@@ -60,13 +69,44 @@ watch(
   () => (loaded.value = false),
 )
 
-const youXY = computed(() => (props.you ? project(props.world, props.you).map((v) => v * SIZE) : null))
-const enemyXY = computed(() =>
-  (props.enemies ?? []).map((e) => ({ name: e.name, threat: e.threat, xy: project(props.world, e.position).map((v) => v * SIZE) as [number, number] })),
+/** The rings around you, in the map's pixels. */
+const ringsR = computed(() =>
+  you.value && youXY.value && props.rings?.length
+    ? props.rings.map((r) => {
+        const [x, y] = project(props.world, [you.value![0] + r, you.value![1]]).map((v) => v * SIZE)
+        return Math.hypot(x! - youXY.value![0]!, y! - youXY.value![1]!)
+      })
+    : [],
 )
-/** A map pin's outline, its point at (0, 0), `s` tall. */
-const pinPath = (s: number): string =>
-  `M0 0C${-0.12 * s} ${-0.35 * s} ${-0.38 * s} ${-0.5 * s} ${-0.38 * s} ${-0.72 * s}A${0.38 * s} ${0.38 * s} 0 1 1 ${0.38 * s} ${-0.72 * s}C${0.38 * s} ${-0.5 * s} ${0.12 * s} ${-0.35 * s} 0 0Z`
+
+/** Your disc's radius and the cone's rays' reach, in screen pixels. */
+const DISC = 15
+const CONE_REACH = 90
+/** This map's own ids for its gradients (more than one map on a page). */
+const uid = `worldmap-${Math.random().toString(36).slice(2, 8)}`
+/** A point `r` out at `deg` from east (the cone drawn pointing east, rotated to the camera). */
+const at = (r: number, deg: number): string => `${(r * Math.cos((deg * Math.PI) / 180)).toFixed(2)} ${(r * Math.sin((deg * Math.PI) / 180)).toFixed(2)}`
+/** The cone beyond the disc, between its edges. */
+function coneFill(width: number): string {
+  const h = width / 2
+  return `M${at(DISC, -h)} L${at(CONE_REACH, -h)} A${CONE_REACH} ${CONE_REACH} 0 0 1 ${at(CONE_REACH, h)} L${at(DISC, h)} A${DISC} ${DISC} 0 0 0 ${at(DISC, -h)} Z`
+}
+/** The disc. */
+const discFill = (): string => `M${at(DISC, 0)} A${DISC} ${DISC} 0 1 1 ${at(DISC, 180)} A${DISC} ${DISC} 0 1 1 ${at(DISC, 0)} Z`
+/** The disc's ring but where the cone opens: from one edge round the back to the other. */
+function ringOutside(width: number): string {
+  const h = width / 2
+  return `M${at(DISC, h)} A${DISC} ${DISC} 0 ${width < 180 ? 1 : 0} 1 ${at(DISC, -h)}`
+}
+
+/** You as drawn: gliding to each new place (lib/smoothPoint.ts), the map following with you. */
+const you = useSmoothPoint(() => props.you)
+const youXY = computed(() => (you.value ? project(props.world, you.value).map((v) => v * SIZE) : null))
+/** The enemies as drawn: each gliding to where it was last seen (lib/smoothPoint.ts). */
+const enemyAt = useSmoothPoints(() => (props.enemies ?? []).map((e) => ({ key: e.name, at: e.position })), 250)
+const enemyXY = computed(() =>
+  (props.enemies ?? []).map((e) => ({ name: e.name, threat: e.threat, color: e.color, xy: project(props.world, enemyAt.value.get(e.name) ?? e.position).map((v) => v * SIZE) as [number, number] })),
+)
 // A depleted spot's time left, by the minute.
 const now = useNow(15_000, () => !!props.spots?.some((s) => s.from !== null))
 const spotXY = computed(() =>
@@ -87,8 +127,8 @@ const iconXY = computed(() =>
 )
 /** The view circle's radius on the map, from the zone's scale where you are. */
 const viewR = computed(() => {
-  if (!props.you || !props.viewRange || !youXY.value) return null
-  const [x, y] = project(props.world, [props.you[0] + props.viewRange, props.you[1]]).map((v) => v * SIZE)
+  if (!you.value || !props.viewRange || !youXY.value) return null
+  const [x, y] = project(props.world, [you.value[0] + props.viewRange, you.value[1]]).map((v) => v * SIZE)
   return Math.hypot(x! - youXY.value[0]!, y! - youXY.value[1]!)
 })
 /** A depleted spot's ring: its circumference, for the arc of its way back. */
@@ -425,6 +465,7 @@ defineExpose({ fit, recentre })
             <polygon :points="cubeFaces(14 / view.k).left" fill="#a855f7" stroke="#fbbf24" :stroke-width="1.5 / view.k" />
             <polygon :points="cubeFaces(14 / view.k).right" fill="#6b21a8" stroke="#fbbf24" :stroke-width="1.5 / view.k" />
             <text
+              v-if="cubeNames !== false"
               :y="26 / view.k"
               text-anchor="middle"
               :font-size="11 / view.k"
@@ -441,11 +482,13 @@ defineExpose({ fit, recentre })
             <polygon :points="cubeFaces(9 / view.k).right" fill="#b45309" stroke="#78350f" :stroke-width="1 / view.k" />
           </template>
         </g>
-        <!-- Enemy players: pins pointing at where they stand, red when they can attack you, grey when not. -->
-        <g v-for="(e, i) in picked ? [] : enemyXY" :key="`enemy-${i}`" :transform="`translate(${e.xy[0]} ${e.xy[1]})`">
+        <!--
+          Enemy players as the game's minimap draws them: a small red triangle pointing down, ringed dark
+          (its 2026-12-05 minimap), on where they stand; grey when they cannot attack you.
+        -->
+        <g v-for="(e, i) in picked ? [] : enemyXY" :key="`enemy-${i}`" :transform="`translate(${e.xy[0]} ${e.xy[1]}) scale(${1 / view.k})`">
           <title>{{ e.name }}</title>
-          <path :d="pinPath(22 / view.k)" :fill="e.threat ? '#ef4444' : '#9ca3af'" :stroke="e.threat ? '#450a0a' : '#1f2937'" :stroke-width="1.2 / view.k" />
-          <circle :cy="-15.8 / view.k" :r="3.2 / view.k" fill="#fff" />
+          <path d="M-5 -3.5 L5 -3.5 L0 5 Z" :fill="e.threat ? (e.color ?? '#ea5a3c') : '#9ca3af'" :stroke="e.threat ? '#2a0d08' : '#1f2937'" stroke-width="1.3" stroke-linejoin="round" />
         </g>
         <!-- Where you last died: a skull. -->
         <SkullMark v-if="deathXY && !picked" :at="deathXY" :size="22 / view.k"><title>{{ t('Where you last died') }}</title></SkullMark>
@@ -467,21 +510,49 @@ defineExpose({ fit, recentre })
         </template>
         <!-- You: a ring with a dot (and the way you are going), drawn last so nothing covers it. -->
         <!-- The view circle: how far the game shows the spots around you. -->
-        <circle v-if="youXY && viewR" :cx="youXY[0]" :cy="youXY[1]" :r="viewR" fill="#60a5fa" fill-opacity="0.06" stroke="#60a5fa" stroke-opacity="0.6" :stroke-width="1.5 / view.k" :stroke-dasharray="`${6 / view.k} ${4 / view.k}`" />
-        <g v-if="youXY">
-          <circle :cx="youXY[0]" :cy="youXY[1]" :r="11 / view.k" fill="none" stroke="#ffffff" :stroke-width="3 / view.k" />
-          <circle :cx="youXY[0]" :cy="youXY[1]" :r="11 / view.k" fill="none" stroke="#3b82f6" :stroke-width="1.5 / view.k" />
-          <circle :cx="youXY[0]" :cy="youXY[1]" :r="4 / view.k" fill="#ffffff" stroke="#3b82f6" :stroke-width="1.5 / view.k" />
-          <!-- The way you are going: an arrowhead just past the ring. -->
-          <path
-            v-if="heading !== null && heading !== undefined"
-            :transform="`translate(${youXY[0]} ${youXY[1]}) rotate(${heading}) scale(${1 / view.k})`"
-            d="M21 0 L12 -7 L14.5 0 L12 7 Z"
-            fill="#ffffff"
-            stroke="#3b82f6"
-            stroke-width="1.5"
-            stroke-linejoin="round"
-          />
+        <!-- The game's minimap's rings: thin teal circles, as it draws them. -->
+        <circle v-for="(r, i) in youXY ? ringsR : []" :key="`ring-${i}`" :cx="youXY![0]" :cy="youXY![1]" :r="r" fill="none" stroke="#5eead4" stroke-opacity="0.75" :stroke-width="1.5 / view.k" />
+        <circle v-if="youXY && viewR && !ringsR.length" :cx="youXY[0]" :cy="youXY[1]" :r="viewR" fill="#60a5fa" fill-opacity="0.06" stroke="#60a5fa" stroke-opacity="0.6" :stroke-width="1.5 / view.k" :stroke-dasharray="`${6 / view.k} ${4 / view.k}`" />
+        <!--
+          You, as the game's minimap draws you: the arrow, the way you are going (a dot while not known).
+          Under it the camera's view when known: a light disc and the cone one shape, ringed white around
+          the disc but where the cone opens, its two edges light rays out from the disc.
+        -->
+        <defs>
+          <!-- The cone's glow: gold, strong by you and gone at its reach; the disc's, the same warmer. -->
+          <radialGradient :id="`${uid}-cone`" gradientUnits="userSpaceOnUse" cx="0" cy="0" :r="CONE_REACH">
+            <stop offset="0" stop-color="#f7cf72" stop-opacity="0.6" />
+            <stop offset="0.45" stop-color="#f2c460" stop-opacity="0.3" />
+            <stop offset="1" stop-color="#eebb55" stop-opacity="0" />
+          </radialGradient>
+          <radialGradient :id="`${uid}-disc`" gradientUnits="userSpaceOnUse" cx="0" cy="0" :r="DISC">
+            <stop offset="0" stop-color="#fbe6b0" stop-opacity="0.85" />
+            <stop offset="1" stop-color="#f3cf7a" stop-opacity="0.7" />
+          </radialGradient>
+        </defs>
+        <g v-if="youXY" :transform="`translate(${youXY[0]} ${youXY[1]}) scale(${1 / view.k})`">
+          <g v-if="camera" :transform="`rotate(${camera.angle})`">
+            <path :d="coneFill(camera.width)" :fill="`url(#${uid}-cone)`" />
+            <path :d="discFill()" :fill="`url(#${uid}-disc)`" />
+            <path :d="ringOutside(camera.width)" fill="none" stroke="#ffffff" stroke-width="2" />
+            <path
+              v-for="side in [-1, 1]"
+              :key="side"
+              :transform="`rotate(${(side * camera.width) / 2})`"
+              :d="`M${DISC} 0 L${CONE_REACH} 0`"
+              stroke="#ffffff"
+              stroke-opacity="0.95"
+              stroke-width="2"
+            />
+          </g>
+          <!-- The game's arrow, traced (its 2026-12-04 minimap): pointing north, turned to the way you go. -->
+          <g v-if="heading !== null && heading !== undefined" :transform="`rotate(${heading + 90}) scale(0.8)`">
+            <path d="M0 -12.5 Q2.2 -2 11 10.5 Q4.8 4 0 3.8 Q-4.8 4 -11 10.5 Q-2.2 -2 0 -12.5 Z" fill="#f6f8fb" stroke="#2a3140" stroke-width="1.2" stroke-linejoin="round" />
+            <path d="M0 -12.5 Q2.2 -2 11 10.5 Q4.8 4 0 3.8 Z" fill="#cfdcee" />
+            <path d="M0 -3.2 L2.3 0.6 L0 3 L-2.3 0.6 Z" fill="#3a4458" />
+            <path d="M0 -3.2 L2.3 0.6 L0 3 Z" fill="#8fb6e6" />
+          </g>
+          <circle v-else r="3.5" fill="#eef2f8" stroke="#1d2330" stroke-width="1.4" />
         </g>
       </svg>
     </div>

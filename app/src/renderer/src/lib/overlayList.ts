@@ -10,7 +10,7 @@ import type { Settings } from '@shared/settings.ts'
 /** Its id on the Overlays page (`overlays:<id>` opens it there). */
 export type OverlayEntryId =
   | 'unified' | 'meter' | 'skills' | 'party' | 'buffs' | 'cc' | 'flight' | 'gather' | 'applicants'
-  | 'hud' | 'minimap' | 'gameMap' | 'timerbar' | 'killfeed' | 'enemies' | 'aggro' | 'training' | 'merchant' | 'duty'
+  | 'hud' | 'minimap' | 'gameMap' | 'timerbar' | 'killfeed' | 'enemies' | 'aggro' | 'training' | 'merchant' | 'duty' | 'exchange'
 export interface OverlayEntry {
   id: OverlayEntryId
   name: string
@@ -49,6 +49,7 @@ export function useOverlayList(): ComputedRef<OverlayEntry[]> {
       { id: 'training', name: t('Training'), about: t('Training dummy runs: clock and DPS'), on: s.dummy.overlay, set: flip('dummy', 'overlay') },
       { id: 'merchant', name: t('Black Cloud Merchant'), about: t('When you open the Black Cloud shop'), on: s.hud.merchant, set: flip('hud', 'merchant') },
       { id: 'duty', name: t('Duty Board'), about: t('When you open the duty board: the missions to take'), on: s.duty.overlay, set: flip('duty', 'overlay') },
+      { id: 'exchange', name: t('Kina chests'), about: t('When you open the market: the price of the Kina chests over time'), on: s.exchange.overlay, set: flip('exchange', 'overlay') },
     ] satisfies OverlayEntry[]
   })
 }

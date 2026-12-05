@@ -3,7 +3,7 @@
  * by character, since when and craft, then by character and by recipe: how many, how many procced,
  * against what the game's proc chances (shared/recipes.ts, questlog's) make of them, your luck.
  */
-import { RECIPES } from './recipes.ts'
+import { recipe as recipeById } from './recipeBook.ts'
 import type { CraftDone, PlaySession } from './sessions.ts'
 
 export interface NamedCraft {
@@ -24,7 +24,7 @@ export function allCrafts(sessions: PlaySession[]): NamedCraft[] {
 }
 
 /** A recipe's craft (blacksmithing...), 'other' when not known. */
-export const craftKind = (recipe: number): string => RECIPES[String(recipe)]?.[3] ?? 'other'
+export const craftKind = (recipe: number): string => recipeById(recipe)?.craft ?? 'other'
 
 export const filterCrafts = (crafts: NamedCraft[], f: CraftFilter): NamedCraft[] =>
   crafts.filter(({ name, craft }) => (!f.names.length || f.names.includes(name)) && craft.at >= f.from && (f.kind === null || craftKind(craft.recipe) === f.kind))
@@ -53,7 +53,7 @@ function summary(name: string, list: CraftDone[]): CraftSummary {
   let canProc = 0
   let expected = 0
   for (const c of list) {
-    const chance = RECIPES[String(c.recipe)]?.[2] ?? 0
+    const chance = recipeById(c.recipe)?.procChance ?? 0
     if (chance > 0) {
       canProc++
       expected += chance
@@ -93,20 +93,20 @@ export function recipeStats(crafts: NamedCraft[]): RecipeStats[] {
   for (const { craft } of crafts) by.set(craft.recipe, [...(by.get(craft.recipe) ?? []), craft])
   return [...by]
     .map(([recipe, list]) => {
-      const def = RECIPES[String(recipe)]
-      const plain = def?.[0]
-      const better = def?.[1] ?? null
+      const def = recipeById(recipe)
+      const plain = def?.product
+      const better = def?.proc ?? null
       return {
         recipe,
         kind: craftKind(recipe),
-        name: plain?.[2] ?? `#${recipe}`,
-        grade: plain?.[3] ?? 11,
-        icon: plain?.[4] ?? null,
+        name: plain?.name ?? `#${recipe}`,
+        grade: plain?.grade ?? 11,
+        icon: plain?.icon ?? null,
         crafts: list.length,
         fails: list.filter((c) => c.failed).length,
         procs: list.filter((c) => c.proc).length,
-        chance: def?.[2] ?? 0,
-        proc: better ? { name: better[2], grade: better[3], icon: better[4], count: better[1], doubled: better[0] === plain?.[0] } : null,
+        chance: def?.procChance ?? 0,
+        proc: better ? { name: better.name, grade: better.grade, icon: better.icon, count: better.quantity, doubled: better.item === plain?.item } : null,
         madePlain: list.filter((c) => !c.proc && !c.failed).reduce((n, c) => n + c.count, 0),
         madeProc: list.filter((c) => c.proc).reduce((n, c) => n + c.count, 0),
       }

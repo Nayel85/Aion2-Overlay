@@ -13,6 +13,8 @@ import { NO_ABYSS, type AbyssSession, type RiftFarm } from '@shared/abyss.ts'
 import { perHour, series } from '@shared/earnings.ts'
 import { upcomingTimers, type FieldBosses, type TimerAlert, type TimerId } from '@shared/timers.ts'
 import type { Buff } from '@shared/buffs.ts'
+import type { Cone } from '@shared/minimapCone.ts'
+import { oddsRatio, type Strength } from '@shared/enemyOdds.ts'
 import { allCorridors, allCounters, type Characters } from '@shared/characters.ts'
 import { abyssWorld } from '@shared/worlds.ts'
 // Only its type: the sessions module brings the item, recipe and gathering tables, which only the
@@ -60,6 +62,14 @@ export const useApp = defineStore('app', () => {
   const fieldBosses = ref<FieldBosses>({})
   /** Your characters, with their counters at their last login (the Characters page). */
   const characters = ref<Characters>({})
+  /** The character playing, as the Characters page knows them (its combat power the game's): what enemies are measured against. */
+  const me = computed(() => {
+    const name = status.value?.character
+    if (!name) return null
+    return Object.values(characters.value).filter((c) => c.name === name).sort((a, b) => (b.listedAt ?? 0) - (a.listedAt ?? 0))[0] ?? null
+  })
+  /** An enemy's strength over yours (shared/enemyOdds.ts), null while either is not known: their colour on the lists and maps. */
+  const oddsOf = (e: Strength): number | null => (me.value ? oddsRatio(e, me.value) : null)
   /** The play sessions: the character playing's since their login, and the past ones. */
   const sessions = ref<Sessions>({ current: null, history: [] })
   /** Every session kept, the one going on first: one array for every page. */
@@ -85,11 +95,13 @@ export const useApp = defineStore('app', () => {
   const timerFocus = ref<{ ids: TimerId[]; at: number } | null>(null)
   /** The Black Cloud Merchant's stock: the tabs opened, until their restock. */
   const shop = ref<ShopStock[]>([])
+  /** Which way the camera looks (the game's minimap's cone, gameMap's minimap vision), null when not seen. */
+  const camera = ref<Cone | null>(null)
   /** Player kills around you, oldest first (the PvP Log and the kill feed). */
   /** The Hidden Cubes in view (within about 100 m). */
   const pvpStats = ref(pvpSummary([]))
   /** The objects in view (Hidden Cubes, gathering spots: main/inView.ts), and how far the game shows them. */
-  const inView = ref<InView>({ objects: [], viewRange: VIEW_RANGE })
+  const inView = ref<InView>({ objects: [], viewRange: VIEW_RANGE, rings: [] })
   const cubes = computed<Cube[]>(() => inView.value.objects.filter((o) => o.kind === 'cube'))
   const enemies = ref<Enemy[]>([])
   /** In the Abyss: everyone there can attack you. */
@@ -203,6 +215,7 @@ export const useApp = defineStore('app', () => {
       addToast(t)
     })
     api.on('tracker:nearby', setNearby)
+    api.on('tracker:camera', (c) => (camera.value = c))
     api.on('tracker:shop', (s) => (shop.value = s))
     api.on('tracker:fieldBosses', (b) => (fieldBosses.value = b))
     api.on('characters:changed', (c) => (characters.value = c))
@@ -295,7 +308,7 @@ export const useApp = defineStore('app', () => {
   }
 
   return {
-    inInstance, groupSize, aggro, settings, applicants, combatAt, party, flight, gather, status, pets, toasts, fighting, collectionView, shop, kina, kinaRate, kinaTimeline, abyss, abyssRate, abyssTimeline, rifts, alerting, timerFocus, fieldBosses, characters, corridors, counters, timerItems, sessions, allSessions, inventories, pvpStats, inView, cubes, enemies, inAbyss, isThreat, threats, target, buffs, hudEditing, panelVisible, ready, sessionSouls, recentPets, openPetId, nearby,
+    inInstance, groupSize, aggro, settings, applicants, combatAt, party, flight, gather, status, pets, toasts, fighting, collectionView, shop, kina, kinaRate, kinaTimeline, abyss, abyssRate, abyssTimeline, rifts, alerting, timerFocus, fieldBosses, characters, corridors, counters, timerItems, sessions, allSessions, inventories, pvpStats, inView, cubes, enemies, inAbyss, isThreat, threats, target, buffs, hudEditing, panelVisible, ready, sessionSouls, recentPets, openPetId, nearby, camera, me, oddsOf,
     init, set, setHud, togglePin, openPet, hiddenPet,
   }
 })

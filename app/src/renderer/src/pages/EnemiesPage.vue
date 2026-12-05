@@ -12,7 +12,7 @@ import { panelStyle } from '@/lib/overlayLook.ts'
 import { useEnemyAlarm } from '@/lib/enemyAlarm.ts'
 import { windowDrag } from '@/lib/windowDrag.ts'
 import { useApp } from '@/stores/app.ts'
-import { serverTag } from '@shared/servers.ts'
+import { oddsColor, oddsWords } from '@shared/enemyOdds.ts'
 import { type Enemy } from '@shared/tracker.ts'
 
 const store = useApp()
@@ -29,6 +29,8 @@ const SAMPLE = computed<Enemy[]>(() => [
 const preview = computed(() => !store.enemies.length && store.panelVisible)
 const threat = (e: Enemy): boolean => store.isThreat(e)
 /** Those who can attack you first. */
+/** How each enemy compares with you (shared/enemyOdds.ts): their row's colour, from easy (green) to out of reach (red). */
+const odds = (e: Enemy): number | null => store.oddsOf(e)
 const list = computed(() => (store.enemies.length ? [...store.enemies].sort((a, b) => Number(threat(b)) - Number(threat(a))) : preview.value ? SAMPLE.value : []))
 
 // An enemy coming into view sounds the alarm (lib/enemyAlarm.ts).
@@ -62,14 +64,19 @@ onMounted(() => {
         </div>
         <div v-if="!cfg.collapsed" class="space-y-0.5">
           <div v-for="e in list.slice(0, ROWS)" :key="e.entity" class="flex items-baseline gap-1.5 text-[13px]">
-            <CharName class="shrink-0 self-center" :name="e.name" :class-name="e.className" :size="16" name-class="max-w-[150px] font-medium text-default" />
+            <span
+              class="h-3 w-1 shrink-0 self-center rounded-full"
+              :style="{ background: odds(e) !== null ? oddsColor(odds(e)!) : 'transparent' }"
+              :title="odds(e) !== null ? t(oddsWords(odds(e)!)) : undefined"
+            />
+            <CharName class="shrink-0 self-center" :name="e.name" :class-name="e.className" :size="16" name-class="max-w-[150px] font-medium text-default" :name-color="odds(e) !== null ? oddsColor(odds(e)!) : undefined" />
             <span v-if="e.pvp && !e.openPvp" class="shrink-0 self-center rounded bg-red/20 px-1 text-[10px] font-semibold leading-4 text-red" :title="t('Their PvP is on: they can attack you')">PvP</span>
-            <span v-if="e.server" class="shrink-0 text-[11px] tabular-nums text-red">[{{ serverTag(e.server) }}]</span>
             <span v-if="cfg.gearScore && e.gearScore" class="shrink-0 text-[11px] font-semibold tabular-nums text-blue" :title="t('Gear score (item level)')">{{ t('ilvl {n}', { n: e.gearScore }) }}</span>
             <span
               v-if="cfg.combatPower && e.combatPower"
-              class="shrink-0 text-[11px] font-semibold tabular-nums text-yellow"
-              :title="`${t('Combat power')}${e.level ? `, Lv${e.level}` : ''}`"
+              class="shrink-0 text-[11px] font-semibold tabular-nums"
+              :style="{ color: odds(e) !== null ? oddsColor(odds(e)!) : '#facc15' }"
+              :title="`${t('Combat power')}${e.level ? `, Lv${e.level}` : ''}${odds(e) !== null ? ` · ${t(oddsWords(odds(e)!))}` : ''}`"
             >
               [{{ e.combatPower.toLocaleString('en-US') }}]
             </span>

@@ -11,6 +11,17 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.3.35',
+    items: [
+      "Recipes: a new tab with every crafting recipe of your faction, by craft and kind, rarity and item level: what each takes with what you have of it, and once priced (one or 20 at once) each ingredient's cost, crafting it buying what you lack or it all, and what it sells for, a proc and your mastery's success counted, on your server and the world market.",
+      "Recipes: favourites, craftable now, a craft count, sorting by profit or margin, and an ingredient you can craft linked to its recipe; a recipe's sure way and its proc way shown together.",
+      "Kina chests: as you open the market, a window with the three Kina chests' prices on the exchange, now and over 7 days, 30 days or all, for a million Kina so they compare.",
+      "Duty board: seen opening in every language by the Journal's title and the lit Duty tab, faster, and no longer opening on a character switch or once the server's 5 missions are done.",
+      "Minimap: follows you every 150 ms and smoothly, with the game's arrow and camera cone, its distance rings, and the game's own icons masked when matching (the Abyss).",
+      "Enemies: followed as they move, drawn as the game's red triangle, and coloured by their combat power against yours (green to red), their level and item level read as they come.",
+    ],
+  },
+  {
     version: '0.3.34',
     items: [
       "Characters: a Copy aion2lab code button under each character, its stats, skills and specialities, genus and titles as the code aion2lab.dev's build optimizer imports (the Abyss Logs format), read as the game sends them.",

@@ -7,7 +7,7 @@ import { GATHERABLES } from './gatherables.ts'
 import { ITEMS } from './items.ts'
 import { itemIcon, plainName, type ItemTuple } from './itemRef.ts'
 import { LOOT } from './loot.ts'
-import { RECIPES } from './recipes.ts'
+import { allRecipes, type RecipeItem } from './recipeBook.ts'
 
 /** questlog's item grades: Unique (gold) and up are counted, to 61; 71 (Soul Codex, Silentium) is no colour. */
 export const UNIQUE_GRADE = 41
@@ -38,7 +38,8 @@ function MADE(): Map<number, ItemInfo> {
   if (made) return made
   made = new Map()
   const add = (d: ItemTuple | null): void => void (d && !made!.has(d[0]) && made!.set(d[0], { name: d[2], grade: d[3], icon: d[4], kind: 'item' }))
-  for (const [plain, proc] of Object.values(RECIPES)) add(plain), add(proc)
+  const tuple = (i: RecipeItem | null): ItemTuple | null => (i ? [i.item, i.quantity, i.name, i.grade, i.icon] : null)
+  for (const r of allRecipes()) add(tuple(r.product)), add(tuple(r.proc))
   for (const [, , groups] of Object.values(GATHERABLES)) for (const d of Object.values(groups)) add(d)
   return made
 }

@@ -18,7 +18,6 @@ import { startCharSheets } from './charSheet.ts'
 import { startSessions } from './sessions.ts'
 import { startInventory } from './inventory.ts'
 import { dutyStore, startDuty } from './duty.ts'
-import { dutyDayFull } from '../shared/duty.ts'
 import { startExpeditions } from './expeditions.ts'
 import { startMerchantSeen } from './merchantSeen.ts'
 import { registerIconScheme, startIcons } from './icons.ts'
@@ -30,7 +29,8 @@ import { registerIpc } from './ipc.ts'
 import { applyLayoutUpdates, settings } from './settings.ts'
 import { startIdleWatch } from './idle.ts'
 import { startLokthar } from './lokthar.ts'
-import { dutyScreen, watchDutyScreen } from './dutyScreen.ts'
+import { watchDutyScreen } from './dutyScreen.ts'
+import { startKinaChests, wantChests } from './kinaChests.ts'
 import { startMarket } from './market.ts'
 import { join } from 'node:path'
 import { copyDataFolder, moveDataFolder, OLD_NAMES } from './migrate.ts'
@@ -88,6 +88,7 @@ if (!app.requestSingleInstanceLock()) {
     startSessions()
     startInventory()
     startMarket()
+    startKinaChests()
     startDuty()
     startExpeditions()
     startMerchantSeen()
@@ -131,17 +132,19 @@ if (!app.requestSingleInstanceLock()) {
     // says nothing when that screen is closed, so the window closes when you are plainly out of it:
     // you moved or fought, Map V2 found the game's map again (the screen covered it), or the screen is
     // gone (shopScreen.ts: one watched at a time, the two never up together). Opened again, it is back.
-    const SCREENS = ['merchant', 'duty'] as const
+    // The market's exchange window: opened as the market opens (`61 E2`), its chests' prices fetched
+    // then; not watched on the screen, closed by its X or as you move or fight.
+    const SCREENS = ['merchant', 'duty', 'exchange'] as const
     type Screen = (typeof SCREENS)[number]
-    const screenAt: Record<Screen, { at: number; position: string } | null> = { merchant: null, duty: null }
+    const screenAt: Record<Screen, { at: number; position: string } | null> = { merchant: null, duty: null, exchange: null }
     const openedBy = (id: Screen): void => {
       openOverlay(id)
       screenAt[id] = { at: Date.now(), position: String(tracker.nearby().position) }
       // The duty board slides in: its picture taken once it is all there (taken as it came in, the board's
       // own drawing read as it gone, 2-4 s after it opened, 2026-11-26).
       const settle = id === 'duty' ? DUTY_SETTLE_MS : undefined
-      // The duty board's tab learned: dutyScreen.ts tells when it is gone.
-      if (id === 'duty' && dutyScreen.learned()) return
+      // The duty board: dutyScreen.ts tells when the Journal is gone. The exchange: not looked at.
+      if (id === 'duty' || id === 'exchange') return
       if (overlayOpen(id)) watchShopScreen({ open: () => overlayOpen(id), window: () => overlayBounds(id), gameInFront: () => gameInFront, gone: (share) => left(id, `its screen is gone (${Math.round(share * 100)}% changed)`, true), settle })
     }
     // `seen`: told by the screen itself, so taken at once (the settling is for the packets' signs).
@@ -155,19 +158,27 @@ if (!app.requestSingleInstanceLock()) {
     }
     const leftAll = (why: string): void => SCREENS.forEach((id) => left(id, why))
     tracker.onShop(() => openedBy('merchant'))
+    tracker.onEvent('marketOpened', () => {
+      if (!settings.get('exchange').overlay) return
+      void wantChests('30d')
+      openedBy('exchange')
+    })
     // Not a board past its time: the day before's, sent as you log in or switch character.
     // Every mission of the day taken: no more to pick, the board is left alone until the reset.
-    const dutyFull = (): boolean => dutyDayFull(dutyStore.get().board, Date.now())
+    // The server's day full, whichever character took its missions (the account's limit is per server).
+    const dutyFull = (): boolean => dutyStore.dayFull(Date.now())
     tracker.onEvent('dutyBoard', (ev) => ev.opened === true && (ev.expires === null || ev.expires > Date.now()) && !dutyFull() && openedBy('duty'))
     tracker.onEvent('dutyTaken', () => !dutyFull() && openedBy('duty'))
     // The board opened again, its board already loaded: the game says nothing then (its `41 8D` comes
-    // as it closes), so the Journal's Duty tab is looked for on the screen, once learned.
+    // as it closes), so the Journal is looked for on the screen.
     let fightAt = 0
     tracker.onEvent('combat', () => (fightAt = Date.now()))
     watchDutyScreen({
-      looking: () => gameInFront && Date.now() - fightAt > FIGHT_QUIET_MS && settings.get('duty').overlay && !dutyFull(),
+      // Why it is not looked at, or null when it is.
+      notLooking: () =>
+        !gameInFront ? 'the game not in front' : Date.now() - fightAt <= FIGHT_QUIET_MS ? 'fighting' : !settings.get('duty').overlay ? 'the window turned off' : dutyFull() ? "the day's missions all taken" : null,
       seen: () => openedBy('duty'),
-      gone: () => left('duty', "the Journal's Duty tab is gone", true),
+      gone: () => left('duty', 'the Journal is gone', true),
     })
     tracker.onEvent('nearby', () => SCREENS.forEach((id) => screenAt[id] && String(tracker.nearby().position) !== screenAt[id]!.position && left(id, 'you moved')))
     tracker.onEvent('combat', () => leftAll('you are fighting'))

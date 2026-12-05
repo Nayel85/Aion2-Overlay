@@ -17,6 +17,7 @@ import { BrowserWindow, desktopCapturer, screen, session, shell } from 'electron
 import { join } from 'node:path'
 import { broadcast, send } from './broadcast.ts'
 import { game } from './game.ts'
+import { copyScreen } from './screenCopy.ts'
 import { screenShot } from './screenShot.ts'
 import { settings } from './settings.ts'
 import { gameMapLogPath, glog } from './gameMapLog.ts'
@@ -215,12 +216,15 @@ function watcher(kind: VisionKind) {
     /**
      * The region as a picture, w × h, RGBA: the slow way, for when the screen capture stream gives
      * no pictures (Windows sometimes stops feeding it after hours), and the only way for the game's
-     * minimap. A fresh capture of the screen each time (screenShot.ts), so it does not get stuck the
+     * minimap. The engine's copy of the region alone (screenCopy.ts, a few milliseconds), else a
+     * fresh capture of the whole screen (screenShot.ts, some 400 ms), so it does not get stuck the
      * way the stream does.
      */
     async grab(w: number, h: number): Promise<{ width: number; height: number; rgba: Uint8Array } | null> {
       const region = settings.get(kind).region
       if (!region || !(w >= 16 && h >= 16 && w <= 2048 && h <= 2048)) return null
+      const copied = await copyScreen(region, w, h, true)
+      if (copied) return { width: w, height: h, rgba: copied }
       const d = screen.getDisplayMatching(region)
       // At most the display's own size (its DIPs, not its pixels): enough to match on, a third less to
       // hold, and the duty board's size, so one picture serves both (screenShot.ts).

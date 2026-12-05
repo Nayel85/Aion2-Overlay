@@ -157,6 +157,12 @@ export interface InView {
   objects: InViewObject[]
   /** The farthest one seen from where you surely were, VIEW_RANGE at least. */
   viewRange: number
+  /**
+   * The rings the game's minimap draws around you (game units, nearest first), as measured on it
+   * (shared/minimapRings.ts); empty until they have been. Spots showed from 38 m, mostly by 52, gone
+   * by 76: the rings, about 41-52 and 84 m, are the game's own (2026-12-04).
+   */
+  rings: number[]
 }
 
 /** How far the game shows the objects around you at least: none went out of view nearer (the owner's captures). */

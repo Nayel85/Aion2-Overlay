@@ -634,11 +634,72 @@ function keepBlank(thumb: Cv, at: [number, number] | null, now: number, zoned: b
   blank = { thumb: thumb.clone(), at, when: now, zoned }
 }
 
+/** An icon's spot (white on the shipped map's terms, nothing like the ground): grown this far around. */
+const ICON_GROW = 2
+/** A hidden spot takes the ground's mean this far around it. */
+const ICON_FILL = 12
+
+/**
+ * The picture in grey, the game's icons over the map taken out: the players' red dots, the teal and
+ * white rings (fortresses, portals, the view's circles), the pure white of the cone's edges, your
+ * arrow, the text. The shipped map has none of them, and in the Abyss they covered an eighth of the
+ * minimap, its plain sea the rest: found 4 times a minute (2026-12-05). Each one's spots take the
+ * ground's mean around them (for comparing the picture whole), and keypoints are not looked for on
+ * them (`allowed`, 0 there).
+ */
+function withoutIcons(width: number, height: number, rgba: Uint8ClampedArray<ArrayBuffer>): { gray: Cv; allowed: Cv } {
+  const n = width * height
+  const grey = new Float32Array(n)
+  const icon = new Uint8Array(n)
+  for (let i = 0; i < n; i++) {
+    const r = rgba[i * 4]!
+    const g = rgba[i * 4 + 1]!
+    const b = rgba[i * 4 + 2]!
+    grey[i] = 0.299 * r + 0.587 * g + 0.114 * b
+    if ((r > 170 && g < 100 && b < 100) || (g > r + 25 && b > r + 15 && g > 110) || Math.min(r, g, b) > 215) icon[i] = 1
+  }
+  // Sums over boxes, by integral images ((width + 1) x (height + 1)).
+  const integral = (value: (i: number) => number): Float64Array => {
+    const sums = new Float64Array((width + 1) * (height + 1))
+    for (let y = 0; y < height; y++) {
+      let row = 0
+      for (let x = 0; x < width; x++) {
+        row += value(y * width + x)
+        sums[(y + 1) * (width + 1) + x + 1] = sums[y * (width + 1) + x + 1]! + row
+      }
+    }
+    return sums
+  }
+  const box = (sums: Float64Array, x: number, y: number, r: number): number => {
+    const x0 = Math.max(0, x - r)
+    const y0 = Math.max(0, y - r)
+    const x1 = Math.min(width, x + r + 1)
+    const y1 = Math.min(height, y + r + 1)
+    return sums[y1 * (width + 1) + x1]! - sums[y0 * (width + 1) + x1]! - sums[y1 * (width + 1) + x0]! + sums[y0 * (width + 1) + x0]!
+  }
+  const icons = integral((i) => icon[i]!)
+  const hidden = new Uint8Array(n)
+  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) if (box(icons, x, y, ICON_GROW) > 0) hidden[y * width + x] = 1
+  const ground = integral((i) => (hidden[i] ? 0 : grey[i]!))
+  const count = integral((i) => (hidden[i] ? 0 : 1))
+  const out = new Uint8Array(n)
+  const allowedBytes = new Uint8Array(n)
+  for (let y = 0; y < height; y++)
+    for (let x = 0; x < width; x++) {
+      const i = y * width + x
+      if (!hidden[i]) {
+        out[i] = Math.round(grey[i]!)
+        allowedBytes[i] = 255
+        continue
+      }
+      const c = box(count, x, y, ICON_FILL)
+      out[i] = Math.round(c ? box(ground, x, y, ICON_FILL) / c : grey[i]!)
+    }
+  return { gray: cv.matFromArray(height, width, cv.CV_8U, out), allowed: cv.matFromArray(height, width, cv.CV_8U, allowedBytes) }
+}
+
 function match(width: number, height: number, rgba: Uint8ClampedArray<ArrayBuffer>, player: [number, number] | null): { matrix: number[] | null; inliers: number; score?: number; mode: Mode } {
-  const image = cv.matFromImageData(new ImageData(rgba, width, height))
-  const gray = new cv.Mat()
-  cv.cvtColor(image, gray, cv.COLOR_RGBA2GRAY)
-  image.delete()
+  const { gray, allowed } = withoutIcons(width, height, rgba)
   // The picture's keypoints, only when they are needed (the picture compared whole did not match).
   let kps: { pts: Float32Array; desc: Cv } | null = null
   const keypoints = (): { pts: Float32Array; desc: Cv } => {
@@ -647,7 +708,7 @@ function match(width: number, height: number, rgba: Uint8ClampedArray<ArrayBuffe
     const desc = new cv.Mat()
     // More while looking, or when the last picture was only carried by its movement (plain ground).
     const detector = orb(last && !flowRun ? FRAME_FEATURES.follow : FRAME_FEATURES.search)
-    detector.detectAndCompute(gray, noMask, kp, desc)
+    detector.detectAndCompute(gray, allowed, kp, desc)
     detector.delete()
     const pts = new Float32Array(kp.size() * 2)
     for (let i = 0; i < kp.size(); i++) {
@@ -776,6 +837,7 @@ function match(width: number, height: number, rgba: Uint8ClampedArray<ArrayBuffe
     ;(thumb as Cv)?.delete()
     for (const small of frameSizes.values()) small.delete()
     frameSizes.clear()
+    allowed.delete()
     keepForFlow(gray)
   }
 }

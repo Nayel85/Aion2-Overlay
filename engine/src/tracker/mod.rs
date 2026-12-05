@@ -174,6 +174,8 @@ pub struct Tracker {
     enemy_places: HashMap<u32, (f32, f32)>,
     /// When the enemies' list last went out for a move (moves go out once a second at most).
     enemies_moved_ms: i64,
+    /// An enemy moved since the last time the list was told: told by `flush_enemy_moves`.
+    enemies_moved_pending: bool,
     /// Hits between you and other players, and the fights saved from them (`pvp`).
     pvp_hits: pvp::Hits,
     /// Players' classes, from the skills they were seen using (`pvp::skill_class`).
@@ -300,6 +302,7 @@ impl Tracker {
             enemies: HashMap::new(),
             enemy_places: HashMap::new(),
             enemies_moved_ms: 0,
+            enemies_moved_pending: false,
             cards,
             card_tick: 0,
             cards_dirty: false,
@@ -598,6 +601,20 @@ impl Tracker {
                     self.move_to(ts, x, y, true);
                 }
             }
+            p::OP_MOVE => {
+                // A player or monster moving: an enemy's pin follows them.
+                if let Some((entity, x, y)) = p::movement(f) {
+                    self.enemy_moved(ts, entity, x, y);
+                }
+            }
+            p::OP_STEP => {
+                // A step of it, between those: the pin moves on from its last place.
+                if let Some((entity, dx, dy)) = p::step(f)
+                    && let Some(&(x, y)) = self.enemy_places.get(&entity)
+                {
+                    self.enemy_moved(ts, entity, x + dx, y + dy);
+                }
+            }
             op if p::OP_EFFECTS.contains(&op) => {
                 // Effects on you, whoever put them there: where you are, between zone loads. On an
                 // enemy: where they are.
@@ -732,6 +749,7 @@ impl Tracker {
                 }
                 None => {}
             },
+            p::OP_MARKET_OPEN => (self.emit)(json!({ "type": "marketOpened", "ts": ts })),
             p::OP_SHOP => {
                 if let Some((tab, items, next)) = p::shop(f) {
                     // As the tab shows it: the app knows which items are pets worth buying.
@@ -759,6 +777,10 @@ impl Tracker {
                 }
             }
             p::OP_COUNTERS => {
+                // A login's first word: the duty board comes right after, in the same batch, `33 36` some
+                // 5 s later. Its quiet starts here, so that board is not taken as opened by you (it opened
+                // the duty window as you switched character, 2026-12-05).
+                self.logged_in_at = ts;
                 if let Some(list) = p::counters(f) {
                     self.pending_counters = Some((ts, list));
                 }
@@ -978,8 +1000,10 @@ fn load_cards(path: Option<PathBuf>) -> HashMap<(String, u16), Card> {
         .collect()
 }
 
-/// An enemy's pin moves on the map this often at most (a fight sends many effects a second).
-const ENEMY_MOVE_EVERY_MS: i64 = 1000;
+/// An enemy's pin moves on the map this often at most (a fight sends many effects a second), the
+/// last place always told (`flush_enemy_moves`): one coming within the second after the last told
+/// was kept and never told until the next move, the pin left where it was (2026-12-04).
+const ENEMY_MOVE_EVERY_MS: i64 = 250;
 /// Cards kept at most: past it the oldest makes room (a long session among crowds).
 const MAX_CARDS: usize = 5000;
 /// Combat power players have (late 2026: most 90k-175k, some past 200k); outside it, a misread.

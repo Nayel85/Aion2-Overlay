@@ -1,8 +1,8 @@
 /** Every invoke handler, typed against the contract in shared/ipc.ts. */
 import { abyss } from './abyss.ts'
 import { rankPoints } from './rankPoints.ts'
-import { marketStore } from './market.ts'
-import { dutyScreen } from './dutyScreen.ts'
+import { chestsStore, wantChests } from './kinaChests.ts'
+import { marketStore, wantPrices } from './market.ts'
 import { app, ipcMain, shell } from 'electron'
 import { mkdir } from 'node:fs/promises'
 import { STORAGE_CLEARABLE, type StorageId } from '../shared/storage.ts'
@@ -63,6 +63,7 @@ import {
   toggleOverlays,
   togglePanel,
 } from './windows.ts'
+import { broadcast } from './broadcast.ts'
 import type { InvokeArgs, InvokeChannel, InvokeResult } from '../shared/ipc.ts'
 import type { SettingKey } from '../shared/settings.ts'
 import { SETTINGS_DEFAULTS } from '../shared/settings.ts'
@@ -129,6 +130,11 @@ export function registerIpc(): void {
   handle('minimapvision:place', (x, y, world) => {
     if ([x, y, world].every(Number.isFinite)) placeFromMinimap(x, y, world)
   })
+  handle('minimapvision:rings', (rings) => {
+    if (Array.isArray(rings)) inView.setRings(rings.map(Number))
+  })
+  // Straight to the maps: nothing kept (it changes as you turn the camera).
+  handle('minimapvision:camera', (cone) => broadcast('tracker:camera', cone && Number.isFinite(cone.angle) && Number.isFinite(cone.width) ? { angle: cone.angle, width: cone.width } : null))
   handle('gamemap:detail', (key, cols, rows, col, row) => mapDetail.get(key, cols, rows, col, row))
   handle('gamemap:saveFeatures', (key, data, col, row) => mapDetail.saveFeatures(key, data, col, row))
   handle('applicants:get', () => applicantStore.all())
@@ -160,12 +166,15 @@ export function registerIpc(): void {
   handle('charsheet:seen', () => charSheets.seen())
   handle('charsheet:copy', (id) => charSheets.copy(id))
   handle('market:get', () => marketStore.get())
+  handle('market:want', (items, again) => {
+    if (Array.isArray(items)) wantPrices(items.map(Number).filter((i) => Number.isInteger(i) && i > 0).slice(0, 200), again === true)
+  })
   handle('expeditions:get', () => expeditionsStore.get())
   handle('merchant:seen', () => merchantSeen.get())
   handle('duty:close', () => closeOverlay('duty'))
-  handle('duty:screenLearned', () => dutyScreen.learned())
-  handle('duty:learnScreen', () => dutyScreen.learn())
-  handle('duty:forgetScreen', () => dutyScreen.forget())
+  handle('chests:get', () => chestsStore.get())
+  handle('chests:want', (range) => void (['7d', '30d', 'all'].includes(range) && wantChests(range)))
+  handle('exchange:close', () => closeOverlay('exchange'))
   handle('inventory:arrivals', () => inventoryStore.arrivals())
   handle('items:details', (item: number) => itemDetails(item))
   handle('characters:refresh', (id) => characterStore.refresh(id))

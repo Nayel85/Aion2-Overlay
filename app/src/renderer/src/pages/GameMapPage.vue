@@ -18,13 +18,19 @@ import MapVision from '@/workers/mapVision.ts?worker'
 import { gameMapChanged, detailGroupAt, visionKindOf, type GameMapState } from '@shared/gameMap.ts'
 import type { InvokeResult } from '@shared/ipc.ts'
 import { isLargeCube } from '@shared/tracker.ts'
+import { minimapCone, type Cone } from '@shared/minimapCone.ts'
+import { minimapRings } from '@shared/minimapRings.ts'
 import { drawSkull } from '@/lib/skull.ts'
 
 /** The game's map, or the game's minimap (this window's page says which). */
 const kind = visionKindOf(location.hash)
 const minimap = kind === 'minimapVision'
-/** Pictures are taken at most this often, and one at a time: the minimap, always there, a few times a second. */
-const FRAME_MS = minimap ? 250 : 120
+/**
+ * Pictures are taken at most this often, and one at a time (a slow match makes it slower, nothing
+ * piles up): the minimap, always there, 8 times a second since the engine copies it in milliseconds
+ * (250 before, 2026-12-04).
+ */
+const FRAME_MS = minimap ? 125 : 120
 /**
  * The map not found for IDLE_AFTER_MS (the game's map closed, as it mostly is): a picture only every
  * IDLE_FRAME_MS, and the screen captured at IDLE_FPS, so the overlay leaves the game alone. Opened,
@@ -32,9 +38,21 @@ const FRAME_MS = minimap ? 250 : 120
  */
 const IDLE_AFTER_MS = 3_000
 const IDLE_FRAME_MS = 1_000
+/**
+ * The minimap is always there: lost, it is being found again (or was misread), not closed, so it is
+ * looked for at full speed this long before resting. At a picture a second it took 2-3 s to be found
+ * again (2026-12-04).
+ */
+const MINIMAP_IDLE_AFTER_MS = 10_000
+/** When the map was last placed: resting from IDLE_AFTER_MS after (the minimap starting at full speed). */
+let placedSeenAt = minimap ? Date.now() : 0
 const FPS = { on: 10, idle: 2 }
-/** The slow way (a whole screen captured each time) never more often than this. */
-const SLOW_FRAME_MS = 500
+/**
+ * The slow way never more often than this: the engine's copy of the region (a few milliseconds) as
+ * often as the stream's; 500 while it was a whole screen's thumbnail (400 ms each, the minimap
+ * followed twice a second, 2026-12-04).
+ */
+const SLOW_FRAME_MS = FRAME_MS
 /** And made at most this big across (the match needs no more). */
 const PICTURE_PX = 720
 /** A picture the worker has not answered in this long is given up on (it never should). */
@@ -128,6 +146,7 @@ worker.onmessage = (e: MessageEvent): void => {
   }
   busy = false
   sentAt = 0
+  snapSoon()
   if (msg.key !== reference.value?.key) return
   lastInliers = msg.inliers
   lastScore = msg.score
@@ -157,6 +176,68 @@ function centreOnMap(): [number, number] | null {
 }
 
 /**
+ * The game's units one of the screen's own pixels spans on the found map (the minimap's zoom): what
+ * the game's rings around you are in metres (2026-12-04, matched against how far spots show).
+ */
+function unitsPerScreenPixel(): number | null {
+  const css = unitsPerCssPixel()
+  return css === null ? null : css / (display?.scaleFactor ?? 1)
+}
+
+/** The game's units one of this window's pixels spans on the found map. */
+function unitsPerCssPixel(): number | null {
+  const ref = reference.value
+  const w = world.value
+  if (!ref || !w || !placed.value) return null
+  const [a, b, , d, e] = placed.value.m as [number, number, number, number, number, number]
+  // The window's pixels per reference pixel, then the reference's units per pixel.
+  const css = Math.sqrt(Math.abs(a * e - b * d))
+  const [x0, y0] = unproject(w, [0.5, 0.5])
+  const [x1, y1] = unproject(w, [0.5 + 1 / ref.width, 0.5])
+  return css ? Math.hypot(x1 - x0, y1 - y0) / css : null
+}
+
+/**
+ * The game's minimap's rings around you (shared/minimapRings.ts), in game units: measured on each
+ * picture while the minimap is placed (its scale known), the last RING_SAMPLES kept, each ring the
+ * median of the measures near it once there are RING_ENOUGH, and told when they changed. Fixed on the
+ * ground, the same at every zoom: once known, the app keeps them (main/inView.ts).
+ */
+const RING_SAMPLES = 120
+/** Measures near each other before a ring is told: a few wrong ones (a misplaced map, its scale wrong) are not enough. */
+const RING_ENOUGH = 20
+/** Measured only while followed surely: this long since the map was last looked for again. */
+const RING_SURE_MS = 5_000
+let lostAt = 0
+const RING_TELL_MS = 10_000
+const ringSamples: number[] = []
+let ringsToldAt = 0
+function measureRings(data: Uint8ClampedArray, w: number, h: number, css: number): void {
+  const unitsPerCss = unitsPerCssPixel()
+  // Only while surely followed: a misplaced map's scale gave rings of 2,300 to 9,900 units in the Abyss (2026-12-05).
+  if (unitsPerCss === null || !placed.value || Date.now() - placed.value.at > 1_000 || lastMode !== 'follow' || (lastScore ?? 0) < 0.5 || Date.now() - lostAt < RING_SURE_MS) return
+  for (const r of minimapRings(data, w, h)) ringSamples.push(r * css * unitsPerCss)
+  if (ringSamples.length > RING_SAMPLES) ringSamples.splice(0, ringSamples.length - RING_SAMPLES)
+  if (Date.now() - ringsToldAt < RING_TELL_MS) return
+  // Measures within 10% of each other: one ring, its median.
+  const sorted = [...ringSamples].sort((a, b) => a - b)
+  const rings: number[] = []
+  let group: number[] = []
+  const close = (): void => {
+    if (group.length >= RING_ENOUGH) rings.push(group[Math.floor(group.length / 2)]!)
+    group = []
+  }
+  for (const r of sorted) {
+    if (group.length && r > group[0]! * 1.1) close()
+    group.push(r)
+  }
+  close()
+  if (!rings.length) return
+  ringsToldAt = Date.now()
+  void api.invoke('minimapvision:rings', rings)
+}
+
+/**
  * The minimap's place this far from where the engine has you (game units), for this long, is the
  * picture matched somewhere else: the engine leaves out a place too far from the last exact one (a
  * gathering, a cast), and the map, still following that wrong place, is looked for again around you.
@@ -178,6 +259,8 @@ function tellPlace(): void {
       astraySince = 0
       placed.value = null
       worker.postMessage({ type: 'lost' })
+      lostAt = Date.now()
+      ringSamples.length = 0
       note(`followed ${Math.round(Math.hypot(at[0] - x, at[1] - y) / 100)} m from where you are: looked for again around you`)
       return
     }
@@ -380,6 +463,21 @@ async function makePreview(): Promise<void> {
 
 /** When the last picture was taken. */
 let snapAt = 0
+/** What the last pictures' copies took (ms), for the timings in the log. */
+const grabMs: number[] = []
+let soonTimer: ReturnType<typeof setTimeout> | null = null
+/**
+ * The next picture as soon as the last is done: FRAME_MS after the last one was taken, or now. Not
+ * on the interval's next tick: a picture taking a little longer than FRAME_MS waited a whole tick
+ * more, and the minimap ran at 4 a second, not 8 (2026-12-05). The interval stays, in case.
+ */
+function snapSoon(): void {
+  if (soonTimer) return
+  soonTimer = setTimeout(() => {
+    soonTimer = null
+    snap()
+  }, Math.max(0, snapAt + FRAME_MS - Date.now()))
+}
 /** The screen capture's frame rate, as last asked. */
 let fps = FPS.on
 function setFps(want: number): void {
@@ -402,7 +500,8 @@ function snap(): void {
   }
   if (busy || !reference.value || !display || !region) return
   // Gone a while: fewer pictures, and fewer frames of the screen.
-  const idle = !placed.value || Date.now() - placed.value.at > IDLE_AFTER_MS
+  if (placed.value) placedSeenAt = Math.max(placedSeenAt, placed.value.at)
+  const idle = Date.now() - placedSeenAt > (minimap ? MINIMAP_IDLE_AFTER_MS : IDLE_AFTER_MS)
   setFps(idle ? FPS.idle : FPS.on)
   if (Date.now() - snapAt < (slow ? Math.max(SLOW_FRAME_MS, idle ? IDLE_FRAME_MS : 0) : idle ? IDLE_FRAME_MS : 0)) return
   snapAt = Date.now()
@@ -440,13 +539,19 @@ async function grab(region: { width: number; height: number }): Promise<void> {
   busy = true
   sentAt = Date.now()
   let got: InvokeResult<'gamemap:grab'> = null
+  const grabbing = performance.now()
   try {
     got = await api.invoke('gamemap:grab', w, h, kind)
   } catch (err) {
     fail(`slow capture: ${String(err)}`)
   }
+  grabMs.push(performance.now() - grabbing)
+  if (grabMs.length > 500) grabMs.shift()
   busy = false
-  if (!got || !slow) return
+  if (!got || !slow) {
+    snapSoon()
+    return
+  }
   const data = new Uint8ClampedArray(got.rgba.buffer, got.rgba.byteOffset, got.rgba.byteLength).slice()
   // Shown on Map V2 like a stream picture.
   if (picture.width !== got.width || picture.height !== got.height) {
@@ -458,9 +563,37 @@ async function grab(region: { width: number; height: number }): Promise<void> {
   send(got.width, got.height, data, region.width / got.width)
 }
 
+/**
+ * The camera's cone on the minimap (shared/minimapCone.ts), to the maps: when it turned a few degrees,
+ * and gone only after a few pictures without it (one missed on bright ground does not blink it).
+ */
+const CONE_TURN = 3
+const CONE_GONE_AFTER = 4
+let coneSent: Cone | null = null
+let coneMisses = 0
+function tellCone(cone: Cone | null): void {
+  if (!cone) {
+    if (coneSent && ++coneMisses >= CONE_GONE_AFTER) {
+      coneSent = null
+      void api.invoke('minimapvision:camera', null)
+    }
+    return
+  }
+  coneMisses = 0
+  const turned = coneSent ? Math.abs(((cone.angle - coneSent.angle + 540) % 360) - 180) : 360
+  if (turned < CONE_TURN) return
+  coneSent = cone
+  void api.invoke('minimapvision:camera', cone)
+}
+
 /** A picture to the worker, with where you are. */
 function send(w: number, h: number, data: Uint8ClampedArray<ArrayBuffer>, css: number): void {
   cssPerPicture = css
+  // The minimap is centred on you: the camera's cone read off it before the picture goes to the worker.
+  if (minimap) {
+    tellCone(minimapCone(data, w, h))
+    measureRings(data, w, h, css)
+  }
   busy = true
   sentAt = Date.now()
   // Where you are on the zone map: a lost map is looked for around you first (it opens on you).
@@ -683,7 +816,22 @@ let reported: GameMapState | null = null
 let reportedAt = 0
 /** The timings (ms, pictures) sent this often at least, for the Map page. */
 const TIMINGS_EVERY_MS = 2_000
+/** And in the map's log this often: what a match takes, and the pictures a second it allows. */
+const TIMINGS_LOG_MS = 30_000
+let timingsLoggedAt = 0
+let timingsPictures = 0
 function report(): void {
+  const at = Date.now()
+  if (at - timingsLoggedAt >= TIMINGS_LOG_MS) {
+    if (timingsLoggedAt) {
+      const scale = minimap ? unitsPerScreenPixel() : null
+      const copy = grabMs.length ? `, ${Math.round(grabMs.reduce((a, b) => a + b, 0) / grabMs.length)} ms a copy` : ''
+      grabMs.length = 0
+      note(`timing: ${lastMs} ms a match${copy}, ${((1000 * (pictures - timingsPictures)) / (at - timingsLoggedAt)).toFixed(1)} pictures a second${scale ? `, ${scale.toFixed(1)} game units a screen pixel` : ''}`)
+    }
+    timingsLoggedAt = at
+    timingsPictures = pictures
+  }
   const state: GameMapState = {
     status: !world.value ? 'nomap' : found.value ? 'found' : 'searching',
     world: worldId.value,
@@ -764,6 +912,7 @@ onMounted(() => {
 })
 onBeforeUnmount(() => {
   if (snapTimer) clearInterval(snapTimer)
+  if (soonTimer) clearTimeout(soonTimer)
   if (statsTimer) clearInterval(statsTimer)
   if (tickTimer) clearInterval(tickTimer)
   for (const track of stream?.getTracks() ?? []) track.stop()

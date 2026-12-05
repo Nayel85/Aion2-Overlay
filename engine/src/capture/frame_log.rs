@@ -84,6 +84,14 @@ impl FrameLog {
         let _ = file.flush();
         ok
     }
+
+    /// Your place as the game's minimap gave it (the map data's x, y), into the log while it is on:
+    /// `### <time> PLACE <x> <y>`. The game's messages tell it only now and then (a cast, a gathering),
+    /// so what comes into view could not be measured against it (2026-12-04).
+    pub fn place(&mut self, ts: i64, x: f64, y: f64) {
+        let Some((file, _, _)) = self.open.as_mut() else { return };
+        let _ = writeln!(file, "### {} PLACE {} {}", time(ts), x.round(), y.round());
+    }
 }
 
 #[cfg(test)]

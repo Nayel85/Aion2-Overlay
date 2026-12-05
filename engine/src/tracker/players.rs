@@ -61,6 +61,13 @@ impl Tracker {
         if card.class.is_none() {
             card.class = player.class.and_then(p::roster_class);
         }
+        // Their level and gear score from the spawn too, where nothing told them yet (a selection, a card).
+        if let Some((level, gear)) = player.level_gear
+            && card.gear_score == 0
+        {
+            card.level = level;
+            card.gear_score = gear;
+        }
         let before = card.cp;
         steady_cp(card, cp);
         card.cp != before
@@ -257,7 +264,15 @@ impl Tracker {
             return;
         }
         self.enemy_places.insert(entity, (x, y));
-        if ts - self.enemies_moved_ms >= ENEMY_MOVE_EVERY_MS {
+        self.enemies_moved_pending = true;
+        self.flush_enemy_moves(ts);
+    }
+
+    /// The enemies' last places told, if any moved and ENEMY_MOVE_EVERY_MS has passed (the engine's
+    /// ticker asks too, so the last move is told without another after it).
+    pub fn flush_enemy_moves(&mut self, ts: i64) {
+        if self.enemies_moved_pending && ts - self.enemies_moved_ms >= ENEMY_MOVE_EVERY_MS {
+            self.enemies_moved_pending = false;
             self.enemies_moved_ms = ts;
             self.enemies_changed(ts);
         }

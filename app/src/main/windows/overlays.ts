@@ -379,6 +379,19 @@ const dutyOverlay = measuredOverlay({
   manual: true,
 })
 
+/** The Kina chests' prices on the exchange: opened as the market opens (main/index.ts), left of centre. */
+const exchangeOverlay = measuredOverlay({
+  route: 'exchange',
+  enabled: () => settings.get('exchange').overlay,
+  saved: () => settings.get('exchange').position,
+  fallback: () => {
+    const area = screen.getPrimaryDisplay().workArea
+    return { x: Math.round(area.x + area.width * 0.08), y: area.y + 160 }
+  },
+  save: (position) => settings.set('exchange', { ...settings.get('exchange'), position }),
+  manual: true,
+})
+
 /** The DPS meter: top left. */
 const meterOverlay = measuredOverlay({
   route: 'meter',
@@ -451,6 +464,7 @@ export const OVERLAYS: Record<OverlayId, ReturnType<typeof measuredOverlay>> = {
   unified: unifiedOverlay,
   killfeed: killFeedOverlay,
   duty: dutyOverlay,
+  exchange: exchangeOverlay,
 }
 export const MEASURED = Object.values(OVERLAYS)
 /** Open every overlay that is on (as the game starts): each shows once its page has measured itself. */
