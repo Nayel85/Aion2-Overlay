@@ -132,10 +132,16 @@ export function finishLog(): Promise<void> | null {
   })
 }
 
-/** How many cubes an opened cube's list (the engine's `loot`) holds: 2 with the membership's second one (its source), else 1. */
+/** The most cubes one opening is taken to hold: a larger source is not a count. */
+const MOST_CUBES = 10
+/**
+ * How many cubes an opened cube's list (the engine's `loot`) holds: its source, the cubes opened
+ * together (2 with the membership's second one, 3 in Ferocious Horn Den on 2026-12-06: the
+ * expeditions' count went up by 3 with it), else 1.
+ */
 export const lootCubes = (ev: Record<string, unknown>): number => {
   const source = ev.source
-  return source === 1 || source === 2 ? source : 1
+  return typeof source === 'number' && Number.isInteger(source) && source >= 1 && source <= MOST_CUBES ? source : 1
 }
 
 export function log(line: string): void {

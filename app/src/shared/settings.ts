@@ -261,10 +261,11 @@ export interface Settings {
     replace: boolean
     /** The other overlays' buttons on the bar: each turns its overlay on or off. */
     widgets: HudWidget[]
-    /** Chips: join requests to your party, a personal best just beaten, the corridors still to do. */
+    /** Chips: join requests to your party, a personal best just beaten, the corridors and duty missions still to do. */
     applicants: boolean
     bests: boolean
     corridors: boolean
+    duty: boolean
   }
 
   /** Every alert's sound off (the Unified HUD's speaker): cubes, enemies, the timers' chime. */
@@ -468,7 +469,7 @@ export const SETTINGS_DEFAULTS: Settings = {
   merchantWindow: { x: 446, y: 755 },
   detailsWindow: { x: 449, y: 251 },
   timerBar: { enabled: true, position: { x: 0, y: 394 }, opacity: 0.92, layout: 'list' },
-  unified: { enabled: true, position: { x: 1334, y: 0 }, opacity: 0.94, scale: 1, events: false, countdownMinutes: 10, ping: true, target: true, targetSeconds: 8, targetStyle: 'inline', targetMode: 'always', kina: true, abyssRate: true, season: true, rift: false, cubes: false, death: true, deathMinutes: 10, enemies: true, bosses: false, clock: true, odyle: true, replace: false, kinaSession: true, kinaIcon: 'game', apIcon: 'icon', logo: false, widgets: ['party', 'aggro', 'buffs', 'cc', 'flight', 'gather', 'applicants'], applicants: true, bests: true, corridors: true },
+  unified: { enabled: true, position: { x: 1334, y: 0 }, opacity: 0.94, scale: 1, events: false, countdownMinutes: 10, ping: true, target: true, targetSeconds: 8, targetStyle: 'inline', targetMode: 'always', kina: true, abyssRate: true, season: true, rift: false, cubes: false, death: true, deathMinutes: 10, enemies: true, bosses: false, clock: true, odyle: true, replace: false, kinaSession: true, kinaIcon: 'game', apIcon: 'icon', logo: false, widgets: ['party', 'aggro', 'buffs', 'cc', 'flight', 'gather', 'applicants'], applicants: true, bests: true, corridors: true, duty: true },
   muted: false,
   rates: { kinaDungeons: false, abyssDungeons: false },
   exchange: { overlay: true, position: null },
@@ -689,7 +690,7 @@ export function normalise<K extends SettingKey>(key: K, value: unknown): Setting
           enabled: BOOL, position: POINT, opacity: range(0, 1), scale: range(0.75, 1.75), events: BOOL, countdownMinutes: whole(1, 60), ping: BOOL,
           target: BOOL, targetSeconds: whole(3, 60), kina: BOOL, abyssRate: BOOL, season: BOOL, rift: BOOL,
           cubes: BOOL, death: BOOL, deathMinutes: whole(1, 60), enemies: BOOL, bosses: BOOL, clock: BOOL, odyle: BOOL,
-          replace: BOOL, logo: BOOL, kinaSession: BOOL, applicants: BOOL, bests: BOOL, corridors: BOOL,
+          replace: BOOL, logo: BOOL, kinaSession: BOOL, applicants: BOOL, bests: BOOL, corridors: BOOL, duty: BOOL,
         }),
         apIcon: v.apIcon === 'word' ? 'word' : 'icon',
         kinaIcon: (KINA_ICONS as readonly unknown[]).includes(v.kinaIcon) ? v.kinaIcon! : u.kinaIcon,

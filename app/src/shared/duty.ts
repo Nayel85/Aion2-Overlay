@@ -42,6 +42,8 @@ export interface DutyBoard {
   rerolls: number
   /** When the game replaces it (the daily reset), ms; null when not read. */
   expires: number | null
+  /** Missions taken today by every character of the server, as the game counts them (none read: those on this board). */
+  dayTaken?: number
   missions: DutyMission[]
 }
 export interface DutyState {
@@ -56,25 +58,36 @@ export interface DutyState {
    * day's reset: the account has DUTY_SLOTS a day per server, so another character's board (none
    * taken on it) does not make the day open again (2026-12-05).
    */
-  taken?: Record<string, { until: number; quests: number[] }>
+  taken?: Record<string, { until: number; quests: number[]; count?: number }>
 }
 export const NO_DUTY: DutyState = { board: null, history: [], rerollCosts: {} }
 
 /** Missions the account can take a day, all its characters together. */
 export const DUTY_SLOTS = 5
+/** Missions taken today on the board's server: the game's count, else those on the board. */
+export const boardTaken = (board: DutyBoard): number => Math.max(board.dayTaken ?? 0, board.missions.filter((m) => m.place > 0).length)
 /**
  * Every mission of the day taken, on today's board: nothing left to pick, so the board is neither
  * watched for on the screen nor its window opened (until the daily reset brings a new one).
  */
 export function dutyDayFull(board: DutyBoard | null, now: number): boolean {
-  return !!board && board.expires !== null && board.expires > now && board.missions.filter((m) => m.place > 0).length >= DUTY_SLOTS
+  return !!board && board.expires !== null && board.expires > now && boardTaken(board) >= DUTY_SLOTS
 }
 
 /** Every mission of the day taken on this server, by any of its characters (`DutyState.taken`), or on today's board. */
 export function dutyServerFull(state: DutyState, server: number | null, now: number): boolean {
   if (dutyDayFull(state.board, now)) return true
   const day = server === null ? undefined : state.taken?.[server]
-  return !!day && day.until > now && day.quests.length >= DUTY_SLOTS
+  return !!day && day.until > now && Math.max(day.quests.length, day.count ?? 0) >= DUTY_SLOTS
+}
+/**
+ * The missions still to take today on `server`, all its characters together: DUTY_SLOTS less those
+ * counted (`DutyState.taken`); none counted since the reset, all of them.
+ */
+export function dutyLeft(state: DutyState, server: number | null, now: number): number {
+  const day = server === null ? undefined : state.taken?.[server]
+  const taken = day && day.until > now ? Math.max(day.quests.length, day.count ?? 0) : 0
+  return Math.max(0, DUTY_SLOTS - taken)
 }
 /** The rerolls' costs as the owner paid them (2026-11-24), until learned. */
 export const KNOWN_REROLL_COSTS: Record<number, number> = { 1: 1000, 2: 2500, 3: 6000 }
@@ -203,7 +216,7 @@ export function nextRerollCost(board: DutyBoard, costs: Record<number, number>):
 export function dutyAdvice(state: DutyState, values: DutyValues, pricing?: DutyPricing): DutyAdvice | null {
   const board = state.board
   if (!board) return null
-  const slots = Math.max(0, DUTY_SLOTS - board.missions.filter((m) => m.place !== 0).length)
+  const slots = Math.max(0, DUTY_SLOTS - boardTaken(board))
   // The missions giving what you want first are taken first, the best of them if more than the slots.
   const wanted = new Set(pricing?.priority ?? [])
   const first = new Set(board.missions.filter((m) => m.place === 0 && m.rewards.some((r) => wanted.has(r.item))).map((m) => m.quest))

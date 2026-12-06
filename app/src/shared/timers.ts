@@ -207,7 +207,9 @@ export function bossState(boss: number, bosses: FieldBosses, now: number, region
   const b = bosses[boss] ?? null
   const id = ON_SCHEDULE[boss]
   const s = id ? TIMERS.find((t) => t.id === id)?.schedule : undefined
-  if (!s || s.kind === 'boss') return b
+  // Its respawn past, the map not read since: back, as far as anyone knows (it was off every list,
+  // neither up nor to come, 2026-12-06).
+  if (!s || s.kind === 'boss') return b && !b.up && b.at > 0 && b.at <= now ? { ...b, up: true } : b
   if (b) {
     const next = nextStart(s, b.seen, region)
     // Killed in view: the list never gives it a time, so its respawn is the schedule's next start.

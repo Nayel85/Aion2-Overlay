@@ -77,7 +77,7 @@
 //!   {"type": "snapshot", "pets": [...]}               answer to "snapshot" (then a nearby)
 //!   {"type": "nearby", "world": 1010, "position": [x, y] | null, "monsters": [{"npc", "count"}]}
 //!                                                     the Hidden Cubes in view (within ~100 m), when they change
-//!   {"type": "dutyBoard", "opened", "rerolls", "expires": ms | null, "missions": [{"quest", "place", "rewards": [{"item", "amount", "chance"}]}]}
+//!   {"type": "dutyBoard", "opened", "rerolls", "taken" (today, every character of the server), "expires": ms | null, "missions": [{"quest", "place", "rewards": [{"item", "amount", "chance"}]}]}
 //!                                                     the duty board (`1C 8D`), the offered missions too; `opened` right after you opened, rerolled or took from it
 //!   {"type": "expeditions", "entries": [{"world", "cubes", "flag"}]}   each expedition's cubes toward its guaranteed chest, at login (`12 57`)
 //!   {"type": "dutyTaken", "quest", "place"}           a duty mission taken (`11 8D`)

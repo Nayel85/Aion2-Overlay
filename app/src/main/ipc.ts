@@ -56,6 +56,7 @@ import {
   setHudEditing,
   setKillFeedOpen,
   showCharactersInPanel,
+  showDutyInPanel,
   showPanel,
   showPetInPanel,
   showTimersInPanel,
@@ -104,6 +105,7 @@ export function registerIpc(): void {
   handle('tracker:clearPvp', () => tracker.clearPvp())
   handle('panel:open', () => showPanel())
   handle('panel:characters', () => showCharactersInPanel())
+  handle('panel:duty', () => showDutyInPanel())
   handle('killfeed:open', () => setKillFeedOpen(true))
   handle('killfeed:close', () => setKillFeedOpen(false))
   handle('tracker:setSouls', (pet, souls) => {

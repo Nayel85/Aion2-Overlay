@@ -10,7 +10,7 @@ import { dataFile } from './dataFile.ts'
 import { broadcast } from './broadcast.ts'
 import { log, tracker } from './tracker.ts'
 import { wantPrices } from './market.ts'
-import { DUTY_SLOTS, dutyServerFull, NO_DUTY, sameBoard, type DutyBoard, type DutyMission, type DutyState } from '../shared/duty.ts'
+import { boardTaken, DUTY_SLOTS, dutyServerFull, NO_DUTY, sameBoard, type DutyBoard, type DutyMission, type DutyState } from '../shared/duty.ts'
 
 const SAVE_AFTER_MS = 2000
 /** Boards kept to average over. */
@@ -51,17 +51,22 @@ export const dutyStore = {
   dayFull: (now: number): boolean => dutyServerFull(state, server, now),
 }
 
-/** Missions taken on the server playing today, kept with the board's reset as their end. */
-function countTaken(quests: number[], until: number | null): void {
-  if (server === null || until === null || until <= Date.now() || !quests.length) return
+/**
+ * Missions taken on the server playing today, kept with the board's reset as their end: those seen
+ * taken, and the game's own count (`count`, the board's: every character's, the app on or off).
+ */
+function countTaken(quests: number[], until: number | null, count?: number): void {
+  if (server === null || until === null || until <= Date.now()) return
   const day = state.taken?.[server]
-  const was = day && day.until === until ? day.quests : []
+  const today = day && day.until === until ? day : null
+  const was = today?.quests ?? []
   const next = [...new Set([...was, ...quests])]
-  if (next.length === was.length) return
+  const counted = Math.max(today?.count ?? 0, count ?? 0)
+  if (next.length === was.length && counted === (today?.count ?? 0)) return
   // Days past dropped as one is written.
   const taken = Object.fromEntries(Object.entries(state.taken ?? {}).filter(([, d]) => d.until > Date.now()))
-  state = { ...state, taken: { ...taken, [server]: { until, quests: next } } }
-  log(`duty: ${next.length} of ${DUTY_SLOTS} missions taken today on server ${server}`)
+  state = { ...state, taken: { ...taken, [server]: { until, quests: next, ...(counted ? { count: counted } : {}) } } }
+  log(`duty: ${Math.max(next.length, counted)} of ${DUTY_SLOTS} missions taken today on server ${server}`)
 }
 
 /**
@@ -97,9 +102,12 @@ export function startDuty(): void {
     const board = state.board
     const quest = ev.quest
     if (!board || !board.missions.some((m) => m.quest === quest && m.place === 0)) return
-    state = { ...state, board: { ...board, missions: board.missions.map((m) => (m.quest === quest && m.place === 0 ? { ...m, place: ev.place} : m)) } }
+    const next = { ...board, missions: board.missions.map((m) => (m.quest === quest && m.place === 0 ? { ...m, place: ev.place } : m)) }
+    // The game's count of the day, one more.
+    if (board.dayTaken !== undefined) next.dayTaken = board.dayTaken + 1
+    state = { ...state, board: next }
     log(`duty: mission ${quest} taken`)
-    countTaken([quest], board.expires)
+    countTaken([quest], board.expires, next.dayTaken)
     changed()
   })
   tracker.onEvent('dutyBoard', (ev) => {
@@ -109,7 +117,7 @@ export function startDuty(): void {
     const missions = (ev.missions ?? []).map(
       (m): DutyMission => ({ quest: m.quest, place: m.place, rewards: m.rewards.map((r) => ({ item: r.item, amount: r.amount, chance: r.chance / 100_000_000 })) }),
     )
-    const board: DutyBoard = { at: now, rerolls: ev.rerolls, expires, missions }
+    const board: DutyBoard = { at: now, rerolls: ev.rerolls, expires, missions, ...(ev.taken !== undefined ? { dayTaken: ev.taken } : {}) }
     const before = state.board
     if (before && before.expires === expires && board.rerolls > before.rerolls) learnCost(board)
     const offered = missions.filter((m) => m.place === 0).length
@@ -117,8 +125,8 @@ export function startDuty(): void {
     const history = offered >= FULL_OFFER && !known ? [...state.history, board].slice(-HISTORY_MAX) : state.history
     state = { ...state, board, history }
     // Its missions taken count for the server's day (a login's board comes before `33 36`: the server is the last one's, mostly the same).
-    countTaken(missions.filter((m) => m.place > 0).map((m) => m.quest), expires)
-    log(`duty: board read, ${missions.length - offered} taken, ${offered} offered, ${board.rerolls} rerolls${known ? '' : ' (new)'}`)
+    countTaken(missions.filter((m) => m.place > 0).map((m) => m.quest), expires, ev.taken)
+    log(`duty: board read, ${missions.length - offered} taken, ${boardTaken(board)} of ${DUTY_SLOTS} today, ${offered} offered, ${board.rerolls} rerolls${known ? '' : ' (new)'}`)
     changed()
   })
 }

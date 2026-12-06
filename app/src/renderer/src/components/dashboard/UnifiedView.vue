@@ -189,6 +189,9 @@ const BUTTON_ICONS = [
         <SettingRow label="Corridors" hint="How many corridors the character you play still has to do since the last reset; click it for each character's.">
           <Toggle :model-value="cfg.corridors" @update:model-value="set({ corridors: $event })" />
         </SettingRow>
+        <SettingRow label="Duty missions" hint="How many duty missions are left to take today on your server, all your characters together (the game counts them, read as you open the board); click it for the board.">
+          <Toggle :model-value="cfg.duty" @update:model-value="set({ duty: $event })" />
+        </SettingRow>
         <SettingRow label="Enemies nearby" hint="A red count of the players in view who can attack you (PvP on, or anyone in the Abyss). Click it for the list.">
           <Toggle :model-value="cfg.enemies" @update:model-value="set({ enemies: $event })" />
         </SettingRow>

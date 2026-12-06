@@ -132,16 +132,16 @@ if (!app.requestSingleInstanceLock()) {
     // A window opened by a screen of the game: the Black Cloud Merchant's pets worth buying as a tab
     // of its shop opens, the duty board's advice as you open it, reroll it or take a mission. The game
     // says nothing when that screen is closed, so the window closes when you are plainly out of it:
-    // you moved or fought, Map V2 found the game's map again (the screen covered it), or the screen is
+    // you fought (moving is not: your place is also read off the minimap the screen covers), Map V2 found the game's map again (the screen covered it), or the screen is
     // gone (shopScreen.ts: one watched at a time, the two never up together). Opened again, it is back.
     // The market's exchange window: opened as the market opens (`61 E2`), its chests' prices fetched
     // then; closed as the merchant's, the market gone from the screen (looked at only while it shows).
     const SCREENS = ['merchant', 'duty', 'exchange'] as const
     type Screen = (typeof SCREENS)[number]
-    const screenAt: Record<Screen, { at: number; position: string } | null> = { merchant: null, duty: null, exchange: null }
+    const screenAt: Record<Screen, { at: number } | null> = { merchant: null, duty: null, exchange: null }
     const openedBy = (id: Screen): void => {
       openOverlay(id)
-      screenAt[id] = { at: Date.now(), position: String(tracker.nearby().position) }
+      screenAt[id] = { at: Date.now() }
       // The duty board slides in: its picture taken once it is all there (taken as it came in, the board's
       // own drawing read as it gone, 2-4 s after it opened, 2026-11-26).
       const settle = id === 'duty' ? DUTY_SETTLE_MS : undefined
@@ -197,7 +197,6 @@ if (!app.requestSingleInstanceLock()) {
       seen: () => openedBy('duty'),
       gone: () => left('duty', 'the Journal is gone', true),
     })
-    tracker.onEvent('nearby', () => SCREENS.forEach((id) => screenAt[id] && String(tracker.nearby().position) !== screenAt[id]!.position && left(id, 'you moved')))
     tracker.onEvent('combat', () => leftAll('you are fighting'))
     onGameMapStatus((status, was) => status === 'found' && was !== 'found' && leftAll("the game's map is back"))
     tracker.onStatus((status) => {

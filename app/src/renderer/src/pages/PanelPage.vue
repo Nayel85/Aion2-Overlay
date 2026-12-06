@@ -239,6 +239,13 @@ onMounted(() => {
       page.value = 'characters'
     }),
   )
+  // The Unified HUD's duty missions clicked: the board.
+  offs.push(
+    api.on('panel:showDuty', () => {
+      store.openPet(null)
+      page.value = 'duty'
+    }),
+  )
   offs.push(api.on('panel:maximized', (m) => (maximized.value = m)))
   offs.push(api.on('update:state', (s) => (update.value = s)))
   void api.invoke('update:get').then((s) => (update.value = s))

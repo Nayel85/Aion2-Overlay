@@ -165,13 +165,15 @@ pub fn duty_board(frame: &[u8]) -> Vec<DutyMission> {
     body(frame, OP_DUTY_BOARD).map(|b| board_missions(b, 1)).unwrap_or_default()
 }
 
-/// The whole duty board: `<rerolls u32> <u32>`, the missions taken (their place) and those offered
-/// (place 0), and at its end `<expires u64 ms> 00 <expires u64 ms>`, when the board is replaced (the
-/// daily reset). The owner's 2026-11-24 boards: rerolls 0, 1, 2 as they rerolled; the one sent at
-/// login was the day before's, expired at 08:00 that morning.
+/// The whole duty board: `<rerolls u32> <taken today u32>`, the missions taken (their place) and those
+/// offered (place 0), and at its end `<expires u64 ms> 00 <expires u64 ms>`, when the board is replaced
+/// (the daily reset). The owner's 2026-11-24 boards: rerolls 0, 1, 2 as they rerolled; the one sent at
+/// login was the day before's, expired at 08:00 that morning. The missions taken today count those of
+/// every character of the server (the owner's 2026-12-06 second character: 1, none on its own board).
 #[derive(Debug, Clone, PartialEq)]
 pub struct DutyBoard {
     pub rerolls: u32,
+    pub taken_today: u32,
     pub expires_ms: Option<u64>,
     pub missions: Vec<DutyMission>,
 }
@@ -182,7 +184,7 @@ pub fn duty_board_full(frame: &[u8]) -> Option<DutyBoard> {
         return None;
     }
     let expires_ms = b.len().checked_sub(8).and_then(|at| u64_at(b, at)).filter(|t| (1_600_000_000_000..2_600_000_000_000).contains(t));
-    Some(DutyBoard { rerolls: u32_at(b, 0)?, expires_ms, missions })
+    Some(DutyBoard { rerolls: u32_at(b, 0)?, taken_today: u32_at(b, 4)?, expires_ms, missions })
 }
 
 /// The board's missions with a place from `least` (0: offered ones too).

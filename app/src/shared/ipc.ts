@@ -166,6 +166,7 @@ export interface InvokeChannels {
   'panel:open': { args: []; result: void }
   /** The dashboard on the Characters page (the Unified HUD's Odyle energy). */
   'panel:characters': { args: []; result: void }
+  'panel:duty': { args: []; result: void }
   /** The kill feed over the game: opened from the PvP page, closed there or with its X. */
   'killfeed:open': { args: []; result: void }
   'killfeed:close': { args: []; result: void }
@@ -307,6 +308,7 @@ export interface EventChannels {
   'panel:showTimers': TimerId[]
   /** To the panel: show the Characters page. */
   'panel:showCharacters': null
+  'panel:showDuty': null
   'hud:editing': boolean
   'panel:visible': boolean
   /** The dashboard was maximised (true) or restored. */
@@ -352,7 +354,7 @@ export const INVOKE_CHANNELS: readonly InvokeChannel[] = [
   'tracker:get', 'gamemap:pick', 'gamemap:setRegion', 'gamemap:report', 'gamemap:requestPreview', 'gamemap:get', 'gamemap:log', 'gamemap:openLog', 'gamemap:restart', 'gamemap:detail', 'gamemap:saveFeatures', 'gamemap:display', 'gamemap:grab', 'minimapvision:place', 'minimapvision:camera', 'minimapvision:rings', 'characters:get', 'sessions:get', 'inventory:get', 'duty:get', 'market:get', 'market:want', 'history:you', 'expeditions:get', 'merchant:seen', 'duty:close', 'chests:get', 'chests:want', 'exchange:close', 'items:details', 'characters:refresh', 'characters:forget', 'charsheet:seen', 'charsheet:copy', 'tracker:setSouls', 'tracker:setName', 'tracker:restart', 'tracker:resetSession', 'tracker:clearPvp',
   'killfeed:open', 'killfeed:close', 
   
-  'panel:open', 'panel:characters',
+  'panel:open', 'panel:characters', 'panel:duty',
   'bubble:moveTo', 'bubble:dragEnd', 'panel:toggle', 'panel:hide', 'panel:arranging', 'panel:arrange', 'panel:minimize', 'panel:maximize',
   'hud:setEditing', 
   'merchant:close', 'merchant:bought', 'panel:showPet', 'timers:get', 'timers:dismiss', 'timers:open',
@@ -366,4 +368,4 @@ export const INVOKE_CHANNELS: readonly InvokeChannel[] = [
 
 export const EVENT_CHANNELS: readonly EventChannel[] = [
   'inventory:arrival',
-  'settings:changed', 'tracker:status', 'tracker:pets', 'tracker:pet', 'tracker:soul', 'tracker:nearby', 'tracker:camera', 'tracker:inView', 'tracker:enemies', 'tracker:aggro', 'applicants:changed', 'party:changed', 'gather:changed', 'gather:fixes', 'gather:spots', 'flight:changed', 'tracker:target', 'tracker:combat', 'tracker:shop', 'tracker:kina', 'tracker:abyss', 'tracker:rifts', 'tracker:rank', 'tracker:fieldBosses', 'sessions:changed', 'inventory:changed', 'duty:changed', 'market:changed', 'chests:changed', 'expeditions:changed', 'characters:changed', 'charsheet:changed', 'gamemap:preview', 'gamemap:state', 'tracker:pvp', 'tracker:pvpSummary', 'tracker:pvpKill', 'panel:showPet', 'panel:showTimers', 'panel:showCharacters', 'timers:alert', 'timers:alerting', 'hud:editing', 'panel:visible', 'panel:maximized', 'meter:dps', 'details:source', 'history:changed', 'meter:personalBest', 'buffs:list', 'overlays:hidden', 'recordings:changed', 'packets:state', 'dummy:state', 'update:state', ]
+  'settings:changed', 'tracker:status', 'tracker:pets', 'tracker:pet', 'tracker:soul', 'tracker:nearby', 'tracker:camera', 'tracker:inView', 'tracker:enemies', 'tracker:aggro', 'applicants:changed', 'party:changed', 'gather:changed', 'gather:fixes', 'gather:spots', 'flight:changed', 'tracker:target', 'tracker:combat', 'tracker:shop', 'tracker:kina', 'tracker:abyss', 'tracker:rifts', 'tracker:rank', 'tracker:fieldBosses', 'sessions:changed', 'inventory:changed', 'duty:changed', 'market:changed', 'chests:changed', 'expeditions:changed', 'characters:changed', 'charsheet:changed', 'gamemap:preview', 'gamemap:state', 'tracker:pvp', 'tracker:pvpSummary', 'tracker:pvpKill', 'panel:showPet', 'panel:showTimers', 'panel:showCharacters', 'panel:showDuty', 'timers:alert', 'timers:alerting', 'hud:editing', 'panel:visible', 'panel:maximized', 'meter:dps', 'details:source', 'history:changed', 'meter:personalBest', 'buffs:list', 'overlays:hidden', 'recordings:changed', 'packets:state', 'dummy:state', 'update:state', ]

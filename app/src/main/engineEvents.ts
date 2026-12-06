@@ -90,7 +90,7 @@ export type EngineEvents = {
   /** An arena's teams, by name: yours (you among them), the other. */
   arenaTeams: { mates?: string[]; foes?: string[] }
   arenaKill: { killer: string | null; victim: string | null; assists?: string[] }
-  dutyBoard: { opened?: boolean; rerolls: number; expires: number | null; missions?: { quest: number; place: number; rewards: { item: number; amount: number; chance: number }[] }[] }
+  dutyBoard: { opened?: boolean; rerolls: number; taken?: number; expires: number | null; missions?: { quest: number; place: number; rewards: { item: number; amount: number; chance: number }[] }[] }
   boxOpened: { items?: { item: number; spent: boolean; amount: number }[] }
   pvpKill: { killer: PvpKill['killer']; victim?: PvpKill['victim']; mine?: boolean; died?: boolean; legion?: boolean; fight?: string | null }
   nearby: { world?: number | null; position: Nearby['position']; monsters: Nearby['monsters'] }

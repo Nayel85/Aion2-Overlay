@@ -221,8 +221,13 @@ export function showCharactersInPanel(): void {
   sendToPanel('panel:showCharacters', null)
 }
 
+/** The dashboard on the Duty board page: a click on the Unified HUD's duty missions. */
+export function showDutyInPanel(): void {
+  sendToPanel('panel:showDuty', null)
+}
+
 /** Show the panel (open if hidden, never toggled shut) and tell it what to show, once loaded. */
-function sendToPanel<C extends 'panel:showPet' | 'panel:showTimers' | 'panel:showCharacters'>(channel: C, payload: EventChannels[C]): void {
+function sendToPanel<C extends 'panel:showPet' | 'panel:showTimers' | 'panel:showCharacters' | 'panel:showDuty'>(channel: C, payload: EventChannels[C]): void {
   showPanel()
   const win = panel
   if (!alive(win)) return

@@ -11,6 +11,16 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.3.39',
+    items: [
+      "Loot stats: a cube opening of 3 cubes counts 3 (it counted 1), and the runs already kept are corrected.",
+      "Duty board: the window stays up while the board is open, even if you move.",
+      "Duty board: the missions taken today on the server (any character) are read from the game; the board is no longer watched once all are taken.",
+      "HUD: a duty icon shows the missions left today; click it to open the duty board in the panel.",
+      "Field bosses: a boss whose respawn time has passed shows as up instead of vanishing from the list.",
+    ],
+  },
+  {
     version: '0.3.38',
     items: [
       "Fix: the overlay no longer freezes (then closes) on Abyss Points bursts, as in the corridors.",

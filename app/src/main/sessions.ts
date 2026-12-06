@@ -119,6 +119,26 @@ function load(): void {
   const saved = file.read() as Partial<Sessions> | null
   // None saved yet, or unreadable: start empty.
   sessions = saved ? { current: saved.current ?? null, history: Array.isArray(saved.history) ? saved.history : [] } : NO_SESSIONS
+  repairTripleCubes()
+}
+
+/** Before 0.3.39, three cubes opened together (the loot's source 3) were counted as one. */
+const TRIPLE_CUBES_READ_AT = Date.UTC(2026, 11, 7)
+/** A cube gives 300,000 to 400,000 Kina: one opening that gave this much or more was three. */
+const TRIPLE_CUBES_KINA = 900_000
+/** The runs counted one cube whose Kina is three cubes': three (as the owner's, 2026-12-06). */
+function repairTripleCubes(): void {
+  let repaired = 0
+  for (const s of [sessions.current, ...sessions.history]) {
+    for (const r of s?.runs ?? []) {
+      if (r.cubes !== 1 || r.start >= TRIPLE_CUBES_READ_AT || (r.loot?.[KINA_ITEM] ?? 0) < TRIPLE_CUBES_KINA) continue
+      r.cubes = 3
+      repaired++
+    }
+  }
+  if (!repaired) return
+  log(`session: ${repaired} runs' three cubes, counted as one before, counted again`)
+  file.save(() => sessions)
 }
 
 function changed(): void {

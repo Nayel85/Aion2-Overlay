@@ -32,6 +32,8 @@ import { windowDrag } from '@/lib/windowDrag.ts'
 import { useApp } from '@/stores/app.ts'
 import { riftOf } from '@shared/abyss.ts'
 import { characterId, CORRIDORS, corridorsLeft, nextCorridorReset } from '@shared/characters.ts'
+import { DUTY_SLOTS, dutyLeft } from '@shared/duty.ts'
+import { useDuty } from '@/lib/duty.ts'
 import { WIDGET_LABELS, type HudWidget, type KinaIcon } from '@shared/settings.ts'
 import { formatAmount, livePerHour } from '@shared/earnings.ts'
 import { formatKina } from '@shared/kina.ts'
@@ -135,6 +137,10 @@ const corridorsToDo = computed(() => {
   const mine = corridorRows.value.find((r) => r.c.server === s.server && r.c.name === s.character)
   return mine ? corridorsLeft(mine.states) : 0
 })
+/** The duty missions still to take today on the server playing, all its characters together. */
+const duty = useDuty()
+const dutyToDo = computed(() => (cfg.value.duty && store.status?.server ? dutyLeft(duty.value, store.status.server, now.value) : 0))
+const openDuty = (): void => void api.invoke('panel:duty')
 const toggleMute = (): void => void store.set('muted', !store.settings.muted)
 const openApp = (): void => void api.invoke('panel:open')
 const openCharacters = (): void => void api.invoke('panel:characters')
@@ -308,7 +314,7 @@ const drag = windowDrag({ overlay: 'unified' })
 /** Tell main how big the window is: it grows and shrinks around its top centre. */
 // Measured after each change too, not only by the observer: a hidden window (Alt+Shift+E, an
 // alt-tab) does not run it, and would come back at its old size.
-watch([shown, targetOn, () => cfg.value.targetStyle, kinaText, sessionKina, abyssText, season, rift, cube, death, () => applicants.value.length, bestShown, corridorsToDo, () => threats.value.length, () => aliveBosses.value.length, () => upcoming.value.length, () => cfg.value.scale], () => void nextTick(report))
+watch([shown, targetOn, () => cfg.value.targetStyle, kinaText, sessionKina, abyssText, season, rift, cube, death, () => applicants.value.length, bestShown, corridorsToDo, dutyToDo, () => threats.value.length, () => aliveBosses.value.length, () => upcoming.value.length, () => cfg.value.scale], () => void nextTick(report))
 
 const offs: (() => void)[] = []
 onMounted(async () => {
@@ -479,6 +485,20 @@ onBeforeUnmount(() => {
           >
             <svg viewBox="0 0 16 16" class="size-3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 13.5V6a5.5 5.5 0 0 1 11 0v7.5M5.5 13.5V7.5a2.5 2.5 0 0 1 5 0v6" /></svg>
             {{ corridorsToDo }}
+          </button>
+
+          <!-- The duty missions still to take today on the server, all its characters together. -->
+          <button
+            v-if="dutyToDo"
+            type="button"
+            class="flex h-6 items-center gap-1 rounded-lg border border-accent/50 bg-accent/15 px-1.5 text-xs font-semibold tabular-nums text-accent"
+            :aria-label="t('Duty missions')"
+            :title="t('Duty missions left today: {n} of {total}', { n: dutyToDo, total: DUTY_SLOTS })"
+            @pointerdown.stop
+            @click="openDuty"
+          >
+            <svg viewBox="0 0 16 16" class="size-3.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 2.5h9v11h-9zM5.5 5.5h5M5.5 8h5M5.5 10.5h3" /></svg>
+            {{ dutyToDo }}
           </button>
 
           <!-- The overlays' buttons, the speaker and the cog. -->
