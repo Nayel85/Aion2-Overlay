@@ -118,6 +118,9 @@ export type EngineEvents = {
     | { ts?: number; part: 'titles'; owned: number[]; worn: [number, number][] }
     | { ts?: number; part: 'genus'; preset: number; boards: SheetGenus[] }
     | { ts?: number; part: 'combatPower'; value: number }
+    | { ts?: number; part: 'daevanionNodes'; boards: { board: number; nodes: number[] }[] }
+    | { ts?: number; part: 'daevanionPoints'; spent: [pool: number, points: number][] }
+    | { ts?: number; part: 'daevanionLeft'; left: number }
   focus: { game?: boolean; app?: boolean }
   packets: { on?: boolean; path?: string; count?: number }
   dps: { fightBuffs?: { durationMs: number; buffs: BuffTrack[] } | null }

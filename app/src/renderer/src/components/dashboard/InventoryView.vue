@@ -12,6 +12,12 @@ import { fullDateTime } from '@/lib/format.ts'
 import { useStored } from '@/lib/now.ts'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import ItemTile from '@/components/dashboard/ItemTile.vue'
+import PieceGuide from '@/components/dashboard/PieceGuide.vue'
+import CombatProfileCard from '@/components/dashboard/CombatProfileCard.vue'
+import { uselessStats, type CombatProfile } from '@shared/combatProfile.ts'
+import type { CharSheet } from '@shared/charSheet.ts'
+import { feedXp, isArcana, isGear, pieceAdvice, TRAINING_ARCANA } from '@shared/build.ts'
+import { classBuild } from '@shared/classBuilds.ts'
 import { ICON } from '@/components/panel/sessionIcons.ts'
 import { gradeClass } from '@/lib/grades.ts'
 import PageHeader from '@/components/ui/PageHeader.vue'
@@ -47,6 +53,98 @@ const tiles = computed(() =>
 const asOf = computed(() => (view.value.place === 'account' ? store.inventories.account?.at : picked.value?.[1].at) ?? null)
 const placeOptions = computed(() => PLACES.map((p) => ({ id: p.id, label: p.label, count: Object.keys(placeSlots(store.inventories, picked.value?.[1] ?? null, p.id)).length })))
 
+// ---- Equipped: the guide (shared/build.ts) -------------------------------------------------------
+// A piece clicked shows what to do on it; the skills below, against what the best of the class run.
+
+const chosen = ref(1)
+const className = computed(() => (picked.value ? (store.characters[picked.value[0]]?.className ?? null) : null))
+const sheet = ref<CharSheet | null>(null)
+watch(
+  () => (view.value.place === 'worn' ? (picked.value?.[0] ?? null) : null),
+  async (id) => {
+    sheet.value = null
+    profile.value = null
+    if (!id) return
+    profileLoading.value = true
+    const [s, p] = await Promise.all([bridge().invoke('charsheet:get', id), bridge().invoke('combat:profile', id).catch(() => null)])
+    if (picked.value?.[0] !== id) return
+    profileLoading.value = false
+    sheet.value = s
+    profile.value = p
+  },
+  { immediate: true },
+)
+/** What their boss fights say of crit and Accuracy: the stats not worth taking (shared/combatProfile.ts). */
+const profile = ref<CombatProfile | null>(null)
+const profileLoading = ref(false)
+const useless = computed(() => uselessStats(profile.value))
+/** Each worn piece's details (questlog's), for the count of things to do on it. */
+const wornDetails = ref(new Map<number, ItemDetails | null>())
+watch(
+  () => (view.value.place === 'worn' ? Object.values(slots.value) : []),
+  (list) => {
+    for (const s of list) {
+      if (!isGear(s.item) || wornDetails.value.has(s.item)) continue
+      wornDetails.value = new Map(wornDetails.value).set(s.item, null)
+      void bridge()
+        .invoke('items:details', s.item)
+        .then((d) => (wornDetails.value = new Map(wornDetails.value).set(s.item, d)))
+    }
+  },
+  { immediate: true },
+)
+/** By worn slot, how many things there are to do on it (null: not judged yet). */
+const todo = computed(() => {
+  const by = new Map<number, number | null>()
+  if (!classBuild(className.value)) return by
+  for (const n of [...WORN_LAYOUT.flat(), ...WORN_ARCANA]) {
+    const s = slots.value[n]
+    if (!s) continue
+    const d = isGear(s.item) ? (wornDetails.value.get(s.item) ?? null) : null
+    if (isGear(s.item) && !d) by.set(n, null)
+    else by.set(n, pieceAdvice(className.value, n, s, d, useless.value).actions.length)
+  }
+  return by
+})
+/** Their skills' levels by root id (the highest any of its forms is at), and their specialities equipped. */
+const skillLevels = computed(() => {
+  const by = new Map<number, number>()
+  for (const s of sheet.value?.skills?.list ?? []) {
+    const root = Math.floor(s.skill / 10_000) * 10_000
+    by.set(root, Math.max(by.get(root) ?? 0, s.level))
+  }
+  return by
+})
+/** What they hold that could replace the piece clicked: bag, own warehouse, the account's; Arcana besides for a card. */
+const held = computed(() => {
+  const c = picked.value?.[1] ?? null
+  if (!c) return []
+  const want = isArcana(slots.value[chosen.value]?.item ?? 0) ? isArcana : isGear
+  return (['bag', 'warehouse', 'arcana', 'account'] as const).flatMap((p) =>
+    Object.values(placeSlots(store.inventories, c, p))
+      .filter((s) => want(s.item))
+      .map((s) => ({ s, place: p as string })),
+  )
+})
+
+/** What they hold to feed an Arcana: the Training Arcana, and the cards not worn. */
+const feed = computed(() => {
+  const c = picked.value?.[1] ?? null
+  const f = { training: 0, trainingXp: 0, cards: 0, cardsXp: 0 }
+  if (!c) return f
+  for (const p of ['bag', 'warehouse', 'arcana', 'account'] as const)
+    for (const s of Object.values(placeSlots(store.inventories, c, p))) {
+      if (TRAINING_ARCANA[s.item]) {
+        f.training += s.amount
+        f.trainingXp += feedXp(s)
+      } else if (isArcana(s.item)) {
+        f.cards += s.amount
+        f.cardsXp += feedXp(s)
+      }
+    }
+  return f
+})
+
 // ---- a hovered item's details ---------------------------------------------------------------
 
 const hovered = ref<{ item: SlotItem; x: number; y: number } | null>(null)
@@ -71,7 +169,8 @@ watch(hovered, (h) => {
 })
 const details = computed(() => {
   const h = hovered.value
-  if (!h) return null
+  // Equipped: the piece clicked shows beside, in full.
+  if (!h || view.value.place === 'worn') return null
   const info = itemInfo(h.item.item)
   const grade = info?.grade ?? 11
   const base = bases.value.get(h.item.item) ?? null
@@ -193,20 +292,35 @@ function cameText(a: Arrival): string {
         </div>
 
         <!-- Equipped: the game's window, two columns. -->
-        <div v-if="view.place === 'worn'" class="flex flex-wrap items-start gap-4">
-          <div class="inline-flex flex-col gap-1.5 rounded-xl border border-card bg-card/40 p-3">
-            <div v-for="(row, i) in WORN_LAYOUT" :key="i" class="flex gap-1.5">
-              <ItemTile v-for="n in row" :key="n" :slot-item="slots[n] ?? null" @hover="hover" />
+        <template v-if="view.place === 'worn'">
+          <div class="flex flex-wrap items-start gap-4">
+            <div class="flex flex-col gap-4">
+              <div class="inline-flex flex-col gap-1.5 rounded-xl border border-card bg-card/40 p-3">
+                <div v-for="(row, i) in WORN_LAYOUT" :key="i" class="flex gap-1.5">
+                  <button v-for="n in row" :key="n" type="button" :class="['relative rounded-md', chosen === n ? 'ring-2 ring-accent ring-offset-1 ring-offset-default' : '']" @click="chosen = n">
+                    <ItemTile :slot-item="slots[n] ?? null" @hover="hover" />
+                    <span v-if="todo.get(n) === 0" class="absolute -right-1 -top-1 flex size-4 items-center justify-center rounded-full bg-green text-[10px] font-bold text-black">✓</span>
+                    <span v-else-if="todo.get(n)" class="absolute -right-1 -top-1 flex size-4 items-center justify-center rounded-full bg-yellow text-[10px] font-bold text-black">{{ todo.get(n) }}</span>
+                  </button>
+                </div>
+              </div>
+              <!-- The Arcana worn. -->
+              <div class="rounded-xl border border-card bg-card/40 p-3">
+                <div class="mb-2 text-xs font-medium text-darker">{{ t('Arcana') }}</div>
+                <div class="flex gap-1.5">
+                  <button v-for="n in WORN_ARCANA" :key="n" type="button" :class="['relative rounded-md', chosen === n ? 'ring-2 ring-accent ring-offset-1 ring-offset-default' : '']" @click="chosen = n">
+                    <ItemTile :slot-item="slots[n] ?? null" @hover="hover" />
+                    <span v-if="todo.get(n) === 0" class="absolute -right-1 -top-1 flex size-4 items-center justify-center rounded-full bg-green text-[10px] font-bold text-black">✓</span>
+                    <span v-else-if="todo.get(n)" class="absolute -right-1 -top-1 flex size-4 items-center justify-center rounded-full bg-yellow text-[10px] font-bold text-black">{{ todo.get(n) }}</span>
+                  </button>
+                </div>
+              </div>
+              <CombatProfileCard :profile="profile" :loading="profileLoading" />
+              <p class="max-w-56 text-xs text-darker">{{ t('Click a piece: what to do on it shows beside. The badge counts what is left to do.') }}</p>
             </div>
+            <PieceGuide :class-name="className" :slot="chosen" :item="slots[chosen] ?? null" :held="held" :levels="skillLevels" :feed="feed" :profile="profile" />
           </div>
-          <!-- The Arcana worn. -->
-          <div class="rounded-xl border border-card bg-card/40 p-3">
-            <div class="mb-2 text-xs font-medium text-darker">{{ t('Arcana') }}</div>
-            <div class="flex gap-1.5">
-              <ItemTile v-for="n in WORN_ARCANA" :key="n" :slot-item="slots[n] ?? null" @hover="hover" />
-            </div>
-          </div>
-        </div>
+        </template>
 
         <!-- The bag, the warehouses, the Arcana: a grid of tiles. -->
         <div v-else class="rounded-xl border border-card p-3">

@@ -110,7 +110,10 @@ const STATS: Record<string, { label: string; pct?: boolean }> = {
   amplifycriticaldamage: { label: 'Critical Damage Amplification', pct: true },
   amplifybackattack: { label: 'Back Attack Amplification', pct: true },
   amplifyfrontattack: { label: 'Front Attack Amplification', pct: true },
+  movespeed: { label: 'Movement Speed', pct: true },
 }
+/** A stat's name as the game writes it, by questlog's id (an unknown one as it is). */
+export const statLabel = (id: string): string => STATS[id]?.label ?? id
 
 /** A stat as a line of the window: its name and its value as the game writes it. */
 export interface StatLine {
@@ -121,8 +124,20 @@ export interface StatLine {
 }
 /** As the game's soul binding window writes it: a percent to two places ("9.72%"). */
 const formatValue = (id: string, v: number): string => (STATS[id]?.pct ? `${(v / 100).toFixed(2)}%` : v.toLocaleString('en-US'))
+/** A stat's value as the game writes it ("9.60%", "32"). */
+export const statValue = (id: string, v: number): string => formatValue(id, v)
 const labelOf = (id: string | undefined, code: number): string => (id ? (STATS[id]?.label ?? id) : `Stat 0x${code.toString(16)}`)
 
+/** The most a stone gives a stat, over every stone and grade: what a set one is worth against. */
+const STONE_MAX: Record<string, number> = {}
+for (const stats of Object.values(STONES)) for (const [id, ranks] of Object.entries(stats)) for (const [, v] of ranks) STONE_MAX[id] = Math.max(STONE_MAX[id] ?? 0, v)
+export const stoneMax = (id: string): number | null => STONE_MAX[id] ?? null
+/** A set stone's value as a number, and its stat's most (a lesser grade can give as much as a higher one). */
+export function stoneValue(stone: number, code: number, rank: number): { value: number; most: number; text: string } | null {
+  const id = STAT_CODES[code]
+  const r = id ? STONES[stone]?.[id]?.[rank - 1] : undefined
+  return id && r ? { value: r[1], most: STONE_MAX[id] ?? r[1], text: formatValue(id, STONE_MAX[id] ?? r[1]) } : null
+}
 /** A stone set in an equipment: its stat and value at its rank, in its grade's colour. */
 export function stoneLine(stone: number, code: number, rank: number): StatLine {
   const id = STAT_CODES[code]
@@ -202,7 +217,28 @@ export interface ItemDetails {
   soulRange?: Record<string, [number, number]>
   /** What it does, in plain text (a Theostone's effect). */
   description?: string
+  /** What it is, as questlog's subCategory names it: bow, gloves, earring, chalice... */
+  kind?: string
+  /**
+   * How likely each soul binding stat is drawn, by stat id (questlog's randomWeight: out of
+   * 100,000 over the stats). Where the item's lines can also be a skill (`soulSkills`), a skill
+   * takes 7,500 more: the owner's Enraged Kromede Longbow's window, Damage Boost 1.860% = 2,000 of
+   * 107,500, Might 5.581% = 6,000 (2026-12-13).
+   */
+  soulWeight?: Record<string, number>
+  soulSkills?: boolean
+  /** Its soul binding lines (Soul Fuse adds one more). */
+  lines?: number
+  stoneSlots?: number
+  theostoneSlots?: number
+  /** The most it enchants (+15), and amplifies on top (5: the game's enchantment then reads +16 to +20). */
+  maxEnchant?: number
+  maxAmplify?: number
+  /** Soul Fuse's cost (a line more, once its binding is at 100%), when it can have one. */
+  fuse?: { kina: number; stones: number; stone: string } | null
 }
+/** A skill line's weight against the stats' 100,000, where the item's lines can be one. */
+export const SOUL_SKILL_WEIGHT = 7_500
 
 /** Its base stats as the window's lines, with its enchantment's bonus: "Attack 278–350 (+79)". */
 export function baseLines(d: ItemDetails, enchant: number): StatLine[] {

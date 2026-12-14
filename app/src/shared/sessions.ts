@@ -27,7 +27,7 @@ export * from './itemInfo.ts'
 /** The arenas: every kind of them (combat, capture the flag, domination...). */
 const isArena = (world: number | null): boolean => world !== null && !!ZONES[world]?.[1]?.startsWith('arena')
 
-/** The Artifact corridors' instances (Reshanta's Root, Sulfur Tree Island, Siel's Wings): ~32k AP in their 2 min 10. */
+/** The Artifact corridors' instances (Sulfur Tree Island, Siel's Wings, Reshanta's Root: the owner's 2026-12-10): ~32k AP in their 2 min 10. */
 export const CORRIDOR_WORLDS: readonly number[] = [503001, 503002, 503003]
 /** The items a quest's rewards name: Abyss Points and Kina (the same ids as in your bags). */
 export const AP_ITEM = 930100003

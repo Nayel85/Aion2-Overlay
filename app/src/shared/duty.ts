@@ -89,7 +89,7 @@ export function dutyLeft(state: DutyState, server: number | null, now: number): 
   const taken = day && day.until > now ? Math.max(day.quests.length, day.count ?? 0) : 0
   return Math.max(0, DUTY_SLOTS - taken)
 }
-/** The rerolls' costs as the owner paid them (2026-11-24), until learned. */
+/** The rerolls' costs as the owner paid them (2026-11-24): before what is learned, a stray spend taken for one (416K for the 1st, 2026-12-08). */
 export const KNOWN_REROLL_COSTS: Record<number, number> = { 1: 1000, 2: 2500, 3: 6000 }
 /** Boards seen before a new one's worth is told. */
 const BOARDS_FOR_AVERAGE = 3
@@ -207,10 +207,10 @@ function play(worths: number[], slots: number, done: number, cost: (n: number) =
   return bestWay
 }
 
-/** The next reroll's cost: learned, else as the owner paid it, else unknown. */
+/** The next reroll's cost: as the owner paid it, else learned, else unknown. */
 export function nextRerollCost(board: DutyBoard, costs: Record<number, number>): number | null {
   const n = board.rerolls + 1
-  return costs[n] ?? KNOWN_REROLL_COSTS[n] ?? null
+  return KNOWN_REROLL_COSTS[n] ?? costs[n] ?? null
 }
 
 export function dutyAdvice(state: DutyState, values: DutyValues, pricing?: DutyPricing): DutyAdvice | null {
@@ -233,7 +233,7 @@ export function dutyAdvice(state: DutyState, values: DutyValues, pricing?: DutyP
   const nextCost = nextRerollCost(board, state.rerollCosts)
   const firstPicks = firsts.map((m) => m.quest)
   if (!free || newBoard === null || nextCost === null) return { free: slots, picks: [...firstPicks, ...all.map((m) => m.quest)], value: takeAll, newBoard, nextCost, reroll: null, expected: takeAll, takeAll }
-  const cost = (n: number): number | null => state.rerollCosts[n] ?? KNOWN_REROLL_COSTS[n] ?? null
+  const cost = (n: number): number | null => KNOWN_REROLL_COSTS[n] ?? state.rerollCosts[n] ?? null
   const boards = others.map((b) => ranked(b, values, pricing).map((m) => m.value))
   const way = play(
     offered.map((m) => m.value),

@@ -46,6 +46,12 @@ export interface CharSheet {
   specialities?: { at: number; list: { skill: number; slots: [slot: number, id: number][] }[] }
   titles?: { at: number; owned: number[]; worn: [category: number, title: number][] }
   genus?: { at: number; preset: number; boards: SheetGenus[] }
+  /** The Daevanion boards' open nodes, as the last login told them (never again before the next). */
+  daevanionNodes?: { at: number; boards: { board: number; nodes: number[] }[] }
+  /** The points spent from each pool (1 the white boards', 2 Ariel's, 3 Azphel's), as last told. */
+  daevanionPoints?: { at: number; spent: [pool: number, points: number][] }
+  /** The points left to spend, told right after the points spent. */
+  daevanionLeft?: { at: number; left: number }
 }
 
 /** Every character's sheet, by `characterId`. */

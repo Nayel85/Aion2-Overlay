@@ -82,8 +82,8 @@ async function getJson(url: string, params: Record<string, string | number>): Pr
   return (await res.json()) as Record<string, unknown>
 }
 
-/** NCSoft's combat power for `c` (their search finds the character id, their info has it). */
-async function fetchCombatPower(c: TrackedCharacter): Promise<number | null> {
+/** NCSoft's id for `c` (their search finds it) and its region; null when not found. */
+async function ncsoftCharacter(c: TrackedCharacter): Promise<{ id: string; region: string } | null> {
   const region = ncsoftRegion(c.server)
   if (!region) return null
   const found = await getJson(SEARCH_URL, {
@@ -95,7 +95,14 @@ async function fetchCombatPower(c: TrackedCharacter): Promise<number | null> {
   if (!hit) return null
   // A character the overlay never saw on the selection screen has no key there: their search's portrait link has it.
   c.key ??= hit.profileImageUrl?.match(/charKey=(\d+)/)?.[1] ?? null
-  const info = await getJson(INFO_URL, { region, serverId: c.server, characterId: decodeURIComponent(hit.characterId), lang: 'en-US' })
+  return { id: decodeURIComponent(hit.characterId), region }
+}
+
+/** NCSoft's combat power for `c` (their search finds the character id, their info has it). */
+async function fetchCombatPower(c: TrackedCharacter): Promise<number | null> {
+  const found = await ncsoftCharacter(c)
+  if (!found) return null
+  const info = await getJson(INFO_URL, { region: found.region, serverId: c.server, characterId: found.id, lang: 'en-US' })
   const power = (info['profile'] as { combatPower?: unknown } | undefined)?.combatPower
   return typeof power === 'number' ? power : null
 }
@@ -196,6 +203,12 @@ export const characterStore = {
     c.combatPower = value
     c.combatPowerAt = at
     changed()
+  },
+  /** NCSoft's id of a character and its region, for their other pages (main/daevanion.ts); null when not found. */
+  ncsoft: async (id: string): Promise<{ id: string; region: string; server: number } | null> => {
+    const c = characters[id]
+    const found = c ? await ncsoftCharacter(c) : null
+    return found && c ? { ...found, server: c.server } : null
   },
   /** Stop tracking a character (it was deleted in game, say). */
   forget(id: string): void {

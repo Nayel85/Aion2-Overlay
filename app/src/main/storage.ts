@@ -35,7 +35,7 @@ export async function clearUpdates(): Promise<void> {
   }
 }
 /** The data file's folder (the engine keeps `history/` and `recordings/` beside it). */
-const dataDir = (): string => (settings.get('tracker').dataFile ? dirname(settings.get('tracker').dataFile) : userData())
+export const dataDir = (): string => (settings.get('tracker').dataFile ? dirname(settings.get('tracker').dataFile) : userData())
 
 /** The size of a file or a folder with everything in it; 0 when it is not there. */
 async function sizeOf(path: string): Promise<number> {

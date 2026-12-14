@@ -22,9 +22,11 @@ import { restartSession, sessionStore } from './sessions.ts'
 import { inventoryStore } from './inventory.ts'
 import { dutyStore } from './duty.ts'
 import { charSheets } from './charSheet.ts'
+import { daevanion } from './daevanion.ts'
+import { combatProfile } from './combatProfile.ts'
 import { expeditionsStore } from './expeditions.ts'
 import { merchantSeen } from './merchantSeen.ts'
-import { itemDetails } from './itemDetails.ts'
+import { itemDetails, skillDetails } from './itemDetails.ts'
 import { gameMap, openGameMapLog, visionOf } from './gameMap.ts'
 import { mapDetail } from './gameMapDetail.ts'
 import { lokthar } from './lokthar.ts'
@@ -179,6 +181,10 @@ export function registerIpc(): void {
   handle('exchange:close', () => closeOverlay('exchange'))
   handle('inventory:arrivals', () => inventoryStore.arrivals())
   handle('items:details', (item: number) => itemDetails(item))
+  handle('skills:details', (skill: number) => skillDetails(skill))
+  handle('charsheet:get', (id: string) => charSheets.get(id))
+  handle('daevanion:get', (id: string, fresh: boolean) => daevanion.get(id, fresh))
+  handle('combat:profile', (id: string) => combatProfile(id))
   handle('characters:refresh', (id) => characterStore.refresh(id))
   handle('characters:forget', (id) => characterStore.forget(id))
   handle('lokthar:test', () => lokthar.test())

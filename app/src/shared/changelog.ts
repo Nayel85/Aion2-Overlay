@@ -11,6 +11,18 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.3.40',
+    items: [
+      "Daevanion: a new page (Records) shows your boards as in the game, the points left, and the nodes to take or give back, from the top players' boards on shugo.gg.",
+      "Skills: a new page (Records) with the order to raise your skills and the specialities to take, as the top players run them.",
+      "Inventory: each equipped piece has a guide to its lines, manastones, enchant, Soul Binding and Soul Fuse.",
+      "Inventory: an \"On bosses\" card shows your crit rate out of stagger against the 50% cap, how often you are parried, and whether more Critical Hit or Accuracy is still worth it.",
+      "Gear lines, manastones and Daevanion count Critical Hit and Accuracy less when you already have enough on bosses.",
+      "Item details: questlog's item database is read at its new address.",
+      "Duty board: a character switch no longer counts as a reroll's cost.",
+    ],
+  },
+  {
     version: '0.3.39',
     items: [
       "Loot stats: a cube opening of 3 cubes counts 3 (it counted 1), and the runs already kept are corrected.",

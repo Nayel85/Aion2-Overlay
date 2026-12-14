@@ -25,6 +25,52 @@ pub const OP_TITLES: [u8; 2] = [0x79, 0x56];
 /// the owner's logs (your best, it seems).
 pub const OP_COMBAT_POWER: [u8; 2] = [0x56, 0x36];
 
+/// Your Daevanion boards' open nodes (`26 E2 <n u8> n × (<board u32> <m u8> m × <node u32>)`), as you
+/// log in: never again until the next login (a node taken or given back tells only the points,
+/// `2E E2`). Read against the official site's boards: one node off between two logins of Nayel
+/// (2026-12-13), the one taken back (Attack Bonus +3, then Debilitating Mark +1).
+pub const OP_DAEVANION_NODES: [u8; 2] = [0x26, 0xE2];
+/// The points spent from each Daevanion pool (`2E E2 <n u8> n × (<pool u8> <points u16>)`): 1 the
+/// four white boards', 2 Ariel's, 3 Azphel's. As you log in and with every node taken or given back
+/// (384, 381 then 384 again, a Legend node of 3 points given back and taken again).
+pub const OP_DAEVANION_POINTS: [u8; 2] = [0x2E, 0xE2];
+/// `1D 56 <u32> <u32>`: right after `2E E2`, the second less the first the points left to spend
+/// (2502/2505 with 3 given back, 2504/2505 with 1, 2505/2505 with none). The same opcode carries other
+/// pairs at other times: read only right after `2E E2`.
+pub const OP_DAEVANION_LEFT: [u8; 2] = [0x1D, 0x56];
+
+/// Each board's open nodes: (board, nodes).
+pub fn daevanion_nodes(frame: &[u8]) -> Option<Vec<(u32, Vec<u32>)>> {
+    let b = body(frame, OP_DAEVANION_NODES)?;
+    let n = *b.first()?;
+    let mut pos = 1;
+    let mut out = Vec::with_capacity(n as usize);
+    for _ in 0..n {
+        let board = u32_at(b, pos)?;
+        let m = *b.get(pos + 4)? as usize;
+        pos += 5;
+        let nodes = (0..m).map(|i| u32_at(b, pos + 4 * i)).collect::<Option<Vec<_>>>()?;
+        pos += 4 * m;
+        out.push((board, nodes));
+    }
+    (pos == b.len() && n > 0).then_some(out)
+}
+
+/// The points spent from each pool: (pool, points).
+pub fn daevanion_points(frame: &[u8]) -> Option<Vec<(u8, u16)>> {
+    let b = body(frame, OP_DAEVANION_POINTS)?;
+    let n = *b.first()? as usize;
+    let out = (0..n).map(|i| Some((*b.get(1 + 3 * i)?, u16_at(b, 2 + 3 * i)?))).collect::<Option<Vec<_>>>()?;
+    (b.len() == 1 + 3 * n && n > 0).then_some(out)
+}
+
+/// The points left to spend: the pair's second less its first.
+pub fn daevanion_left(frame: &[u8]) -> Option<u32> {
+    let b = body(frame, OP_DAEVANION_LEFT)?;
+    let (now, max) = (u32_at(b, 0)?, u32_at(b, 4)?);
+    (b.len() == 8 && now <= max).then(|| max - now)
+}
+
 pub fn combat_power(frame: &[u8]) -> Option<u64> {
     let b = body(frame, OP_COMBAT_POWER)?;
     u64_at(b, 0).filter(|v| (1..100_000_000).contains(v))

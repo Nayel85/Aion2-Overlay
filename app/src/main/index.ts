@@ -15,6 +15,7 @@ import { startGatherRespawn } from './gatherRespawn.ts'
 import { startInView } from './inView.ts'
 import { startCharacters } from './characters.ts'
 import { startCharSheets } from './charSheet.ts'
+import { startDaevanion } from './daevanion.ts'
 import { startSessions } from './sessions.ts'
 import { startInventory } from './inventory.ts'
 import { dutyStore, startDuty } from './duty.ts'
@@ -87,6 +88,7 @@ if (!app.requestSingleInstanceLock()) {
     startFieldBosses()
     startCharacters()
     startCharSheets()
+    startDaevanion()
     startSessions()
     startInventory()
     startMarket()

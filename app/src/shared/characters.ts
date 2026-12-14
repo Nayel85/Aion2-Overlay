@@ -91,8 +91,9 @@ export function membershipsNow(list: TrackedCharacter[], now: number): { name: s
 /**
  * The Abyss's Artifact corridors, by the game's counter id: each has a passage time (130000 ms, the
  * "Passage Usage Time 02:10" the game shows) given when you enter the Abyss after a reset, and
- * taken away once you have done it ("Usage Time Expired"). Ids and order as the owner's 2026-11-01
- * logs and screens had them (Sulfur Tree Island proven, the other two by their order).
+ * taken away once you have done it ("Usage Time Expired"). Proven by the owner's Nayell, the three
+ * one after the other on 2026-12-10: Sulfur Tree Island (instance 503001) took 10000002's time,
+ * Archipelago of Siel's Wings (503002) 10000003's, Reshanta's Root (503003) 10000001's.
  */
 export const CORRIDORS = [
   { id: '10000001', name: "Reshanta's Root" },

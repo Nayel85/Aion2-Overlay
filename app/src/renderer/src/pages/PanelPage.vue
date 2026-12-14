@@ -16,6 +16,8 @@ import BestsView from '@/components/dashboard/BestsView.vue'
 import StatsView from '@/components/dashboard/StatsView.vue'
 import SessionsView from '@/components/dashboard/SessionsView.vue'
 import InventoryView from '@/components/dashboard/InventoryView.vue'
+import SkillsView from '@/components/dashboard/SkillsView.vue'
+import DaevanionView from '@/components/dashboard/DaevanionView.vue'
 import OverlaysView from '@/components/dashboard/OverlaysView.vue'
 import { OVERLAY_PAGES, useOverlayList, type OverlayEntryId } from '@/lib/overlayList.ts'
 import { searchSettings, showSetting, type SettingEntry } from '@/lib/settingsSearch.ts'
@@ -42,7 +44,7 @@ import { serverName } from '@shared/servers.ts'
 import { TIMERS, type TimerId } from '@shared/timers.ts'
 import type { UpdateState } from '@shared/update.ts'
 
-type PageId = 'home' | 'characters' | 'overlays' | 'training' | 'map' | 'pets' | 'gatherables' | 'pvp' | 'events' | 'bosses' | 'duty' | 'recipes' | 'history' | 'bests' | 'session' | 'sessions' | 'stats' | 'inventory' | 'settings' | 'updates'
+type PageId = 'home' | 'characters' | 'overlays' | 'training' | 'map' | 'pets' | 'gatherables' | 'pvp' | 'events' | 'bosses' | 'duty' | 'recipes' | 'history' | 'bests' | 'session' | 'sessions' | 'stats' | 'inventory' | 'skills' | 'daevanion' | 'settings' | 'updates'
 interface Page {
   id: PageId
   label: string
@@ -69,6 +71,8 @@ const PAGES: Record<PageId, Page> = {
   bests: { id: 'bests', label: 'Personal bests', icon: 'M5 2.5h6v3a3 3 0 0 1-6 0zM5 3.5H3v1a2 2 0 0 0 2 2M11 3.5h2v1a2 2 0 0 1-2 2M8 8.5v3M5.5 13.5h5' },
   sessions: { id: 'sessions', label: 'Past sessions', icon: 'M2.5 3.5h11M2.5 8h11M2.5 12.5h7M12 11l1.5 1.5L16 10' },
   inventory: { id: 'inventory', label: 'Inventory', icon: 'M3 5.5h10v8H3zM5.5 5.5V4a2.5 2.5 0 0 1 5 0v1.5M3 9h10' },
+  skills: { id: 'skills', label: 'Skills', icon: 'M8 1.5 9.8 6h4.7l-3.8 2.9 1.5 4.6L8 10.7l-4.2 2.8 1.5-4.6L1.5 6h4.7z' },
+  daevanion: { id: 'daevanion', label: 'Daevanion', icon: 'M8 1 15 8 8 15 1 8z M8 4.5 11.5 8 8 11.5 4.5 8z' },
   stats: { id: 'stats', label: 'Stats', icon: 'M2.5 13.5h11M4 11V7M7 11V4M10 11V8M13 11V5.5' },
   session: { id: 'session', label: 'Session', icon: 'M2.5 11.5 6 8l2.5 2.5 5-5M10 5.5h3.5V9' },
   updates: { id: 'updates', label: 'Updates', icon: 'M8 2v8M4.5 6.5 8 10l3.5-3.5M2.5 13.5h11' },
@@ -77,7 +81,7 @@ const PAGES: Record<PageId, Page> = {
 const SECTIONS: { title: string | null; pages: PageId[] }[] = [
   { title: null, pages: ['home', 'characters', 'overlays'] },
   { title: 'In game', pages: ['map', 'pets', 'gatherables', 'duty', 'recipes', 'events', 'bosses', 'pvp', 'training'] },
-  { title: 'Records', pages: ['history', 'bests', 'session', 'sessions', 'stats', 'inventory'] },
+  { title: 'Records', pages: ['history', 'bests', 'session', 'sessions', 'stats', 'inventory', 'skills', 'daevanion'] },
   { title: 'App', pages: ['updates'] },
 ]
 /** The pages kept as they were (their old tabs), with the title and text above them. */
@@ -426,6 +430,8 @@ onBeforeUnmount(() => {
           <StatsView v-else-if="page === 'stats'" />
           <SessionsView v-else-if="page === 'sessions'" />
           <InventoryView v-else-if="page === 'inventory'" />
+          <SkillsView v-else-if="page === 'skills'" />
+          <DaevanionView v-else-if="page === 'daevanion'" />
           <OverlaysView v-else-if="page === 'overlays'" v-model="overlay" />
           <DutyView v-else-if="page === 'duty'" />
           <RecipesView v-else-if="page === 'recipes'" />

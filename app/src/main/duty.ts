@@ -30,7 +30,19 @@ let spent: { at: number; amount: number }[] = []
 
 function load(): void {
   const saved = file.read() as Partial<DutyState> | null
-  state = saved ? { board: saved.board ?? null, history: saved.history ?? [], rerollCosts: saved.rerollCosts ?? {}, taken: saved.taken ?? {} } : NO_DUTY // none yet
+  state = saved ? { board: saved.board ?? null, history: saved.history ?? [], rerollCosts: rising(saved.rerollCosts ?? {}), taken: saved.taken ?? {} } : NO_DUTY // none yet
+}
+
+/**
+ * The costs learned, each reroll dearer than the one before: one dearer than the next was another
+ * spend (the 1st learned 415,848 Kina against the 2nd's 2,500, 2026-12-08: a character switch's
+ * balances taken as spent). Left out, it is learned again.
+ */
+function rising(costs: Record<number, number>): Record<number, number> {
+  const kept = Object.fromEntries(Object.entries(costs).filter(([n, cost]) => !(cost >= (costs[Number(n) + 1] ?? Infinity))))
+  const dropped = Object.keys(costs).filter((n) => !(n in kept))
+  if (dropped.length) log(`duty: reroll ${dropped.join(', ')}'s cost left out, dearer than the next one's`)
+  return kept
 }
 
 /** Every reward of the board and the boards seen: their market prices asked for. */
@@ -80,7 +92,7 @@ function learnCost(board: DutyBoard): void {
     if (!near) return log(`duty: reroll ${board.rerolls}'s cost not seen`)
     spent = spent.filter((s) => s !== near)
     const cost = near.amount
-    state = { ...state, rerollCosts: { ...state.rerollCosts, [board.rerolls]: cost } }
+    state = { ...state, rerollCosts: rising({ ...state.rerollCosts, [board.rerolls]: cost }) }
     log(`duty: reroll ${board.rerolls} cost ${cost} Kina`)
     changed()
   }, COST_AFTER_MS)
@@ -97,7 +109,13 @@ export function startDuty(): void {
   tracker.onEvent('kina', onBalance('kina'))
   tracker.onEvent('boundKina', onBalance('boundKina'))
   // A mission taken: off the offer, into a slot, before the board comes again (if it does).
-  tracker.onEvent('me', (ev) => (server = ev.server))
+  // Another character: its balances are not the last one's less a spend.
+  tracker.onEvent('me', (ev) => {
+    server = ev.server
+    balance.kina = null
+    balance.boundKina = null
+    spent = []
+  })
   tracker.onEvent('dutyTaken', (ev) => {
     const board = state.board
     const quest = ev.quest
@@ -119,7 +137,8 @@ export function startDuty(): void {
     )
     const board: DutyBoard = { at: now, rerolls: ev.rerolls, expires, missions, ...(ev.taken !== undefined ? { dayTaken: ev.taken } : {}) }
     const before = state.board
-    if (before && before.expires === expires && board.rerolls > before.rerolls) learnCost(board)
+    // The next reroll of the same board: not another character's (its own count) nor one missed.
+    if (before && before.expires === expires && board.rerolls === before.rerolls + 1) learnCost(board)
     const offered = missions.filter((m) => m.place === 0).length
     const known = state.history.slice(-50).some((b) => sameBoard(b, board))
     const history = offered >= FULL_OFFER && !known ? [...state.history, board].slice(-HISTORY_MAX) : state.history

@@ -13,6 +13,10 @@ import type { Arrival, Inventories } from './inventory.ts'
 import type { DutyState } from './duty.ts'
 import type { Expeditions } from './expeditions.ts'
 import type { ItemDetails } from './equipment.ts'
+import type { SkillDetails } from './build.ts'
+import type { CharSheet } from './charSheet.ts'
+import type { DaevanionMap } from './daevanion.ts'
+import type { CombatProfile } from './combatProfile.ts'
 import type { Applicants } from './applicants.ts'
 import type { Party } from './party.ts'
 import type { FlightPower } from './flight.ts'
@@ -110,6 +114,14 @@ export interface InvokeChannels {
   'inventory:arrivals': { args: []; result: Arrival[] }
   /** An equipment's base stats and enchantment bonuses (questlog's, asked once: main/itemDetails.ts). */
   'items:details': { args: [item: number]; result: ItemDetails | null }
+  /** A skill's specialities (questlog's, asked once: main/itemDetails.ts). */
+  'skills:details': { args: [skill: number]; result: SkillDetails | null }
+  /** A character's sheet as last read: skills, specialities, stats (main/charSheet.ts). */
+  'charsheet:get': { args: [id: string]; result: CharSheet | null }
+  /** A character's Daevanion boards from NCSoft's site, asked again when `fresh` and older than 2 minutes (main/daevanion.ts). */
+  'daevanion:get': { args: [id: string, fresh: boolean]; result: DaevanionMap | null }
+  /** A character's crit rate, crit share and parried rate on bosses, its last 14 days (main/combatProfile.ts). */
+  'combat:profile': { args: [id: string]; result: CombatProfile }
   /** Join requests to your party (the Applicants widget). */
   'applicants:get': { args: []; result: Applicants }
   /** Your party and its members' HP (the party frames). */
@@ -351,7 +363,7 @@ export const INVOKE_CHANNELS: readonly InvokeChannel[] = [
   'inventory:arrivals',
   'app:info', 'app:quit', 'app:openPath',
   'settings:all', 'settings:set',
-  'tracker:get', 'gamemap:pick', 'gamemap:setRegion', 'gamemap:report', 'gamemap:requestPreview', 'gamemap:get', 'gamemap:log', 'gamemap:openLog', 'gamemap:restart', 'gamemap:detail', 'gamemap:saveFeatures', 'gamemap:display', 'gamemap:grab', 'minimapvision:place', 'minimapvision:camera', 'minimapvision:rings', 'characters:get', 'sessions:get', 'inventory:get', 'duty:get', 'market:get', 'market:want', 'history:you', 'expeditions:get', 'merchant:seen', 'duty:close', 'chests:get', 'chests:want', 'exchange:close', 'items:details', 'characters:refresh', 'characters:forget', 'charsheet:seen', 'charsheet:copy', 'tracker:setSouls', 'tracker:setName', 'tracker:restart', 'tracker:resetSession', 'tracker:clearPvp',
+  'tracker:get', 'gamemap:pick', 'gamemap:setRegion', 'gamemap:report', 'gamemap:requestPreview', 'gamemap:get', 'gamemap:log', 'gamemap:openLog', 'gamemap:restart', 'gamemap:detail', 'gamemap:saveFeatures', 'gamemap:display', 'gamemap:grab', 'minimapvision:place', 'minimapvision:camera', 'minimapvision:rings', 'characters:get', 'sessions:get', 'inventory:get', 'duty:get', 'market:get', 'market:want', 'history:you', 'expeditions:get', 'merchant:seen', 'duty:close', 'chests:get', 'chests:want', 'exchange:close', 'items:details', 'skills:details', 'charsheet:get', 'daevanion:get', 'combat:profile', 'characters:refresh', 'characters:forget', 'charsheet:seen', 'charsheet:copy', 'tracker:setSouls', 'tracker:setName', 'tracker:restart', 'tracker:resetSession', 'tracker:clearPvp',
   'killfeed:open', 'killfeed:close', 
   
   'panel:open', 'panel:characters', 'panel:duty',

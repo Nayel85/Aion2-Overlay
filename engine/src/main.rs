@@ -48,6 +48,7 @@ fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let result = match args.first().map(String::as_str) {
         Some("replay") => replay(&args[1..]),
+        Some("stagger") => stagger(&args[1..]),
         Some("--version") => {
             println!("{}", env!("CARGO_PKG_VERSION"));
             Ok(())
@@ -74,6 +75,113 @@ pub fn event(kind: &str, fields: Value) -> Value {
         ev.extend(fields);
     }
     ev
+}
+
+/// `nayel-engine stagger <log>...`: each player's crit rate on bosses while the boss is staggered
+/// (its Stagger effect on: 10000002, 10000052, 150020) and while it is not, the recordings replayed.
+/// A check of the game's 50% crit cap: a staggered boss said to take crits on ~95% of hits.
+fn stagger(args: &[String]) -> Result<(), String> {
+    use std::collections::HashMap;
+    const STAGGER: [u32; 3] = [10_000_002, 10_000_052, 150_020];
+    // (player, skill) -> [in hits, in crits, out hits, out crits]
+    let mut all: HashMap<(String, i32), [u64; 4]> = HashMap::new();
+    let mut on_targets: HashMap<u32, u64> = HashMap::new();
+    let mut by_second: HashMap<String, [[u64; 2]; 16]> = HashMap::new();
+    for path in args {
+        let payloads = match capture::recording::read(&PathBuf::from(path)) {
+            Ok(p) => p,
+            Err(_) => frame_log_payloads(path)?,
+        };
+        let meter = Arc::new(Meter::new());
+        let hits: Arc<Mutex<Vec<(i64, i32, i32, i32, bool)>>> = Arc::default();
+        let sink = hits.clone();
+        meter.storage.set_on_hit(move |h| {
+            if !h.is_dot() && h.damage() > 0 {
+                sink.lock().push((h.timestamp(), h.actor_id(), h.target_id(), h.skill_code(), h.is_crit()));
+            }
+        });
+        replay::run(&meter, payloads, None, |_, _| {})?;
+        let names = meter.storage.get_nicknames();
+        let instances = meter.storage.abnormal_instances(0, i64::MAX);
+        let targets: std::collections::HashSet<i32> = hits.lock().iter().map(|h| h.2).collect();
+        for i in instances.iter().filter(|i| targets.contains(&i.entity) && !names.contains_key(&i.entity)) {
+            *on_targets.entry(i.abnormal).or_default() += 1;
+        }
+        // The gauge's breaks (the meter's stagger log): the boss staggered from the break on.
+        let breaks: Vec<(i32, i64)> = meter
+            .storage
+            .fight_stagger(0, i64::MAX / 4)
+            .into_iter()
+            .filter(|w| w.result == a2tools_dps_meter_lib::combat::stagger::Outcome::Break)
+            .map(|w| (w.entity, w.end))
+            .collect();
+        let windows: Vec<(i32, i64, i64)> = instances
+            .iter()
+            .filter(|i| STAGGER.contains(&i.abnormal))
+            .map(|i| (i.entity, i.start_ms, i.end_ms.unwrap_or(i64::MAX)))
+            .collect();
+        eprintln!("  {} breaks; stagger effects lasting {:?} ms", breaks.len(), windows.iter().map(|w| w.2.saturating_sub(w.1)).take(8).collect::<Vec<_>>());
+        eprintln!("{path}: {} hits, {} stagger windows", hits.lock().len(), windows.len());
+        for &(ts, actor, target, skill, crit) in hits.lock().iter() {
+            let Some(name) = names.get(&actor) else { continue };
+            let staggered = windows.iter().any(|&(e, a, b)| e == target && ts >= a && ts <= b);
+            let r = all.entry((name.clone(), (skill / 10_000) * 10_000)).or_default();
+            let k = if staggered { 0 } else { 2 };
+            r[k] += 1;
+            r[k + 1] += u64::from(crit);
+            // Seconds since the last break on that boss (0-14), else 15.
+            let since = breaks.iter().filter(|&&(e, at)| e == target && ts >= at).map(|&(_, at)| (ts - at) / 1000).min().unwrap_or(15).min(15) as usize;
+            let b = by_second.entry(name.clone()).or_insert([[0u64; 2]; 16]);
+            b[since][0] += 1;
+            b[since][1] += u64::from(crit);
+        }
+    }
+    let mut top: Vec<_> = on_targets.into_iter().collect();
+    top.sort_by(|a, b| b.1.cmp(&a.1));
+    eprintln!("effects most on the targets: {:?}", &top[..top.len().min(25)]);
+    emit(&json!({ "skills": all.into_iter().map(|((n, s), r)| json!([n, s, r])).collect::<Vec<_>>(), "afterBreak": by_second }));
+    Ok(())
+}
+
+/// The app's packet log (`recordings/packets-*.txt`: `hh:mm:ss.mmm | op | len | hex` from the
+/// opcode on, the day in its header) as payloads: each message framed again (`<varint>` + bytes,
+/// the tap's framing), on one server port.
+fn frame_log_payloads(path: &str) -> Result<Vec<a2tools_dps_meter_lib::capture::captured_payload::CapturedPayload>, String> {
+    let text = std::fs::read_to_string(path).map_err(|e| e.to_string())?;
+    let day = text
+        .lines()
+        .next()
+        .and_then(|l| l.split("started ").nth(1))
+        .and_then(|d| chrono::NaiveDate::parse_from_str(d.get(..10)?, "%Y-%m-%d").ok())
+        .ok_or("no start date in the log's header")?;
+    let base = day.and_hms_opt(0, 0, 0).map(|d| d.and_utc().timestamp_millis()).unwrap_or(0);
+    let mut out = Vec::new();
+    for line in text.lines() {
+        let parts: Vec<&str> = line.split('|').map(str::trim).collect();
+        let t: Vec<f64> = parts.first().map(|t| t.split(':').filter_map(|x| x.parse().ok()).collect()).unwrap_or_default();
+        if parts.len() != 4 || t.len() != 3 {
+            continue;
+        }
+        let at = base + ((t[0] * 3600.0 + t[1] * 60.0 + t[2]) * 1000.0) as i64;
+        let bytes: Vec<u8> = (0..parts[3].len()).step_by(2).filter_map(|i| u8::from_str_radix(parts[3].get(i..i + 2)?, 16).ok()).collect();
+        let mut v = (bytes.len() + 4) as u32;
+        let mut data = Vec::new();
+        loop {
+            let b = (v & 0x7F) as u8;
+            v >>= 7;
+            if v == 0 {
+                data.push(b);
+                break;
+            }
+            data.push(b | 0x80);
+        }
+        data.extend_from_slice(&bytes);
+        out.push(a2tools_dps_meter_lib::capture::captured_payload::CapturedPayload {
+            src_port: 13_328, dst_port: 50_000, data, device_name: Some("frame log".into()), captured_at_ms: at,
+            src_ip: None, dst_ip: None, tcp_seq: 0, tcp_ack: 0,
+        });
+    }
+    Ok(out)
 }
 
 fn replay(args: &[String]) -> Result<(), String> {

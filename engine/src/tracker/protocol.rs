@@ -796,6 +796,17 @@ mod tests {
         assert_eq!((a.name.as_str(), a.server, a.level, a.gear_score), ("Arïse", 2307, 45, 2829));
     }
 
+    /// Nayel's Daevanion points (the owner's 2026-12-13 logs): a Common node given back, then taken again.
+    #[test]
+    fn daevanion_points_and_nodes() {
+        assert_eq!(daevanion_points(&frame(OP_DAEVANION_POINTS, &hex("05017f01020000032400040000050000"))), Some(vec![(1, 383), (2, 0), (3, 36), (4, 0), (5, 0)]));
+        assert_eq!(daevanion_left(&frame(OP_DAEVANION_LEFT, &hex("c8090000c9090000"))), Some(1));
+        assert_eq!(daevanion_left(&frame(OP_DAEVANION_LEFT, &hex("c9090000c9090000"))), Some(0));
+        let nodes = daevanion_nodes(&frame(OP_DAEVANION_NODES, &hex("02 47000000 02 e1d50a00 91d50a00 48000000 01 2c71e204"))).unwrap();
+        assert_eq!(nodes, vec![(71, vec![710113, 710033]), (72, vec![0x04e2712c])]);
+        assert_eq!(daevanion_nodes(&frame(OP_DAEVANION_NODES, &hex("01 47000000 02 e1d50a00"))), None);
+    }
+
     /// Nayel's sheet as she logged in (the owner's 2026-12-03 log), against Abyss Logs' export of
     /// the same moment: every value below is the export's.
     #[test]

@@ -36,6 +36,25 @@ impl Tracker {
                     (self.emit)(json!({ "type": "sheet", "ts": ts, "part": "titles", "owned": t.owned, "worn": t.worn }));
                 }
             }
+            p::OP_DAEVANION_NODES => {
+                if let Some(boards) = p::daevanion_nodes(f) {
+                    let boards: Vec<Value> = boards.iter().map(|(board, nodes)| json!({ "board": board, "nodes": nodes })).collect();
+                    (self.emit)(json!({ "type": "sheet", "ts": ts, "part": "daevanionNodes", "boards": boards }));
+                }
+            }
+            p::OP_DAEVANION_POINTS => {
+                if let Some(pools) = p::daevanion_points(f) {
+                    self.daevanion_points_at = ts;
+                    let pools: Vec<Value> = pools.iter().map(|(pool, points)| json!([pool, points])).collect();
+                    (self.emit)(json!({ "type": "sheet", "ts": ts, "part": "daevanionPoints", "spent": pools }));
+                }
+            }
+            // Only right after `2E E2`: the opcode carries other pairs too.
+            p::OP_DAEVANION_LEFT if ts - self.daevanion_points_at <= 50 => {
+                if let Some(left) = p::daevanion_left(f) {
+                    (self.emit)(json!({ "type": "sheet", "ts": ts, "part": "daevanionLeft", "left": left }));
+                }
+            }
             _ => return false,
         }
         true

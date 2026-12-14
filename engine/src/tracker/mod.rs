@@ -45,6 +45,10 @@ const COMBAT_EVERY_MS: i64 = 5000;
 const SYNC_WAIT_MS: i64 = 5000;
 /// How long the login's counters wait for the record naming the character (6 s in the owner's logs).
 const COUNTERS_WAIT_MS: i64 = 30_000;
+/// The Resurrection Spiritstones (the app's items, kind "rebirth"): 7, 10 and 30 days, and the lasting ones.
+const REBIRTH_STONES: [u32; 6] = [502_760_001, 502_760_002, 502_760_003, 502_760_004, 532_760_001, 562_760_001];
+/// A death this recent, not revived yet, is the one a stone used now rose from.
+const STONE_DEATH_WITHIN_MS: i64 = 10 * 60_000;
 /// The Abyss Points a login sends come just before the record naming the character: a total waits
 /// this long for one (A2Tools DPS Meter's hold), else it is the character playing's.
 const ABYSS_WAIT_MS: i64 = 3000;
@@ -128,6 +132,8 @@ pub struct Tracker {
     pending_subscriptions: Option<(i64, Vec<(u32, u64)>)>,
     /// The login's Kina and bound Kina (`11 56`), the same way.
     pending_wallet: Option<(i64, Option<u64>, Option<u64>)>,
+    /// When `2E E2` last came: a `1D 56` right after it tells the Daevanion points left.
+    daevanion_points_at: i64,
     /// The balances (Oath Coins, Abyss Points) and the season's weekly progress a login said, told with the wallet.
     pending_balances: Vec<(u32, u64)>,
     pending_week: Option<u32>,
@@ -140,6 +146,8 @@ pub struct Tracker {
     /// Your class, level and gear score as last told to the app.
     me_stats: Option<(String, u32, u32, u32)>,
     field_bosses: Option<(u32, Vec<p::FieldBoss>)>,
+    /// Your Resurrection Spiritstone stacks (their own id -> amount): one going down is you revived with it.
+    rebirth_stones: HashMap<u32, u64>,
     /// When a field boss list last could not be read (logged at most once a minute).
     field_bosses_unread: i64,
     /// Scan unknown messages for possible field-boss records while debugging.
@@ -279,6 +287,7 @@ impl Tracker {
             pending_counter: Vec::new(),
             pending_subscriptions: None,
             pending_wallet: None,
+            daevanion_points_at: i64::MIN / 2,
             pending_balances: Vec::new(),
             pending_week: None,
             pending_depot: Vec::new(),
@@ -286,6 +295,7 @@ impl Tracker {
             abyss_balance: HashMap::new(),
             me_stats: None,
             field_bosses: None,
+            rebirth_stones: HashMap::new(),
             field_bosses_unread: 0,
             boss_diagnostics: false,
             boss_messages: HashMap::new(),
@@ -390,6 +400,21 @@ impl Tracker {
             Some(name) => json!({ "name": name, "server": self.store.characters.get(name).and_then(|c| c.server) }),
             None => Value::Null,
         }
+    }
+
+    /// A Resurrection Spiritstone used: you died just before. A death that sent your HP down to 0 is
+    /// in the meter already (still open: not revived); one that did not (the owner's on Ferocious Horn
+    /// Nuakum, 2026-12-11, risen with a stone, no death seen) is put there now, and you back up.
+    fn revived_with_stone(&self, ts: i64) {
+        let Some(me) = self.me().and_then(|id| i32::try_from(id).ok()) else { return };
+        let now = crate::meter::now_ms();
+        let seen = self.storage.deaths_between(now - STONE_DEATH_WITHIN_MS, now).iter().any(|(who, _, revived)| *who == me && revived.is_none());
+        if !seen {
+            self.storage.note_hp(me, 1);
+            self.storage.note_hp(me, 0);
+        }
+        self.storage.note_hp(me, 1);
+        tracing::info!("revived with a resurrection spiritstone at {ts}: {}", if seen { "the death was seen" } else { "a death not seen, counted" });
     }
 
     /// Which entity is you: the game's own word (the parser's), else the votes.
@@ -693,6 +718,13 @@ impl Tracker {
             p::OP_ITEM => {
                 // The slots it says anew (a transfer, loot, a sale): the inventory as it goes.
                 let slots = p::item_slots(f);
+                for s in slots.iter().filter(|s| REBIRTH_STONES.contains(&s.item)) {
+                    let before = self.rebirth_stones.insert(s.uid, s.amount);
+                    tracing::info!("resurrection spiritstone {}: {} (was {before:?})", s.item, s.amount);
+                    if before.is_some_and(|b| s.amount < b) {
+                        self.revived_with_stone(ts);
+                    }
+                }
                 // Right after a craft: what it made.
                 if let Some((recipe, at)) = self.craft_done.take()
                     && ts - at < 2_000
@@ -809,6 +841,7 @@ impl Tracker {
                     self.pending_balances = p::balances(f);
                     self.pending_depot = p::depot(f);
                     tracing::info!("item list: {} items", self.pending_depot.len());
+                    self.rebirth_stones = self.pending_depot.iter().filter(|d| REBIRTH_STONES.contains(&d.item)).map(|d| (d.uid, d.amount)).collect();
                 }
             }
             p::OP_SUBSCRIPTIONS => {

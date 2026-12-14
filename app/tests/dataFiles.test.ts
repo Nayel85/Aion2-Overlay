@@ -1,13 +1,14 @@
 // Every store keeps its JSON file through main/jsonFile.ts (dataFile): read the same way, written safely,
 // a pending save written as the app quits. No module of main reads or writes its own JSON file, but the
-// item details' cache (one file per item, kept or fetched again) and the PvP history (lines appended).
+// item details' cache (one file per item, kept or fetched again), the PvP history (lines appended) and
+// the combat profile (it reads the engine's fight files, never writes).
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import test from 'node:test'
 
 const MAIN = join(import.meta.dirname, '..', 'src', 'main')
-const OWN_WAY = ['jsonFile.ts', 'itemDetails.ts', 'pvpHistory.ts']
+const OWN_WAY = ['jsonFile.ts', 'itemDetails.ts', 'pvpHistory.ts', 'combatProfile.ts']
 
 test("the stores' JSON files are kept through jsonFile.ts alone", () => {
   const bad: string[] = []
