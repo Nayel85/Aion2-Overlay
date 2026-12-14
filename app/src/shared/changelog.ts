@@ -11,6 +11,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.3.44',
+    items: [
+      "Equipment guide: a held piece to transfer from or onto is shown only when both are gold or better, one per case (no more copies).",
+      "Arcana: skills the class leaves low (Gust Rampage, Arrow Scattershot, Rapid Scattershot) no longer count as wanted, and a full card is no longer told a skill as carried as its own would be better.",
+      "Inventory: item icons in the guide and the hover card have their grade's frame.",
+    ],
+  },
+  {
     version: '0.3.43',
     items: [
       "Skills: a speciality you pick in game shows at once on the Skills and Inventory pages, no zone change needed.",

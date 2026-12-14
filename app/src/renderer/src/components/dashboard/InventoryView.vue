@@ -359,7 +359,7 @@ function cameText(a: Arrival): string {
     <!-- A hovered item's details, beside the pointer. -->
     <div v-if="details" class="pointer-events-none fixed z-50 w-72 rounded-lg border border-light bg-default p-3 text-xs shadow-xl" :style="details.style">
       <div class="flex items-start gap-2">
-        <img v-if="details.icon" :src="details.icon" alt="" class="size-10 shrink-0 rounded-sm" draggable="false" />
+        <ItemTile :slot-item="{ ...hovered!.item, enchant: 0, amount: 1 }" :size="40" />
         <div class="min-w-0">
           <div :class="['text-sm font-semibold', gradeClass(details.grade)]">
             <template v-if="details.enchant">+{{ details.enchant }} </template>{{ details.name }}

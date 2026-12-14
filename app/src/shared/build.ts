@@ -30,6 +30,19 @@ export interface SkillDetails {
   specs: { id: number; option: number; level: number; text: string }[]
 }
 
+/** The most skills an Arcana carries (at +4, level 80). */
+const ARCANA_SKILLS = 4
+/**
+ * The skills the best carry on a slot that they also raise: one they leave low (its guide's target
+ * 0) is on their pieces because the slot can draw only a few, not for its levels. A Chanter's Gust
+ * Rampage (54% of their Compasses, raised to 4), a Ranger's Arrow Scattershot, a Spiritmaster's
+ * Rapid Scattershot (Shugo.GG, 2026-11-16).
+ */
+function raisedSkills(className: string | null, slot: number): { skill: number; share: number }[] {
+  const target = new Map(skillGuide(className).map((g) => [g.skill, g.target]))
+  return slotSkills(className, slot).filter((s) => target.get(s.skill) !== 0)
+}
+
 /** A piece of equipment (110/115 weapons, 21 armor, 31 accessories) or an Arcana (81), told by its item id. */
 const head = (item: number): number => Math.floor(item / 10_000_000)
 export const isGear = (item: number): boolean => [11, 21, 31].includes(head(item))
@@ -116,8 +129,8 @@ function syncChance(d: ItemDetails, has: Set<string>, stats: string[]): number |
 export function pieceAdvice(className: string | null, slot: number, item: SlotItem, d: ItemDetails | null, useless: Set<string> = new Set()): PieceAdvice {
   const carried = slotLines(className, slot).filter((l) => !useless.has(l.stat))
   const shareOf = (stat: string): number => carried.find((l) => l.stat === stat)?.share ?? 0
-  const wantedSkills = slotSkills(className, slot).filter((s) => s.share >= WANTED_SKILL_SHARE)
-  const skillShare = (skill: number): number => slotSkills(className, slot).find((s) => s.skill === root(skill))?.share ?? 0
+  const wantedSkills = raisedSkills(className, slot).filter((s) => s.share >= WANTED_SKILL_SHARE)
+  const skillShare = (skill: number): number => raisedSkills(className, slot).find((s) => s.skill === root(skill))?.share ?? 0
   const skillRank = (skill: number): number | null => {
     const i = wantedSkills.findIndex((s) => s.skill === root(skill))
     return i < 0 ? null : i + 1
@@ -153,7 +166,10 @@ export function pieceAdvice(className: string | null, slot: number, item: SlotIt
     if (d.fuse && rate === 100 && d.lines && soul.length + skills.length <= d.lines) notes.push({ k: 'fuse', ...d.fuse, to: targets[0]?.stat ?? null })
   }
   const on = new Set(skills.map(([skill]) => root(skill)))
-  const missingSkills = wantedSkills.map((s, i) => ({ ...s, rank: i + 1 })).filter((s) => !on.has(s.skill))
+  // On a full Arcana (its four skills), a skill it lacks only where it beats the weakest it has:
+  // one as carried as one it has is no better card (Gust Rampage against Defiance, both 54%).
+  const weakest = isArcana(item.item) && skills.length >= ARCANA_SKILLS ? Math.min(...skills.map(([skill]) => skillShare(skill))) : 0
+  const missingSkills = wantedSkills.map((s, i) => ({ ...s, rank: i + 1 })).filter((s) => !on.has(s.skill) && s.share > weakest)
   // Each line not wanted, the least carried first, each towards the next most carried it can draw
   // (a stat; on an Arcana, a skill the best carry there).
   const drawable = targets.filter((x) => x.chance)
@@ -189,7 +205,11 @@ export function pieceAdvice(className: string | null, slot: number, item: SlotIt
 
 /** A piece held that would do better than the one worn: a better base to transfer onto, or more wanted lines to transfer from. */
 export type StockVerdict = 'base' | 'lines'
+/** The lowest grade a transfer's both pieces must be: gold (Legendary), not blue (the owner, 2026-12-15). */
+const TRANSFER_GRADE = 41
 export function stockVerdict(className: string | null, slot: number, candidate: { item: SlotItem; d: ItemDetails }, worn: { item: SlotItem; d: ItemDetails }): StockVerdict | null {
+  const takes = (s: SlotItem): boolean => (itemInfo(s.item)?.grade ?? 0) >= TRANSFER_GRADE
+  if (!takes(candidate.item) || !takes(worn.item)) return null
   if ((candidate.d.itemLevel ?? 0) > (worn.d.itemLevel ?? 0)) return 'base'
   const good = (s: SlotItem): number => pieceAdvice(className, slot, s, null).lines.filter((l) => l.wanted).length
   return good(candidate.item) > good(worn.item) ? 'lines' : null
@@ -270,7 +290,7 @@ export const arcanaSlot = (item: number): number => 40 + (Math.floor(item / 100_
  * skill on that slot (a +5 on a skill none of them want there is worth nothing).
  */
 export function cardScore(className: string | null, item: SlotItem): number {
-  const wanted = slotSkills(className, arcanaSlot(item.item))
+  const wanted = raisedSkills(className, arcanaSlot(item.item))
   return (item.skills ?? []).reduce((n, [skill, levels]) => n + levels * (wanted.find((s) => s.skill === root(skill))?.share ?? 0), 0)
 }
 

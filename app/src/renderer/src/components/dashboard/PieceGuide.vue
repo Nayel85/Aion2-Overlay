@@ -8,6 +8,7 @@ import { gradeClass, gradeName } from '@/lib/grades.ts'
 import { t } from '@/lib/i18n.ts'
 import { bridge } from '@/lib/bridge.ts'
 import SkillIcon from '@/components/SkillIcon.vue'
+import ItemTile from './ItemTile.vue'
 import { computed, ref, watch } from 'vue'
 import { itemIcon, itemInfo, plainName } from '@shared/sessions.ts'
 import { arcanaStatLine, baseLines, soulLine, soulRate, statLabel, statValue, stoneLine, stoneValue, theostoneOf, type ItemDetails } from '@shared/equipment.ts'
@@ -190,7 +191,7 @@ const stock = computed(() => {
     })
   }
   if (!worn || !wd?.kind) return []
-  return props.held.flatMap(({ s, place }) => {
+  const found = props.held.flatMap(({ s, place }) => {
     const hd = details.value.get(s.item)
     if (!hd || hd.kind !== wd.kind) return []
     const verdict = stockVerdict(props.className, props.slot, { item: s, d: hd }, { item: worn, d: wd })
@@ -210,6 +211,13 @@ const stock = computed(() => {
       })),
     }]
   })
+  // One piece per verdict: the best base (its item level, then its wanted lines and enchantment),
+  // the most wanted lines; the copies of a piece held as one.
+  const rank = (x: (typeof found)[number]): number => (x.verdict === 'base' ? (x.level ?? 0) * 1_000 : 0) + x.good * 100 + (x.s.enchant ?? 0)
+  return (['base', 'lines'] as const).flatMap((v) => {
+    const best = found.filter((x) => x.verdict === v).sort((x, y) => rank(y) - rank(x))[0]
+    return best ? [best] : []
+  })
 })
 /** The worn piece's wanted lines, to set a held one's against. */
 const wornGood = computed(() => advice.value?.lines.filter((l) => l.wanted).length ?? 0)
@@ -221,7 +229,7 @@ const wornGood = computed(() => advice.value?.lines.filter((l) => l.wanted).leng
     <template v-else>
       <!-- Its name, grade, and amplification as the game's diamonds. -->
       <div class="flex items-start gap-3 border-b border-card bg-card/60 p-3">
-        <img v-if="itemIcon(info?.icon)" :src="itemIcon(info?.icon)!" alt="" class="size-12 shrink-0 rounded-md ring-1 ring-light" draggable="false" />
+        <ItemTile :slot-item="{ ...item, enchant: 0 }" :size="48" />
         <div class="min-w-0 flex-1">
           <div :class="['text-sm font-semibold leading-tight', gradeClass(info?.grade ?? 11)]"><template v-if="shownEnchant">+{{ shownEnchant }} </template>{{ name(item) }}</div>
           <div class="mt-0.5 text-darker">{{ t(gradeName(info?.grade ?? 11)) }}<template v-if="d?.kind"> · {{ d.kind }}</template><template v-if="d?.itemLevel"> · {{ t('Item Level') }} {{ d.itemLevel }}</template></div>
@@ -402,7 +410,7 @@ const wornGood = computed(() => advice.value?.lines.filter((l) => l.wanted).leng
           <div class="mb-1 font-medium tracking-wide text-darker uppercase">{{ t('Held, better than this one') }}</div>
           <div v-for="(x, k) in stock" :key="k" class="mb-2 rounded-lg border border-accent/30 bg-accent/5 p-2 last:mb-0">
             <div class="flex items-start gap-2">
-              <img v-if="itemIcon(itemInfo(x.s.item)?.icon)" :src="itemIcon(itemInfo(x.s.item)?.icon)!" alt="" class="size-8 shrink-0 rounded-sm ring-1 ring-light" draggable="false" />
+              <ItemTile :slot-item="{ ...x.s, enchant: 0, amount: 1 }" :size="32" />
               <div class="min-w-0 flex-1">
                 <div class="flex items-center gap-2">
                   <span :class="['truncate font-medium', gradeClass(itemInfo(x.s.item)?.grade ?? 11)]"><template v-if="x.s.enchant">+{{ x.s.enchant }} </template>{{ name(x.s) }}</span>
