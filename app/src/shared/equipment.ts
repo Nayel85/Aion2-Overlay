@@ -21,6 +21,7 @@
  * (Endurance 0x1BD 2.7%, Natural MP Regen 0xC8 20).
  */
 import { ITEMS } from './items.ts'
+import { SHEET_TABLES } from './sheetTables.ts'
 import { SKILLS } from './skills.ts'
 import { STONES } from './stones.ts'
 
@@ -189,13 +190,11 @@ export function soulLine(code: number, value: number, range?: Record<string, [nu
 }
 
 /**
- * An Arcana's own stats, by code: the game's names, seen on Nayoul's Vigor set (Bell: Justice 16,
- * Compass: Freedom 15, Mirror: Illusion 16, Parchment: Life 12, Chalice: Time 21). Death, Destiny,
- * Destruction, Space and Wisdom not seen yet: told by their number.
+ * An Arcana's own stats, by code: the god stats (7 Justice [Nezekan] to 18 Darkness [Azphel]), named
+ * by the game's stat table (sheetTables); one not in it told by its number.
  */
-const ARCANA_STATS: Record<number, string> = { 0x07: 'Justice [Nezekan]', 0x08: 'Freedom [Vaizel]', 0x09: 'Illusion [Kaisinel]', 0x0a: 'Life [Yustiel]', 0x0b: 'Time [Siel]' }
 export function arcanaStatLine(code: number, value: number): StatLine {
-  return { label: ARCANA_STATS[code] ?? `Stat 0x${code.toString(16)}`, value: String(value) }
+  return { label: SHEET_TABLES.stats[code]?.[0] ?? `Stat 0x${code.toString(16)}`, value: String(value) }
 }
 
 /** A skill an equipment raises: its name and "Lv. +1". */

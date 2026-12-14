@@ -11,6 +11,12 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.3.42',
+    items: [
+      "Arcana: every god stat is named (Destruction, Death, Wisdom, Destiny, Space... showed as Stat 0x...).",
+    ],
+  },
+  {
     version: '0.3.41',
     items: [
       "Inventory: Damage Boost lines read right (they showed 0x1c), as do Critical, Back and Front Attack Damage Boost and Move Speed.",
