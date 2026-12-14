@@ -14,7 +14,7 @@ import { SOUL_SKILL_WEIGHT, STAT_CODES, soulRate, type ItemDetails } from './equ
 import type { SlotItem } from './inventory.ts'
 import { itemInfo } from './itemInfo.ts'
 import { SKILLS } from './skills.ts'
-import { WANTED_SHARE, WANTED_SKILL_SHARE, skillGuide, slotLines, slotSkills, slotStones, slotTheostones, specPicks, specSlots, type SkillKind, type TargetLevel } from './classBuilds.ts'
+import { WANTED_SHARE, WANTED_SKILL_SHARE, skillGuide, slotItems, slotLines, slotSkills, slotStones, slotTheostones, specPicks, specSlots, type SkillKind, type TargetLevel } from './classBuilds.ts'
 
 const root = (id: number): number => Math.floor(id / 10_000) * 10_000
 /** A skill's name, by any of its forms' ids (their root: a multiple of 10,000). */
@@ -61,6 +61,8 @@ export type GearNote =
   | { k: 'enchant'; at: number; max: number }
   | { k: 'amplify'; at: number; max: number }
   | { k: 'bind'; rate: number }
+  /** An Arcana out of the set the best wear (its set effect lost), and that set with their share. */
+  | { k: 'arcanaSet'; set: string | null; best: string; share: number }
   /** An Arcana below Unique: a Unique of its slot goes further (+5). */
   | { k: 'arcanaGrade' }
   /** An Arcana's skills the best do not carry there, and those a better card would. */
@@ -70,7 +72,7 @@ export type GearNote =
   /** Soul Fuse open, and the stat to aim the new line at. */
   | { k: 'fuse'; kina: number; stones: number; stone: string; to: string | null }
 /** The order they are listed in: what moves the piece most first. */
-const ORDER: GearNote['k'][] = ['arcanaGrade', 'arcanaWeak', 'arcanaLevel', 'enchant', 'reroll', 'bind', 'fuse', 'amplify', 'theostone', 'stonesEmpty', 'stone']
+const ORDER: GearNote['k'][] = ['arcanaSet', 'arcanaGrade', 'arcanaWeak', 'arcanaLevel', 'enchant', 'reroll', 'bind', 'fuse', 'amplify', 'theostone', 'stonesEmpty', 'stone']
 /** A stat the piece can draw: its value at the most, the share of the best who carry it there, its chance a Sync. */
 export interface PossibleStat {
   stat: string
@@ -158,7 +160,9 @@ export function pieceAdvice(className: string | null, slot: number, item: SlotIt
   let nextStat = 0
   let nextSkill = 0
   if (isArcana(item.item)) {
-    // A card is as the best have it only at Unique, +5, every skill one they carry there.
+    // A card is as the best have it only in their set, at Unique, +5, every skill one they carry there.
+    const best = bestArcanaSet(className, arcanaSlot(item.item))
+    if (best && arcanaSet(item.item) !== best.set) notes.push({ k: 'arcanaSet', set: arcanaSet(item.item), best: best.set, share: best.share })
     if ((itemInfo(item.item)?.grade ?? 0) < 41) notes.push({ k: 'arcanaGrade' })
     const weak = lines.filter((l) => l.skill !== null && !l.wanted).map((l) => l.skill!)
     if (weak.length) notes.push({ k: 'arcanaWeak', skills: weak, wanted: missingSkills.map((m) => m.skill) })
@@ -268,6 +272,38 @@ export const arcanaSlot = (item: number): number => 40 + (Math.floor(item / 100_
 export function cardScore(className: string | null, item: SlotItem): number {
   const wanted = slotSkills(className, arcanaSlot(item.item))
   return (item.skills ?? []).reduce((n, [skill, levels]) => n + levels * (wanted.find((s) => s.skill === root(skill))?.share ?? 0), 0)
+}
+
+/** An Arcana's set, from its name ("Chalice of Vigor": Vigor); its set effect comes with more cards of it worn. */
+export const arcanaSet = (item: number): string | null => itemInfo(item)?.name.match(/ of (.+)$/)?.[1] ?? null
+/**
+ * The set most of the best wear on a slot, when most do. They mix sets for their effects, slot by
+ * slot: the Clerics Vigor but on the Bell (Magic, 86%), the Rangers Vigor on Chalice and Parchment
+ * and Magic on the other three (Shugo.GG, 2026-11-16).
+ */
+export function bestArcanaSet(className: string | null, slot: number): { set: string; share: number } | null {
+  const by = new Map<string, number>()
+  for (const { item, share } of slotItems(className, slot)?.items ?? []) {
+    const set = arcanaSet(item)
+    if (set) by.set(set, (by.get(set) ?? 0) + share)
+  }
+  const [best] = [...by].sort((a, b) => b[1] - a[1])
+  return best && best[1] >= 0.5 ? { set: best[0], share: best[1] } : null
+}
+/** Why a card held beats the one worn: the best's set, a higher grade (it goes further), more wanted skill levels, a higher god stat. */
+export type CardVerdict = 'set' | 'grade' | 'skills' | 'stat'
+export function cardVerdict(className: string | null, candidate: SlotItem, worn: SlotItem): CardVerdict | null {
+  const best = bestArcanaSet(className, arcanaSlot(worn.item))?.set
+  if (best) {
+    const inSet = (s: SlotItem): boolean => arcanaSet(s.item) === best
+    if (inSet(candidate) !== inSet(worn)) return inSet(candidate) ? 'set' : null
+  }
+  const grade = (s: SlotItem): number => itemInfo(s.item)?.grade ?? 0
+  if (grade(candidate) !== grade(worn)) return grade(candidate) > grade(worn) ? 'grade' : null
+  const score = cardScore(className, candidate) - cardScore(className, worn)
+  if (Math.abs(score) > 1e-9) return score > 0 ? 'skills' : null
+  const god = (s: SlotItem): number => (s.stats ?? []).reduce((n, [, v]) => n + v, 0)
+  return god(candidate) > god(worn) ? 'stat' : null
 }
 
 /**

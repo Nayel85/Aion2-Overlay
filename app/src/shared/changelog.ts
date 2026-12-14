@@ -11,6 +11,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.3.43',
+    items: [
+      "Skills: a speciality you pick in game shows at once on the Skills and Inventory pages, no zone change needed.",
+      "Arcana: the guide compares cards by the set the best wear on each slot (Vigor, Magic on the Bell...), then grade, wanted skills and god stat, and shows the best card held.",
+      "Arcana: a card's set and god stat are shown; common cards lose their frame.",
+    ],
+  },
+  {
     version: '0.3.42',
     items: [
       "Arcana: every god stat is named (Destruction, Death, Wisdom, Destiny, Space... showed as Stat 0x...).",

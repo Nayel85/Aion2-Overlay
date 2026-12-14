@@ -72,7 +72,29 @@ function store(owner: string, part: CharSheet): void {
   sheets = { ...sheets, [owner]: { ...sheets[owner], ...part } }
   file.save(() => sheets)
   // Its code can be copied now: the Characters page shows its button.
-  if (part.stats) broadcast('charsheet:changed', charSheets.seen())
+  // Its code can be copied now (the Characters page); its specialities changed (the Skills and Inventory pages).
+  if (part.stats || part.specialities) broadcast('charsheet:changed', charSheets.seen())
+}
+
+/**
+ * A speciality picked in game (`07 39`): its slots set in the list last read (held or kept), the
+ * others as they were. Kept at once while you play: no login's parts are waiting for their owner.
+ */
+function pickSpeciality(skill: number, slots: [number, number][], at: number): void {
+  if (!owner) return
+  const list = (held?.owner === owner ? held.part.specialities : undefined) ?? sheets[owner]?.specialities
+  if (!list) return
+  const was = list.list.find((s) => s.skill === skill)?.slots ?? []
+  const set = new Map(was)
+  for (const [slot, id] of slots) {
+    if (id) set.set(slot, id)
+    else set.delete(slot)
+  }
+  const picked = { skill, slots: [...set].sort((a, b) => a[0] - b[0]) as [number, number][] }
+  const part = { specialities: { at, list: [...list.list.filter((s) => s.skill !== skill), picked] } }
+  if (held?.owner === owner) keep(part)
+  else store(owner, part)
+  log(`character sheet: speciality ${slots.map(([slot, id]) => `${skill} slot ${slot} = ${id}`).join(', ')}`)
 }
 
 export const charSheets = {
@@ -136,6 +158,8 @@ export function startCharSheets(): void {
         return keep({ skills: { at, list: ev.skills } })
       case 'specialities':
         return keep({ specialities: { at, list: ev.specialities } })
+      case 'speciality':
+        return pickSpeciality(ev.skill, ev.slots, at)
       case 'titles':
         return keep({ titles: { at, owned: ev.owned, worn: ev.worn } })
       case 'genus':

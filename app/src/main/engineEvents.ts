@@ -115,6 +115,7 @@ export type EngineEvents = {
     | { ts?: number; part: 'stats'; stats: [number, number][] }
     | { ts?: number; part: 'skills'; skills: SheetSkill[] }
     | { ts?: number; part: 'specialities'; specialities: { skill: number; slots: [number, number][] }[] }
+    | { ts?: number; part: 'speciality'; skill: number; slots: [number, number][] }
     | { ts?: number; part: 'titles'; owned: number[]; worn: [number, number][] }
     | { ts?: number; part: 'genus'; preset: number; boards: SheetGenus[] }
     | { ts?: number; part: 'combatPower'; value: number }

@@ -16,6 +16,10 @@ pub const OP_SKILLS: [u8; 2] = [0x00, 0x51];
 /// Your skills' specialities (`00 39 <n u8> n × (<skill u32> <m u8> m × (<slot u8> <speciality
 /// u32>))`, 0 for a slot left empty): on every zone entry.
 pub const OP_SPECIALITIES: [u8; 2] = [0x00, 0x39];
+/// A speciality set as you pick it (`07 39 <skill u32> <m u8> m × (<slot u8> <speciality u32>)`):
+/// the slots changed only, 0 for one emptied. Nayel's 2026-12-14 log: Skill 13100000's slot 1 set to
+/// 13100010, then to 13100020, its slot 2 left as it was.
+pub const OP_SPECIALITY_SET: [u8; 2] = [0x07, 0x39];
 /// Your titles (`79 56 <n varint> n × <title u32> <m u8> m × (<category u8> <title u32>)`): the
 /// ones you have, then the one worn in each category (1 Attack, 2 Defense, 3 Etc). As you log in.
 pub const OP_TITLES: [u8; 2] = [0x79, 0x56];
@@ -134,6 +138,15 @@ pub fn specialities(frame: &[u8]) -> Option<Vec<(u32, Vec<(u8, u32)>)>> {
         out.push((skill, picked));
     }
     (pos == b.len()).then_some(out)
+}
+
+/// A speciality picked: (skill, [(slot, speciality)]), 0 for a slot emptied.
+pub fn speciality_set(frame: &[u8]) -> Option<(u32, Vec<(u8, u32)>)> {
+    let b = body(frame, OP_SPECIALITY_SET)?;
+    let skill = u32_at(b, 0)?;
+    let m = *b.get(4)?;
+    let slots: Option<Vec<(u8, u32)>> = (0..usize::from(m)).map(|i| Some((*b.get(5 + i * 5)?, u32_at(b, 6 + i * 5)?))).collect();
+    (5 + usize::from(m) * 5 == b.len()).then_some((skill, slots?))
 }
 
 #[derive(Debug, Clone, PartialEq, Default)]

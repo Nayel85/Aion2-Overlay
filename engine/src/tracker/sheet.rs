@@ -26,6 +26,11 @@ impl Tracker {
                     (self.emit)(json!({ "type": "sheet", "ts": ts, "part": "specialities", "specialities": picked }));
                 }
             }
+            p::OP_SPECIALITY_SET => {
+                if let Some((skill, slots)) = p::speciality_set(f) {
+                    (self.emit)(json!({ "type": "sheet", "ts": ts, "part": "speciality", "skill": skill, "slots": slots }));
+                }
+            }
             p::OP_COMBAT_POWER => {
                 if let Some(value) = p::combat_power(f) {
                     (self.emit)(json!({ "type": "sheet", "ts": ts, "part": "combatPower", "value": value }));

@@ -13,7 +13,7 @@ import { itemIcon, itemInfo, plainName } from '@shared/sessions.ts'
 import { arcanaStatLine, baseLines, soulLine, soulRate, statLabel, statValue, stoneLine, stoneValue, theostoneOf, type ItemDetails } from '@shared/equipment.ts'
 import { STAT_CODES } from '@shared/equipment.ts'
 import { PLACES, type SlotItem } from '@shared/inventory.ts'
-import { isArcana, pieceAdvice, skillName, stockVerdict, type GearNote } from '@shared/build.ts'
+import { arcanaSet, arcanaSlot, cardVerdict, isArcana, pieceAdvice, skillName, stockVerdict, type CardVerdict, type GearNote } from '@shared/build.ts'
 import { BUILDS_SOURCE, classBuild, skillGuide, slotItems, slotStones, WANTED_SHARE } from '@shared/classBuilds.ts'
 import { uselessStats, type CombatProfile } from '@shared/combatProfile.ts'
 
@@ -128,6 +128,7 @@ const levelOf = (skill: number): string => {
 function actionText(n: GearNote): string {
   switch (n.k) {
     case 'enchant': return t('Enchant: +{at} → +{max}', { at: n.at, max: n.max })
+    case 'arcanaSet': return t('Not {best}: the best wear that set here ({share})', { best: n.best, share: pct(n.share) })
     case 'arcanaGrade': return t('Not Unique: a Unique goes to +5')
     case 'arcanaWeak': return t('Of no use here: {list}', { list: n.skills.map(skillName).join(', ') })
     case 'arcanaLevel': return t('Enhance +{at} → +{max}: {xp} XP', { at: n.at, max: n.max, xp: n.xp.toLocaleString('en-US') })
@@ -158,10 +159,36 @@ function actionDetail(n: GearNote): string {
 
 const showPossible = ref(false)
 
-/** What they hold of the same kind that would do better. */
+/** Why a held card beats the worn one. */
+const CARD_REASON: Record<CardVerdict, string> = {
+  set: 'Of the set the best wear: wear it instead',
+  grade: 'A higher grade: it goes further once enhanced',
+  skills: 'More skill levels the best want here: wear it instead',
+  stat: 'A higher god stat: wear it instead',
+}
+/** What they hold of the same kind that would do better: an Arcana, a card of its slot. */
 const stock = computed(() => {
   const worn = props.item
   const wd = d.value
+  if (worn && arcana.value) {
+    // The best card held of its slot alone: the one no other held beats.
+    const cards = props.held.filter(({ s }) => isArcana(s.item) && arcanaSlot(s.item) === arcanaSlot(worn.item) && cardVerdict(props.className, s, worn))
+    const top = cards.reduce<(typeof cards)[number] | null>((b, c) => (!b || cardVerdict(props.className, c.s, b.s) ? c : b), null)
+    return (top ? [top] : []).flatMap(({ s, place }) => {
+      const verdict = cardVerdict(props.className, s, worn)
+      if (!verdict) return []
+      const a = pieceAdvice(props.className, props.slot, s, null, useless.value)
+      return [{
+        s,
+        place: PLACES.find((p) => p.id === place)?.label ?? place,
+        verdict,
+        card: { reason: CARD_REASON[verdict], set: arcanaSet(s.item), stats: (s.stats ?? []).map(([code, value]) => arcanaStatLine(code, value)) },
+        level: null as number | null | undefined,
+        good: a.lines.filter((l) => l.wanted).length,
+        lines: a.lines.map((l) => ({ ...l, label: l.skill !== null ? skillName(l.skill) : t(statLabel(l.stat!)), shown: `+${l.value}` })),
+      }]
+    })
+  }
   if (!worn || !wd?.kind) return []
   return props.held.flatMap(({ s, place }) => {
     const hd = details.value.get(s.item)
@@ -173,6 +200,7 @@ const stock = computed(() => {
       s,
       place: PLACES.find((p) => p.id === place)?.label ?? place,
       verdict,
+      card: null,
       level: hd.itemLevel,
       good: a.lines.filter((l) => l.wanted).length,
       lines: a.lines.map((l) => ({
@@ -219,7 +247,8 @@ const wornGood = computed(() => advice.value?.lines.filter((l) => l.wanted).leng
           <div class="mb-1 font-medium tracking-wide text-darker uppercase">{{ t('Base stats') }}</div>
           <div v-for="l in base" :key="l.label" class="flex justify-between tabular-nums"><span>{{ t(l.label) }}</span><span>{{ l.value }}</span></div>
         </div>
-        <div v-if="arcanaStats.length">
+        <div v-if="arcanaStats.length || (arcana && item)">
+          <div v-if="arcana && item && arcanaSet(item.item)" class="flex justify-between"><span>{{ t('Set') }}</span><span>{{ arcanaSet(item.item) }}</span></div>
           <div v-for="(l, i) in arcanaStats" :key="i" class="flex justify-between tabular-nums"><span>{{ t(l.label) }}</span><span>{{ l.value }}</span></div>
         </div>
 
@@ -380,10 +409,14 @@ const wornGood = computed(() => advice.value?.lines.filter((l) => l.wanted).leng
                   <span class="ml-auto shrink-0 rounded bg-dark px-1.5 text-[10px] text-darker">{{ t(x.place) }}</span>
                 </div>
                 <div class="text-accent">
-                  <template v-if="arcana">{{ t('Better: wear it instead') }}</template>
+                  <template v-if="x.card">{{ t(x.card.reason) }}</template>
                   <template v-else>{{ x.verdict === 'base' ? t('A better base: transfer your piece onto it') : t('Better lines: transfer them to your piece') }}</template>
                 </div>
-                <div class="text-[10px] text-darker">
+                <div v-if="x.card" class="text-[10px] text-darker">
+                  <template v-if="x.card.set">{{ t('Set: {set}', { set: x.card.set }) }}</template>
+                  <template v-for="(l, i) in x.card.stats" :key="i"> · {{ t(l.label) }} {{ l.value }}</template>
+                </div>
+                <div v-else class="text-[10px] text-darker">
                   <template v-if="x.verdict === 'base' && x.level">{{ t('Item Level {a}, against {b} worn', { a: x.level, b: d?.itemLevel ?? '?' }) }}</template>
                   <template v-else>{{ t('{a} wanted lines, against {b} worn', { a: x.good, b: wornGood }) }}</template>
                 </div>

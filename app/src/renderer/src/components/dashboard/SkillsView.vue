@@ -13,7 +13,7 @@ import { useStored } from '@/lib/now.ts'
 import { t } from '@/lib/i18n.ts'
 import { bridge } from '@/lib/bridge.ts'
 import { useApp } from '@/stores/app.ts'
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import type { CharSheet } from '@shared/charSheet.ts'
 import { skillAdvice, skillName, type SkillAdvice, type SkillDetails, type SpecStep } from '@shared/build.ts'
 import { BUILDS_SOURCE, classBuild, skillGuide, specPicks, specSlots } from '@shared/classBuilds.ts'
@@ -36,6 +36,12 @@ watch(
   },
   { immediate: true },
 )
+// A speciality picked in game: read again.
+const offSheet = bridge().on('charsheet:changed', () => {
+  const id = picked.value?.[0]
+  if (id) void bridge().invoke('charsheet:get', id).then((s) => picked.value?.[0] === id && (sheet.value = s))
+})
+onBeforeUnmount(offSheet)
 const info = ref(new Map<number, SkillDetails | null>())
 watch(
   className,

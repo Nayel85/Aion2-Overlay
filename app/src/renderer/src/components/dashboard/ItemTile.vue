@@ -21,6 +21,8 @@ const tone = computed(() => {
   if (g >= 41) return 'bg-gradient-to-b from-yellow/45 to-yellow/10 ring-yellow/50'
   if (g >= 31) return 'bg-gradient-to-b from-blue/45 to-blue/10 ring-blue/50'
   if (g >= 21) return 'bg-gradient-to-b from-green/40 to-green/10 ring-green/40'
+  // A common Arcana as the game shows it: the card alone, no frame (its art has its own).
+  if (info.value?.kind === 'arcana') return 'ring-transparent'
   return 'bg-gradient-to-b from-light/40 to-dark/40 ring-light'
 })
 const px = computed(() => `${props.size ?? 52}px`)

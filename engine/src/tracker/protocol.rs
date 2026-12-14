@@ -823,6 +823,9 @@ mod tests {
         let earth = skills.iter().find(|s| s.skill == 17_010_000).unwrap();
         assert_eq!((earth.level, earth.base_level), (14, 10));
 
+        // Nayel's 2026-12-14 pick: Skill 13100000's slot 1 to 13100020.
+        assert_eq!(speciality_set(&sheet(OP_SPECIALITY_SET, "e0e3c7000101f4e3c700")), Some((13_100_000, vec![(1, 13_100_020)])));
+        assert_eq!(speciality_set(&sheet(OP_SPECIALITY_SET, "e0e3c7000101f4e3c7")), None);
         let picked = specialities(&sheet(OP_SPECIALITIES, include_str!("testdata/sheet-specialities-nayel.hex"))).unwrap();
         let earth = &picked.iter().find(|p| p.0 == 17_010_000).unwrap().1;
         assert_eq!(earth, &vec![(1, 17_010_040), (2, 17_010_020)]);

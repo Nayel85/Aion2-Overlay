@@ -233,6 +233,12 @@ onMounted(async () => {
   arrivals.value = await bridge().invoke('inventory:arrivals')
 })
 onBeforeUnmount(() => off?.())
+// A speciality picked in game: the worn's sheet read again.
+const offSheet = bridge().on('charsheet:changed', () => {
+  const id = view.value.place === 'worn' ? picked.value?.[0] : null
+  if (id) void bridge().invoke('charsheet:get', id).then((s) => picked.value?.[0] === id && (sheet.value = s))
+})
+onBeforeUnmount(offSheet)
 /** The picked character's, the latest first, each item named. */
 const recent = computed(() =>
   arrivals.value
