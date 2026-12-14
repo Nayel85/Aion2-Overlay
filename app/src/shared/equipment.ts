@@ -24,12 +24,21 @@ import { ITEMS } from './items.ts'
 import { SKILLS } from './skills.ts'
 import { STONES } from './stones.ts'
 
-/** The game's stat codes, by questlog's stat ids. */
+/**
+ * The game's stat codes, by questlog's stat ids. 0x1C, 0x2C, 0x66, 0xCD and 0x24D from the game's
+ * own stat table (sheetTables: AmplifyAllDamage...), 0x1C seen on Nayel's guard (554 = Damage
+ * Boost's most, 5.54%; 2026-12-14).
+ */
 export const STAT_CODES: Record<number, string> = {
   0x1: 'str',
   0x5: 'agi',
   0x6: 'wis',
+  0x1c: 'amplifyalldamage',
   0x20: 'amplifyweapondamage',
+  0x2c: 'amplifycriticaldamage',
+  0x66: 'amplifybackattack',
+  0xcd: 'movespeed',
+  0x24d: 'amplifyfrontattack',
   0x26: 'criticaladddamage',
   0x62: 'backattackdamage',
   0x92: 'additionalhitrate',
@@ -104,12 +113,12 @@ const STATS: Record<string, { label: string; pct?: boolean }> = {
   restoration: { label: 'Restoration' },
   combatspeed: { label: 'Combat Speed', pct: true },
   weaponaccuracy: { label: 'Accuracy' },
-  amplifyalldamage: { label: 'Damage Amplification', pct: true },
+  amplifyalldamage: { label: 'Damage Boost', pct: true },
   amplifyweapondamage: { label: 'Weapon Damage Boost', pct: true },
   additionalhitrate: { label: 'Multi-hit Chance', pct: true },
-  amplifycriticaldamage: { label: 'Critical Damage Amplification', pct: true },
-  amplifybackattack: { label: 'Back Attack Amplification', pct: true },
-  amplifyfrontattack: { label: 'Front Attack Amplification', pct: true },
+  amplifycriticaldamage: { label: 'Critical Damage Boost', pct: true },
+  amplifybackattack: { label: 'Back Attack Damage Boost', pct: true },
+  amplifyfrontattack: { label: 'Front Attack Damage Boost', pct: true },
   movespeed: { label: 'Movement Speed', pct: true },
 }
 /** A stat's name as the game writes it, by questlog's id (an unknown one as it is). */

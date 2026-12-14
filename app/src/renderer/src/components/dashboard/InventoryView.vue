@@ -59,6 +59,14 @@ const placeOptions = computed(() => PLACES.map((p) => ({ id: p.id, label: p.labe
 const chosen = ref(1)
 const className = computed(() => (picked.value ? (store.characters[picked.value[0]]?.className ?? null) : null))
 const sheet = ref<CharSheet | null>(null)
+/**
+ * What their boss fights say of crit and Accuracy: the stats not worth taking (shared/combatProfile.ts). Above the watch
+ * below, which sets them at once: declared after it, its first run threw and the card stayed empty
+ * until another character or place was picked.
+ */
+const profile = ref<CombatProfile | null>(null)
+const profileLoading = ref(false)
+const useless = computed(() => uselessStats(profile.value))
 watch(
   () => (view.value.place === 'worn' ? (picked.value?.[0] ?? null) : null),
   async (id) => {
@@ -74,10 +82,6 @@ watch(
   },
   { immediate: true },
 )
-/** What their boss fights say of crit and Accuracy: the stats not worth taking (shared/combatProfile.ts). */
-const profile = ref<CombatProfile | null>(null)
-const profileLoading = ref(false)
-const useless = computed(() => uselessStats(profile.value))
 /** Each worn piece's details (questlog's), for the count of things to do on it. */
 const wornDetails = ref(new Map<number, ItemDetails | null>())
 watch(

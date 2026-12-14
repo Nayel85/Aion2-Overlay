@@ -11,6 +11,13 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.3.41',
+    items: [
+      "Inventory: Damage Boost lines read right (they showed 0x1c), as do Critical, Back and Front Attack Damage Boost and Move Speed.",
+      "Inventory: the \"On bosses\" card and the character sheet load as the page opens, no longer only after picking another character.",
+    ],
+  },
+  {
     version: '0.3.40',
     items: [
       "Daevanion: a new page (Records) shows your boards as in the game, the points left, and the nodes to take or give back, from the top players' boards on shugo.gg.",
