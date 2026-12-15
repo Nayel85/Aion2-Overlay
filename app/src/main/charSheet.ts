@@ -268,8 +268,8 @@ export function startCharSheets(): void {
         return keep({ daevanionNodes: { at, boards: ev.boards } })
       case 'daevanionPoints':
         return keep({ daevanionPoints: { at, spent: ev.spent } })
-      case 'daevanionLeft':
-        return keep({ daevanionLeft: { at, left: ev.left } })
+      case 'daevanionEarned':
+        return keep({ daevanionEarned: { at, earned: ev.earned } })
     }
   })
 }

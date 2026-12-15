@@ -62,8 +62,8 @@ export interface CharSheet {
   daevanionNodes?: { at: number; boards: { board: number; nodes: number[] }[] }
   /** The points spent from each pool (1 the white boards', 2 Ariel's, 3 Azphel's), as last told. */
   daevanionPoints?: { at: number; spent: [pool: number, points: number][] }
-  /** The points left to spend, told right after the points spent. */
-  daevanionLeft?: { at: number; left: number }
+  /** The points each pool earned from its crystals (DAEVANION_BASE more for its total), as last told. */
+  daevanionEarned?: { at: number; earned: [pool: number, points: number][] }
   /**
    * The skill profiles (1 to 3) as each was last seen: its skills and the stigma points spent there.
    * The game sends a profile's skills only as you switch to it (`90 E2`, then `00 51`, `05 51`) and

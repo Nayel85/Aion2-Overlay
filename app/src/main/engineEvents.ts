@@ -121,7 +121,7 @@ export type EngineEvents = {
     | { ts?: number; part: 'combatPower'; value: number }
     | { ts?: number; part: 'daevanionNodes'; boards: { board: number; nodes: number[] }[] }
     | { ts?: number; part: 'daevanionPoints'; spent: [pool: number, points: number][] }
-    | { ts?: number; part: 'daevanionLeft'; left: number }
+    | { ts?: number; part: 'daevanionEarned'; earned: [pool: number, points: number][] }
     | { ts?: number; part: 'skillProfile'; profile: number }
     | { ts?: number; part: 'skillLevel'; skill: number; level: number; baseLevel: number }
     | { ts?: number; part: 'skillPoints'; spent: [number, number][] }

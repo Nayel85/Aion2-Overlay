@@ -800,8 +800,11 @@ mod tests {
     #[test]
     fn daevanion_points_and_nodes() {
         assert_eq!(daevanion_points(&frame(OP_DAEVANION_POINTS, &hex("05017f01020000032400040000050000"))), Some(vec![(1, 383), (2, 0), (3, 36), (4, 0), (5, 0)]));
-        assert_eq!(daevanion_left(&frame(OP_DAEVANION_LEFT, &hex("c8090000c9090000"))), Some(1));
-        assert_eq!(daevanion_left(&frame(OP_DAEVANION_LEFT, &hex("c9090000c9090000"))), Some(0));
+        assert_eq!(daevanion_earned(&frame(OP_DAEVANION_EARNED, &hex("05010101020000032400040000050000"))), Some(vec![(1, 257), (2, 0), (3, 36), (4, 0), (5, 0)]));
+        // Nayel's `33 36` (2026-12-15 13:13): the two lists of three before are not the points.
+        let me = frame(OP_SELF, &hex("c9445f81e32b37054e6179656c19051e000000 037e010102ff0003000000 03b40002ed000300000000 05018201020000032400040000050000050100010200000324000400000500000501"));
+        let (spent, earned) = daevanion_in_self(&me).unwrap();
+        assert_eq!((spent[0], earned[0], earned[2]), ((1, 386), (1, 256), (3, 36)));
         let nodes = daevanion_nodes(&frame(OP_DAEVANION_NODES, &hex("02 47000000 02 e1d50a00 91d50a00 48000000 01 2c71e204"))).unwrap();
         assert_eq!(nodes, vec![(71, vec![710113, 710033]), (72, vec![0x04e2712c])]);
         assert_eq!(daevanion_nodes(&frame(OP_DAEVANION_NODES, &hex("01 47000000 02 e1d50a00"))), None);

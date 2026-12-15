@@ -5,6 +5,12 @@
  *
  * Which icon each skill has is A2Tools DPS Meter's table (src/data/skill_icons.json, copied to
  * src/shared/skillIcons.json: the first four digits of a skill's code -> the game's icon file).
+ * Its entries for the class skills are checked against NCSoft's own: the official site's character
+ * equipment page (aion2.plaync.com/api/character/equipment) lists every skill of the class with its
+ * icon. Eight entries were wrong there (Earth Punishment had a plant, Chanter's Onslaught, Impactful
+ * Crush and Dark Crush a Templar's...) and are corrected (2026-12-15): copying A2Tools' table again
+ * would bring them back. MetaBot's skill pages are no reference: several of their icons are their
+ * neighbour's (Absolution shown with Voice of Doom's).
  * The images are the game's own, from its asset CDN; they are bundled so the app makes no
  * requests. Needs ImageMagick (`magick`) to shrink them. Images already present are kept unless
  * --force; re-run when the table is updated.

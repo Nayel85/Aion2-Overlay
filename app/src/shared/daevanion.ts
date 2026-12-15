@@ -69,6 +69,12 @@ export const KINA_PER_POINT = 500
 export const boardPool = (board: number): 1 | 2 | 3 => (board % 10 === 5 ? 2 : board % 10 === 6 ? 3 : 1)
 export type PoolId = 1 | 2 | 3
 export const POOLS: PoolId[] = [1, 2, 3]
+/**
+ * Each pool's points besides those its crystals earned (the game tells only these, `2F E2`): the white
+ * boards' 136, as Nayel's 248 earned for 384 in all, Nayoul's 190 for 326 and Nayell's 180 for 316
+ * (level 45 all three; 2026-12-15). A pool's points: these plus the earned.
+ */
+export const DAEVANION_BASE: Record<PoolId, number> = { 1: 136, 2: 0, 3: 0 }
 
 export type DaevMode = 'pve' | 'pvp'
 /** What each pool is for: the white boards your choice (PvE by default), Ariel the bosses', Azphel PvP. */

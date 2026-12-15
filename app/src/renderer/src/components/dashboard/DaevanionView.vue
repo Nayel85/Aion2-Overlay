@@ -19,7 +19,7 @@ import { skillName } from '@shared/build.ts'
 import { levelsByRoot, skillRoot } from '@shared/skillId.ts'
 import { skillGuide } from '@shared/classBuilds.ts'
 import {
-  boardEffect, boardPool, defaultWeights, nodePick, nodeWorth, parseEffect, pickPlayers, PICKS_SOURCE, plan, poolMode, POOLS, skillWorth, spentBy,
+  boardEffect, boardPool, DAEVANION_BASE, defaultWeights, nodePick, nodeWorth, parseEffect, pickPlayers, PICKS_SOURCE, plan, poolMode, POOLS, skillWorth, spentBy,
   type DaevanionMap, type DaevMode, type DaevNode, type PoolId,
 } from '@shared/daevanion.ts'
 
@@ -81,11 +81,15 @@ const open = computed(() => source.value?.open ?? new Set<number>())
 const points = computed<Record<PoolId, { spent: number; left: number }>>(() => {
   const counted = map.value ? spentBy(map.value, open.value) : { 1: 0, 2: 0, 3: 0 }
   const told = sheet.value?.daevanionPoints
-  // The points left are not shown: the pair read for them (`1D 56`) held on Nayel but told a friend's
-  // character 23 left where the game said 0 (2026-12-15). Its raw pair is logged until it is understood.
-  const leftNow = 0
+  const earned = sheet.value?.daevanionEarned
   const spent = (pool: PoolId): number => told?.spent.find(([p]) => p === pool)?.[1] ?? counted[pool]
-  return { 1: { spent: spent(1), left: leftNow }, 2: { spent: spent(2), left: 0 }, 3: { spent: spent(3), left: 0 } }
+  // Left: the pool's total (its base and what its crystals earned) less the spent; none known before a login told it.
+  const left = (pool: PoolId): number => {
+    const got = earned?.earned.find(([p]) => p === pool)?.[1]
+    return got === undefined ? 0 : Math.max(0, DAEVANION_BASE[pool] + got - spent(pool))
+  }
+  const of = (pool: PoolId): { spent: number; left: number } => ({ spent: spent(pool), left: left(pool) })
+  return { 1: of(1), 2: of(2), 3: of(3) }
 })
 /** The points the game says are spent, against the open nodes': not the same, nodes changed since the list came. */
 const stale = computed(() => {
@@ -157,12 +161,20 @@ const boardCount = (id: number): { open: number; total: number; add: number; rem
 // ---- the grid ----------------------------------------------------------------------------------
 
 const GRADE_COLOR: Record<string, string> = { Common: '#c9ced6', Rare: '#4ea3ff', Legend: '#f0b232', Unique: '#c06bff' }
+/** A node's size and the gap between two (px), and the width every board is held to: 11 nodes of 60. */
+const GRID_CELL = 60
+const GRID_GAP = 6
+const GRID_WIDTH = 11 * GRID_CELL + 10 * GRID_GAP
 const grid = computed(() => {
   const b = board.value
   if (!b) return null
   const rows = b.nodes.map((n) => n.row)
   const cols = b.nodes.map((n) => n.col)
-  return { r0: Math.min(...rows), c0: Math.min(...cols), rows: Math.max(...rows) - Math.min(...rows) + 1, cols: Math.max(...cols) - Math.min(...cols) + 1 }
+  const span = { rows: Math.max(...rows) - Math.min(...rows) + 1, cols: Math.max(...cols) - Math.min(...cols) + 1 }
+  // Every board as wide as the four white ones (11 by 11, 60 px a node): Triniel's 13 and Ariel's and
+  // Azphel's 15 get smaller nodes, so the side panel stays beside them.
+  const cell = Math.min(GRID_CELL, Math.floor((GRID_WIDTH - (span.cols - 1) * GRID_GAP) / span.cols))
+  return { r0: Math.min(...rows), c0: Math.min(...cols), ...span, cell }
 })
 const skillIds = computed(() => new Map(skillGuide(className.value).map((g) => [skillName(g.skill).toLowerCase(), g.skill])))
 const nodeSkill = (n: DaevNode): number | null => {
@@ -255,7 +267,7 @@ const when = (at: number): string => dateTime(at)
               <span class="text-darker">{{ t(poolMode(pool, view.mode) === 'pve' ? 'PvE' : 'PvP') }}</span>
             </div>
             <div class="mt-1 text-xs text-darker">
-              {{ t('{spent} spent', { spent: points[pool].spent }) }}
+              {{ t('{spent} spent, {left} left', { spent: points[pool].spent, left: points[pool].left }) }}
             </div>
             <div class="mt-1 text-xs">
               <span v-if="gain(pool) !== null && gain(pool)! > 0.0005" class="text-green">{{ t('+{p} worth', { p: `${(gain(pool)! * 100).toFixed(1)}%` }) }}</span>
@@ -300,7 +312,7 @@ const when = (at: number): string => dateTime(at)
 
         <div class="flex flex-wrap items-start gap-4">
           <div class="rounded-xl border border-card bg-dark/50 p-3">
-            <div class="grid gap-1.5" :style="{ gridTemplateColumns: `repeat(${grid.cols}, 60px)`, gridTemplateRows: `repeat(${grid.rows}, 60px)` }">
+            <div class="grid gap-1.5" :style="{ gridTemplateColumns: `repeat(${grid.cols}, ${grid.cell}px)`, gridTemplateRows: `repeat(${grid.rows}, ${grid.cell}px)` }">
               <div
                 v-for="n in board.nodes"
                 :key="n.id"
@@ -317,12 +329,12 @@ const when = (at: number): string => dateTime(at)
                 }"
               >
                 <span class="flex items-center justify-center" :style="{ opacity: state(n) === 'remove' ? 0.35 : 1 }">
-                <svg v-if="n.type === 'Start'" viewBox="0 0 16 16" class="size-8" fill="#fff"><path d="M8 1.5 9.8 6h4.7l-3.8 2.9 1.5 4.6L8 10.7l-4.2 2.8 1.5-4.6L1.5 6h4.7z" /></svg>
-                <SkillIcon v-else-if="nodeSkill(n)" :code="nodeSkill(n)!" :size="46" />
+                <svg v-if="n.type === 'Start'" viewBox="0 0 16 16" :style="{ width: `${grid.cell / 2}px`, height: `${grid.cell / 2}px` }" fill="#fff"><path d="M8 1.5 9.8 6h4.7l-3.8 2.9 1.5 4.6L8 10.7l-4.2 2.8 1.5-4.6L1.5 6h4.7z" /></svg>
+                <SkillIcon v-else-if="nodeSkill(n)" :code="nodeSkill(n)!" :size="grid.cell - 14" />
                 <span v-else-if="n.type === 'SkillLevel'" class="text-xs">SK</span>
                 <span v-else class="flex flex-col items-center leading-tight" :style="{ color: GRADE_COLOR[n.grade] }">
-                  <span class="text-[11px]">{{ short(n) }}</span>
-                  <span class="text-[13px] text-default">{{ amountOf(n) }}</span>
+                  <span :class="grid.cell < GRID_CELL ? 'text-[9px]' : 'text-[11px]'">{{ short(n) }}</span>
+                  <span :class="['text-default', grid.cell < GRID_CELL ? 'text-[11px]' : 'text-[13px]']">{{ amountOf(n) }}</span>
                 </span>
                 </span>
                 <span v-if="state(n) === 'add'" class="absolute -right-1.5 -top-1.5 flex size-5 items-center justify-center rounded-full bg-green text-sm font-bold text-black">+</span>

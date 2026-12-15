@@ -38,10 +38,11 @@ pub const OP_DAEVANION_NODES: [u8; 2] = [0x26, 0xE2];
 /// four white boards', 2 Ariel's, 3 Azphel's. As you log in and with every node taken or given back
 /// (384, 381 then 384 again, a Legend node of 3 points given back and taken again).
 pub const OP_DAEVANION_POINTS: [u8; 2] = [0x2E, 0xE2];
-/// `1D 56 <u32> <u32>`: right after `2E E2`, the second less the first the points left to spend
-/// (2502/2505 with 3 given back, 2504/2505 with 1, 2505/2505 with none). The same opcode carries other
-/// pairs at other times: read only right after `2E E2`.
-pub const OP_DAEVANION_LEFT: [u8; 2] = [0x1D, 0x56];
+/// The points each Daevanion pool earned from its crystals (`2F E2`, as `2E E2`), as one is used: the
+/// white boards' 256 to 257 for the Daevanion Crystal Nayel bought and used (2026-12-15). At login,
+/// the same list follows the points spent in `33 36` (`daevanion_earned_in_self`). The white boards
+/// have `DAEVANION_BASE` more: Nayel 248 earned for 384 in all, Nayoul 190 for 326, Nayell 180 for 316.
+pub const OP_DAEVANION_EARNED: [u8; 2] = [0x2F, 0xE2];
 /// The skill profile switched to (`90 E2 00 00 02 <profile u8> 00 00`, 1 to 3): sent as you switch,
 /// right before that profile's skills (`00 51`) and points (`05 51`); not at login. Nayel's
 /// 2026-12-15 log: 1, 3, then 2.
@@ -71,12 +72,42 @@ pub fn daevanion_nodes(frame: &[u8]) -> Option<Vec<(u32, Vec<u32>)>> {
     (pos == b.len() && n > 0).then_some(out)
 }
 
+/// A list of pools (`<n u8> n × (<pool u8> <points u16>)`, pools 1 to n in order) at `at`: the list
+/// and where it ends.
+fn pools_at(b: &[u8], at: usize) -> Option<(Vec<(u8, u16)>, usize)> {
+    let n = *b.get(at)? as usize;
+    if !(1..=8).contains(&n) {
+        return None;
+    }
+    let out = (0..n)
+        .map(|i| Some((*b.get(at + 1 + 3 * i)?, u16_at(b, at + 2 + 3 * i)?)))
+        .collect::<Option<Vec<_>>>()?;
+    out.iter().enumerate().all(|(i, (pool, _))| usize::from(*pool) == i + 1).then_some((out, at + 1 + 3 * n))
+}
+
 /// The points spent from each pool: (pool, points).
 pub fn daevanion_points(frame: &[u8]) -> Option<Vec<(u8, u16)>> {
     let b = body(frame, OP_DAEVANION_POINTS)?;
-    let n = *b.first()? as usize;
-    let out = (0..n).map(|i| Some((*b.get(1 + 3 * i)?, u16_at(b, 2 + 3 * i)?))).collect::<Option<Vec<_>>>()?;
-    (b.len() == 1 + 3 * n && n > 0).then_some(out)
+    pools_at(b, 0).filter(|(_, end)| *end == b.len()).map(|(list, _)| list)
+}
+
+/// The points each pool earned from crystals, as one is used: (pool, points).
+pub fn daevanion_earned(frame: &[u8]) -> Option<Vec<(u8, u16)>> {
+    let b = body(frame, OP_DAEVANION_EARNED)?;
+    pools_at(b, 0).filter(|(_, end)| *end == b.len()).map(|(list, _)| list)
+}
+
+/// The points spent and earned from crystals in `33 36`, as you enter the world: two lists of the
+/// same five pools, one right after the other (Nayel's 2026-12-15 13:13: 386 then 256 for the white
+/// boards). Five exactly: earlier in the record two lists of three read as pools too (382/255/0 then
+/// 180/237/0), something else; the five held on all 33 records of the owner's three characters.
+pub fn daevanion_in_self(frame: &[u8]) -> Option<(Vec<(u8, u16)>, Vec<(u8, u16)>)> {
+    let b = body(frame, OP_SELF)?;
+    (0..b.len()).find_map(|at| {
+        let (spent, end) = pools_at(b, at).filter(|(l, _)| l.len() == 5)?;
+        let (earned, _) = pools_at(b, end).filter(|(l, _)| l.len() == 5)?;
+        Some((spent, earned))
+    })
 }
 
 /// A skill's level changed: (skill, level, base level).
@@ -98,13 +129,6 @@ pub fn skill_points(frame: &[u8]) -> Option<Vec<(u8, u16)>> {
     let n = *b.first()? as usize;
     let out = (0..n).map(|i| Some((*b.get(1 + 3 * i)?, u16_at(b, 2 + 3 * i)?))).collect::<Option<Vec<_>>>()?;
     (b.len() == 1 + 3 * n && n > 0).then_some(out)
-}
-
-/// The points left to spend: the pair's second less its first.
-pub fn daevanion_left(frame: &[u8]) -> Option<u32> {
-    let b = body(frame, OP_DAEVANION_LEFT)?;
-    let (now, max) = (u32_at(b, 0)?, u32_at(b, 4)?);
-    (b.len() == 8 && now <= max).then(|| max - now)
 }
 
 pub fn combat_power(frame: &[u8]) -> Option<u64> {

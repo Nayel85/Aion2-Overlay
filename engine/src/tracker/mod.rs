@@ -132,8 +132,6 @@ pub struct Tracker {
     pending_subscriptions: Option<(i64, Vec<(u32, u64)>)>,
     /// The login's Kina and bound Kina (`11 56`), the same way.
     pending_wallet: Option<(i64, Option<u64>, Option<u64>)>,
-    /// When `2E E2` last came: a `1D 56` right after it tells the Daevanion points left.
-    daevanion_points_at: i64,
     /// The balances (Oath Coins, Abyss Points) and the season's weekly progress a login said, told with the wallet.
     pending_balances: Vec<(u32, u64)>,
     pending_week: Option<u32>,
@@ -287,7 +285,6 @@ impl Tracker {
             pending_counter: Vec::new(),
             pending_subscriptions: None,
             pending_wallet: None,
-            daevanion_points_at: i64::MIN / 2,
             pending_balances: Vec::new(),
             pending_week: None,
             pending_depot: Vec::new(),
@@ -685,6 +682,12 @@ impl Tracker {
                     self.self_entity = Some(who.entity);
                     self.logged_in_at = ts;
                     self.character_seen(ts, who);
+                }
+                // Told after the character, so the app knows whose they are.
+                if let Some((spent, earned)) = p::daevanion_in_self(f) {
+                    let list = |l: &[(u8, u16)]| l.iter().map(|(pool, points)| json!([pool, points])).collect::<Vec<Value>>();
+                    (self.emit)(json!({ "type": "sheet", "ts": ts, "part": "daevanionPoints", "spent": list(&spent) }));
+                    (self.emit)(json!({ "type": "sheet", "ts": ts, "part": "daevanionEarned", "earned": list(&earned) }));
                 }
             }
             p::OP_SOUL => {

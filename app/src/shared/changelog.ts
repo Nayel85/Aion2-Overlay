@@ -11,6 +11,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.3.48',
+    items: [
+      "Daevanion: the points left are back, read from the game (the points your crystals earned, plus the base), so the plan uses your real total and a crystal used counts at once.",
+      "Skill icons: every class skill's icon checked against NCSoft's site (Absolution, Salvation, Earth Punishment, Chanter's attacks and more were wrong).",
+      "Daevanion: the larger boards (Triniel, Ariel, Azphel) shrink their cells to keep the side panel beside them.",
+    ],
+  },
+  {
     version: '0.3.47',
     items: [
       "Corridors: when your faction has none of the three, the special corridor (reduced gains) shows as a purple dot on the Characters page and the HUD, and counts as one to do.",
