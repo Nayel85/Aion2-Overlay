@@ -74,7 +74,10 @@ watch(
     profile.value = null
     if (!id) return
     profileLoading.value = true
-    const [s, p] = await Promise.all([bridge().invoke('charsheet:get', id), bridge().invoke('combat:profile', id).catch(() => null)])
+    const [s, p] = await Promise.all([
+      bridge().invoke('charsheet:get', id),
+      bridge().invoke('combat:profile', id).catch(() => null),
+    ])
     if (picked.value?.[0] !== id) return
     profileLoading.value = false
     sheet.value = s

@@ -47,6 +47,22 @@ impl Tracker {
                     (self.emit)(json!({ "type": "sheet", "ts": ts, "part": "daevanionNodes", "boards": boards }));
                 }
             }
+            p::OP_SKILL_LEVEL => {
+                if let Some((skill, level, base)) = p::skill_level(f) {
+                    (self.emit)(json!({ "type": "sheet", "ts": ts, "part": "skillLevel", "skill": skill, "level": level, "baseLevel": base }));
+                }
+            }
+            p::OP_SKILL_PROFILE => {
+                if let Some(profile) = p::skill_profile(f) {
+                    (self.emit)(json!({ "type": "sheet", "ts": ts, "part": "skillProfile", "profile": profile }));
+                }
+            }
+            p::OP_SKILL_POINTS => {
+                if let Some(pools) = p::skill_points(f) {
+                    let pools: Vec<Value> = pools.iter().map(|(pool, points)| json!([pool, points])).collect();
+                    (self.emit)(json!({ "type": "sheet", "ts": ts, "part": "skillPoints", "spent": pools }));
+                }
+            }
             p::OP_DAEVANION_POINTS => {
                 if let Some(pools) = p::daevanion_points(f) {
                     self.daevanion_points_at = ts;

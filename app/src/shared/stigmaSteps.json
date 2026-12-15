@@ -1,0 +1,1538 @@
+{
+  "_meta": {
+    "status": "draft",
+    "generated": "2026-12-15",
+    "server": "Global/EU, stigma cap 20 (cost 1/2/4/8 per level, cumulative 5/15/35/75)",
+    "worthScale": "0 nothing / 1 minor / 2 good / 3 key (PvE-oriented judgement; see notes file)",
+    "classesDone": [
+      "Cleric",
+      "Assassin",
+      "Ranger",
+      "Spiritmaster",
+      "Chanter"
+    ],
+    "classesNotDone": [
+      "Gladiator",
+      "Templar",
+      "Sorcerer"
+    ],
+    "scalesPerLevel": "Stigmas flagged scalesPerLevel:true gain base power every level (not only at 5/10/15/20), so intermediate levels are not pure waste for them.",
+    "sourceDates": {
+      "https://www.youtube.com/watch?v=hpG5i3C9j6M": {
+        "date": "2026-10-12",
+        "slots": 4,
+        "use": "step effects only (pre-patch)"
+      }
+    },
+    "slots": "5 since the 25 Nov 2026 patch (official notes via Steam/aion2.fr; Timesaver, Atelier Gaming); ~350 shards obtainable, so the fifth tops out near 16.",
+    "sequencesFrom": "Gemini research pasted by the owner 2026-12-15, post-patch sources only; names checked against the game tables.",
+    "usageFrom": "MetaBot skill pages (top 5,000 a class, after the 25 Nov patch), fetched 2026-12-15 by scripts/skillTips.ts into skillTips.json; Shugo.GG's top 50 (classBuilds.json) dates from 16 Nov, before the patch."
+  },
+  "Cleric": {
+    "sources": [
+      "https://guidemmo.com/guide-cleric-aion-2-en/",
+      "https://aion2codex.com/guides/cleric",
+      "https://www.inven.co.kr/board/aion2/6452/19538",
+      "https://www.inven.co.kr/board/aion2/6452/19998",
+      "https://www.inven.co.kr/board/aion2/6452/23999",
+      "https://www.inven.co.kr/board/aion2/6452/179",
+      "https://metabot.gg/en/aion-2/skills/earth-punishment",
+      "https://metabot.gg/en/aion-2/skills/light-of-protection",
+      "https://metabot.gg/en/aion-2/skills/noble-aura",
+      "https://metabot.gg/en/aion-2/skills/prayer-of-amplification",
+      "https://metabot.gg/en/aion-2/skills/absolution",
+      "https://metabot.gg/en/aion-2/skills/yustiels-power",
+      "https://metabot.gg/en/aion-2/skills/benevolence",
+      "https://metabot.gg/en/aion-2/skills/salvation",
+      "https://metabot.gg/en/aion-2/skills/voice-of-doom",
+      "https://metabot.gg/en/aion-2/skills/power-burst",
+      "https://metabot.gg/en/aion-2/skills/root",
+      "https://www.youtube.com/watch?v=hpG5i3C9j6M",
+      "Cleric Builds | Aion 2 Wiki (Fextralife), 2026-12-12",
+      "Cleric | AION2 Wiki (Fandom), 2026-12-12",
+      "Timesaver: AION 2 Cleric Build (Dec 2026), 2026-12-06",
+      "Atelier Gaming: Aion 2 : 5 Stigmas, 2026-11-25"
+    ],
+    "stigmas": {
+      "Earth Punishment": {
+        "steps": {
+          "5": {
+            "effect": "Condemnation always crits on targets with Earth Punishment",
+            "worth": 3
+          },
+          "10": {
+            "effect": "Earth's Blessing: +10% Double Chance self, +5% party",
+            "worth": 2
+          },
+          "15": {
+            "effect": "Earth's Blessing: +10% Attack/Defense self, +5% party",
+            "worth": 2
+          },
+          "20": {
+            "effect": "+10s Earth Punishment and Earth's Blessing duration (near-permanent uptime)",
+            "worth": 3
+          }
+        },
+        "avoid": [
+          "6-9",
+          "11-14",
+          "16-19"
+        ],
+        "note": "Inven 19538: lv20 essential, below 20 not recommended. Codex/metabot: lv5 is the Condemnation milestone. Earth's Blessing overridden by Chanter Power of the Storm (guidemmo). Antochi: does its main job at 5 (Condemnation always crits); to 15 second after 45."
+      },
+      "Light of Protection": {
+        "scalesPerLevel": true,
+        "steps": {
+          "5": {
+            "effect": "+10% Incoming Heal",
+            "worth": 1
+          },
+          "10": {
+            "effect": "+100 Accuracy",
+            "worth": 2
+          },
+          "15": {
+            "effect": "+10% Max HP",
+            "worth": 2
+          },
+          "20": {
+            "effect": "+10% Perfect Chance",
+            "worth": 1
+          }
+        },
+        "avoid": [],
+        "note": "Base aura (party PvE Damage Boost/Tolerance) grows ~0.5%/level, so every level counts. guidemmo: aim 15; Inven 19538: 15-20, 20 can wait. Does not stack with Chanter Undefeated Mantra; drop it with a Chanter. Antochi (YouTube, 2026-10-12): to 15 in the core plan when no Chanter; grows with its level; a Chanter's Undefeated Mantra replaces it. Against a Chanter's Undefeated Mantra the higher level applies, a tie goes to the Mantra (shugo.gg)."
+      },
+      "Noble Aura": {
+        "steps": {
+          "5": {
+            "effect": "+200 aura Critical Hit",
+            "worth": 1
+          },
+          "10": {
+            "effect": "+20% damage to Debilitating Mark targets",
+            "worth": 2
+          },
+          "15": {
+            "effect": "+30% damage to CC-immune targets (bosses)",
+            "worth": 2
+          },
+          "20": {
+            "effect": "-1s aura attack cooldown",
+            "worth": 2
+          }
+        },
+        "avoid": [
+          "2-4"
+        ],
+        "note": "guidemmo: play at 1 or 5, or straight to 20; in-between gain small. Inven 19538: essential, 10%+ damage share. KR (23999) prefers it over Prayer of Amplification at high levels. Antochi takes it to 15 (its +30% vs incapacitation-immune), against guidemmo's 1/5/20: guidemmo's rule dropped."
+      },
+      "Prayer of Amplification": {
+        "scalesPerLevel": true,
+        "steps": {
+          "5": {
+            "effect": "+20% PvE Damage Boost during buff",
+            "worth": 3
+          },
+          "10": {
+            "effect": "Empyrean Lord's Grace effect x1.5",
+            "worth": 2
+          },
+          "15": {
+            "effect": "Earth's Grace effect x1.5",
+            "worth": 2
+          },
+          "20": {
+            "effect": "+15% additional Attack",
+            "worth": 3
+          }
+        },
+        "avoid": [
+          "2-4"
+        ],
+        "note": "Buff duration grows per level. guidemmo: keep in almost every build (Attack also boosts heals). Inven 19538: ~6-10% damage. Codex lists it only as an alternative (conflict). Antochi: first to 15 after 45 (both grace passives ×1.5), the only one to 20 in a 180-shard plan."
+      },
+      "Benevolence": {
+        "steps": {
+          "5": {
+            "effect": "+10s duration",
+            "worth": 2
+          },
+          "10": {
+            "effect": "Restores 200 Stamina every 5s",
+            "worth": 0
+          },
+          "15": {
+            "effect": "Restores 2% HP every 5s",
+            "worth": 3
+          },
+          "20": {
+            "effect": "Cleanse every 5s for the duration",
+            "worth": 2
+          }
+        },
+        "avoid": [
+          "2-4",
+          "6-14",
+          "16-19"
+        ],
+        "note": "guidemmo: excellent at 15, heals weak before. Inven 19538 (as 생명의 권능, my identification): best healing stigma, lv20 adds cleanse. Codex: core heal slot."
+      },
+      "Absolution": {
+        "scalesPerLevel": true,
+        "steps": {
+          "5": {
+            "effect": "-30s cooldown",
+            "worth": 2
+          },
+          "10": {
+            "effect": "Removes all debuffs",
+            "worth": 2
+          },
+          "15": {
+            "effect": "+5% HP restored",
+            "worth": 2
+          },
+          "20": {
+            "effect": "Restores 1.5% HP every 2s for 10s",
+            "worth": 1
+          }
+        },
+        "avoid": [
+          "1",
+          "2-4"
+        ],
+        "note": "guidemmo: really takes off at 15, at least 5; drop it at lv1. Base heal grows ~98/level. Inven 19538: emergency heal+cleanse, just below Benevolence. Codex: swap in for Light of Protection with a Chanter."
+      },
+      "Yustiel's Power": {
+        "scalesPerLevel": true,
+        "steps": {
+          "5": {
+            "effect": "Shield of 10% Max HP",
+            "worth": 2
+          },
+          "10": {
+            "effect": "+100 Block and Evasion",
+            "worth": 1
+          },
+          "15": {
+            "effect": "+20% Status Effect Resist",
+            "worth": 1
+          },
+          "20": {
+            "effect": "+10% PvE Damage Tolerance",
+            "worth": 1
+          }
+        },
+        "avoid": [
+          "6-19"
+        ],
+        "note": "guidemmo: go to 5, significant gain. Inven 19538: now weak, Damage Tolerance capped by other sources. Codex: core. Duration grows per level."
+      },
+      "Summon Resurrection": {
+        "steps": {
+          "5": {
+            "effect": "-1s cast time",
+            "worth": 2
+          },
+          "10": {
+            "effect": "3s invincibility after resurrection",
+            "worth": 1
+          },
+          "15": {
+            "effect": "Restores 20% Max HP",
+            "worth": 1
+          },
+          "20": {
+            "effect": "5s invincibility after resurrection",
+            "worth": 1
+          }
+        },
+        "avoid": [
+          "2-4",
+          "6-20"
+        ],
+        "note": "guidemmo: aim 5. Inven 19538 and codex: situational/low value, not in starter build."
+      },
+      "Salvation": {
+        "steps": {
+          "5": {
+            "effect": "+100% Incoming Heal",
+            "worth": 1
+          },
+          "10": {
+            "effect": "Restores 20% Max HP at the end",
+            "worth": 2
+          },
+          "15": {
+            "effect": "Also grants Salvation to lowest-HP party member",
+            "worth": 2
+          },
+          "20": {
+            "effect": "Auto-triggers on Impact-type status",
+            "worth": 1
+          }
+        },
+        "avoid": [
+          "2-4",
+          "6-9",
+          "16-19"
+        ],
+        "note": "guidemmo: a crutch for unlearned content; doesn't block one-shot attacks. Lv15/20 from metabot only; worth is my inference. Antochi (pre-patch, 4 slots): party-wide only at 25; unconfirmed since."
+      },
+      "Voice of Doom": {
+        "steps": {
+          "5": {
+            "effect": "Up to +20% damage with more targets",
+            "worth": 1
+          },
+          "10": {
+            "effect": "Removes Protective Shields on hit",
+            "worth": 0
+          },
+          "15": {
+            "effect": "-200 Critical Hit Resist on targets",
+            "worth": 1
+          },
+          "20": {
+            "effect": "Damage over Time ticks twice as fast",
+            "worth": 2
+          }
+        },
+        "avoid": [
+          "2-4",
+          "6-19"
+        ],
+        "note": "Inven 19538: under 2% damage, only when healing is almost unneeded. Inven 179: lv1 good for field mobs."
+      },
+      "Power Burst": {
+        "steps": {
+          "5": {
+            "effect": "+20% skill speed",
+            "worth": 1
+          },
+          "10": {
+            "effect": "Critical Hit on hit",
+            "worth": 1
+          },
+          "15": {
+            "effect": "75% chance to Knock Back",
+            "worth": 0
+          },
+          "20": {
+            "effect": "75% chance to Stun 3s",
+            "worth": 0
+          }
+        },
+        "avoid": [
+          "2-4",
+          "6-20"
+        ],
+        "note": "Inven 179: lv1 for stagger (50 Stagger Gauge base). Codex: stagger alternative. Worth at 10+ is my inference."
+      },
+      "Root": {
+        "steps": {
+          "5": {
+            "effect": "Usable while moving",
+            "worth": 1
+          },
+          "10": {
+            "effect": "+2s Root duration",
+            "worth": 0
+          },
+          "15": {
+            "effect": "+25% Root chance",
+            "worth": 0
+          },
+          "20": {
+            "effect": "x2 Damage over Time on rooted targets",
+            "worth": 0
+          }
+        },
+        "avoid": [
+          "2-20"
+        ],
+        "note": "Inven 179: lv1 for emergencies in field hunting. No source levels it."
+      }
+    },
+    "priority": [
+      "Earth Punishment",
+      "Light of Protection",
+      "Prayer of Amplification",
+      "Noble Aura"
+    ],
+    "priorityNote": "By the best players' share (shugo.gg top 50). Antochi (YouTube 2026-10-12) is pre-patch (4 slots): kept for step effects only. From Inven 19538 core (Earth Punishment 20, Light of Protection 15-20, Noble Aura) + guidemmo (Prayer of Amplification in almost every build). Codex disagrees (Earth Punishment, Benevolence, Yustiel's Power, Light of Protection to lv10). With a Chanter: drop Light of Protection.",
+    "roles": {
+      "solo": {
+        "boost": [
+          "Earth Punishment",
+          "Noble Aura",
+          "Prayer of Amplification",
+          "Light of Protection"
+        ],
+        "drop": [
+          "Power Burst",
+          "Root",
+          "Voice of Doom",
+          "Assault Mark"
+        ],
+        "note": "guidemmo offensive build (Prayer of Amplification, Noble Aura, Earth Punishment, Light of Protection); Light of Protection essential without a Chanter"
+      },
+      "group": {
+        "boost": [
+          "Earth Punishment",
+          "Prayer of Amplification",
+          "Noble Aura",
+          "Absolution"
+        ],
+        "drop": [
+          "Light of Protection",
+          "Power Burst",
+          "Root",
+          "Voice of Doom",
+          "Assault Mark"
+        ],
+        "note": "guidemmo/Inven 19538: with a Chanter, drop Light of Protection (does not stack with Undefeated Mantra); Earth Punishment can be dropped too | Fextralife 12 Dec: Earth Punishment, Prayer of Amplification, Noble Aura, Absolution 15, Yustiel's Power 5 or Summon Resurrection 10."
+      },
+      "heal": {
+        "boost": [
+          "Light of Protection",
+          "Absolution",
+          "Yustiel's Power",
+          "Benevolence",
+          "Salvation"
+        ],
+        "drop": [
+          "Noble Aura",
+          "Voice of Doom",
+          "Power Burst",
+          "Root",
+          "Assault Mark"
+        ],
+        "note": "guidemmo defensive/healing builds; Inven 19538 party-heal set (Light of Protection, Yustiel, Benevolence, Resurrection, Earth Punishment) | Fextralife 12 Dec progression set; Summon Resurrection 10 instead of Salvation on chaotic fights."
+      },
+      "pvp": {
+        "boost": [
+          "Salvation",
+          "Absolution",
+          "Yustiel's Power",
+          "Light of Protection"
+        ],
+        "drop": [
+          "Noble Aura",
+          "Prayer of Amplification",
+          "Summon Resurrection"
+        ],
+        "note": "Fextralife/Timesaver support set; Voice of Doom (-60% heals) as 5th vs heavy-heal teams (Atelier)."
+      }
+    },
+    "sequences": {
+      "solo": [
+        "Earth Punishment 20",
+        "Prayer of Amplification 20",
+        "Light of Protection 20",
+        "Noble Aura 20",
+        "Absolution 15"
+      ],
+      "group": [
+        "Earth Punishment 20",
+        "Prayer of Amplification 20",
+        "Noble Aura 20",
+        "Absolution 15",
+        "Yustiel's Power 5"
+      ],
+      "heal": [
+        "*5",
+        "Yustiel's Power 5",
+        "Absolution 10",
+        "Light of Protection 15",
+        "Benevolence 15",
+        "Benevolence 20",
+        "Salvation 15",
+        "Absolution 15",
+        "Yustiel's Power 15"
+      ],
+      "pvp": [
+        "*5",
+        "Yustiel's Power 5",
+        "Salvation 10",
+        "Salvation 15",
+        "Salvation 20",
+        "Absolution 10",
+        "Light of Protection 15",
+        "Earth Punishment 5"
+      ]
+    },
+    "sequenceNote": "Post-patch (5 slots), Gemini 2026-12-15. Solo: Fextralife/Fandom 12 Dec, each straight to 20 then Absolution 15 (335 pts); Timesaver 6 Dec / Atelier Gaming 25 Nov: all to 5 first, 5th slot Salvation 15, Yustiel's Power or Summon Resurrection 10. Group with a Chanter: Fextralife, Light of Protection out (Undefeated Mantra wins at equal level), 5th Yustiel's Power 5 or Summon Resurrection 10 (Absolution first: on Hard/Ludra a Summon Resurrection uses the party's limited revives); hard groups: Absolution 15, Yustiel's Power 15, Benevolence 20, Salvation 15, Summon Resurrection 10. Heal: Fextralife progression set (Light of Protection 15, Absolution, Yustiel's Power, Benevolence 20, Salvation 15); Atelier's farm set is the solo one + Summon Resurrection 10. PvP: Fextralife/Timesaver support set (Salvation 20 usable under stun), 5th Earth Punishment or Voice of Doom vs heavy-heal teams. Inven/Bahamut threads pre-patch or KR-only (6 slots, cap 25): left out."
+  },
+  "Assassin": {
+    "sources": [
+      "https://guidemmo.com/guide-assassin-aion-2-en/",
+      "https://aion2codex.com/guides/assassin",
+      "https://www.inven.co.kr/board/aion2/6449/113",
+      "https://www.inven.co.kr/board/aion2/6449/3856",
+      "https://metabot.gg/en/aion-2/skills/swift-contract",
+      "https://metabot.gg/en/aion-2/skills/illusive-clone",
+      "https://metabot.gg/en/aion-2/skills/savage-fang",
+      "https://metabot.gg/en/aion-2/skills/triniels-dagger",
+      "https://metabot.gg/en/aion-2/skills/throw-shadowblade",
+      "https://metabot.gg/en/aion-2/skills/shadow-walk",
+      "YouTube Assassin Guide: Macro, Build & 5 Stigmas (2026-12-05)",
+      "YouTube Best 5th Stigmas (2026-11-27)",
+      "Naver Blog Assassin Stigma (2026-07-13, KR)"
+    ],
+    "stigmas": {
+      "Swift Contract": {
+        "scalesPerLevel": true,
+        "steps": {
+          "5": {
+            "effect": "-20% MP cost during buff",
+            "worth": 0
+          },
+          "10": {
+            "effect": "Rear Smite effect x1.5",
+            "worth": 3
+          },
+          "15": {
+            "effect": "Assault Stance effect x1.5",
+            "worth": 3
+          },
+          "20": {
+            "effect": "+10% additional Combat Speed",
+            "worth": 2
+          }
+        },
+        "avoid": [
+          "2-9",
+          "11-14",
+          "16-19"
+        ],
+        "note": "guidemmo: most important with Illusive Clone; lv5 line not worth much; first target lv10. Duration grows per level."
+      },
+      "Illusive Clone": {
+        "scalesPerLevel": true,
+        "steps": {
+          "5": {
+            "effect": "+10% Status Effect Chance",
+            "worth": 0
+          },
+          "10": {
+            "effect": "+20% Critical Damage Boost during buff",
+            "worth": 3
+          },
+          "15": {
+            "effect": "Exploit Weakness effect x1.5",
+            "worth": 2
+          },
+          "20": {
+            "effect": "50% chance of extra damage on crit",
+            "worth": 3
+          }
+        },
+        "avoid": [
+          "2-9",
+          "11-14",
+          "16-19"
+        ],
+        "note": "guidemmo: core, goes to 20 before Swift Contract 20. Codex: first in upgrade order. Duration grows per level."
+      },
+      "Triniel's Dagger": {
+        "steps": {
+          "5": {
+            "effect": "Usable while moving",
+            "worth": 1
+          },
+          "10": {
+            "effect": "-10% all skill cooldowns on hit",
+            "worth": 3
+          },
+          "15": {
+            "effect": "Cooldown reset on killing with it",
+            "worth": 1
+          },
+          "20": {
+            "effect": "Extra 3% all-skill cooldown reduction",
+            "worth": 1
+          }
+        },
+        "avoid": [
+          "2-4",
+          "6-9",
+          "11-20"
+        ],
+        "note": "guidemmo: optional, cdr also hits stigma buffs. Codex: core, lv10 synergy. App data: top players run it at 20 (lv20 worth is debatable)."
+      },
+      "Savage Fang": {
+        "steps": {
+          "5": {
+            "effect": "Up to +20% damage with more targets",
+            "worth": 1
+          },
+          "10": {
+            "effect": "+50 Stagger Gauge Damage",
+            "worth": 1
+          },
+          "15": {
+            "effect": "+10% PvE Damage Boost for 10s on hit",
+            "worth": 3
+          },
+          "20": {
+            "effect": "Critical Hit on hit",
+            "worth": 2
+          }
+        },
+        "avoid": [
+          "2-14",
+          "16-19"
+        ],
+        "note": "guidemmo: not worth leveling before 15; main stagger skill. Codex: core, 1->5->10 (conflict with guidemmo)."
+      },
+      "Evasion Stance": {
+        "steps": {
+          "5": {
+            "effect": "+1 charge",
+            "worth": 2
+          },
+          "10": {
+            "effect": "Usable while moving",
+            "worth": 2
+          },
+          "15": {
+            "effect": "+20% Move Speed 3s after dodge",
+            "worth": 1
+          },
+          "20": {
+            "effect": "Restores 10% HP after successful dodge",
+            "worth": 2
+          }
+        },
+        "avoid": [
+          "2-4"
+        ],
+        "note": "guidemmo: all lines useful. Codex: defensive swap for Savage Fang."
+      },
+      "Throw Shadowblade": {
+        "steps": {
+          "5": {
+            "effect": "Adds Shadowblade Pursuit chain skill",
+            "worth": 1
+          },
+          "10": {
+            "effect": "Cooldown reset on kill",
+            "worth": 1
+          },
+          "15": {
+            "effect": "Critical Hit on hit",
+            "worth": 1
+          },
+          "20": {
+            "effect": "Becomes an AoE skill",
+            "worth": 2
+          }
+        },
+        "avoid": [
+          "2-4",
+          "6-9",
+          "11-14",
+          "16-19"
+        ],
+        "note": "Field farming tool: Inven 3856 gives point amounts per hunting zone (images only, unread). Not a boss pick (inference)."
+      },
+      "Shadow Walk": {
+        "steps": {
+          "5": {
+            "effect": "Crit on attack from Stealth",
+            "worth": 1
+          },
+          "10": {
+            "effect": "+20% Move Speed during Stealth",
+            "worth": 1
+          },
+          "15": {
+            "effect": "Usable in combat",
+            "worth": 1
+          },
+          "20": {
+            "effect": "Cooldown reset on player kill assist",
+            "worth": 0
+          }
+        },
+        "avoid": [
+          "2-20"
+        ],
+        "note": "Utility; cooldown shrinks 3s/level. Codex: alternative. Keep at 1 for PvE (inference)."
+      }
+    },
+    "priority": [
+      "Swift Contract",
+      "Illusive Clone",
+      "Savage Fang",
+      "Triniel's Dagger"
+    ],
+    "priorityNote": "guidemmo order: Swift 10, Clone 10, Swift 15, Fang 15, Clone 15, Clone 20, Swift 20. Codex: Clone, Swift, Triniel, Fang each 1->5->10. Triniel 10 fits after Clone/Swift 10 (inference).",
+    "roles": {
+      "solo": {
+        "boost": [
+          "Illusive Clone",
+          "Swift Contract",
+          "Triniel's Dagger",
+          "Savage Fang",
+          "Throw Shadowblade"
+        ],
+        "drop": []
+      },
+      "group": {
+        "boost": [
+          "Illusive Clone",
+          "Swift Contract",
+          "Triniel's Dagger",
+          "Savage Fang"
+        ],
+        "drop": []
+      },
+      "pvp": {
+        "boost": [
+          "Shadow Walk",
+          "Evasion Stance"
+        ],
+        "drop": [
+          "Savage Fang"
+        ]
+      }
+    },
+    "sequences": {
+      "group": [
+        "*5",
+        "Illusive Clone 20",
+        "Swift Contract 20",
+        "Triniel's Dagger 20",
+        "Savage Fang 20"
+      ],
+      "solo": [
+        "*5",
+        "Illusive Clone 20",
+        "Swift Contract 20",
+        "Triniel's Dagger 20",
+        "Savage Fang 15",
+        "Throw Shadowblade 10"
+      ],
+      "pvp": [
+        "*5",
+        "Shadow Walk 15",
+        "Illusive Clone 20",
+        "Swift Contract 20"
+      ]
+    },
+    "sequenceNote": "Group: KR order Clone, Swift, Dagger, Fang (levels from the 27 Nov option A). Solo: Throw Shadowblade to 20 (10 resets on crit, 20 hits around). PvP: Shadow Walk 15 minimum (works in combat from 15), in Savage Fang's slot. Orders beyond those: unsourced. Solo revised 2026-12-15 against MetaBot's top 5,000: Throw Shadowblade 47% at avg Lv 5.2 (nobody raises it to 20), Savage Fang 66% at 14.5: Throw Shadowblade kept at 10 (its crit reset), Savage Fang 15."
+  },
+  "Ranger": {
+    "sources": [
+      "https://guidemmo.com/guide-ranger-aion-2-en/",
+      "https://vortexgaming.io/postdetail/722757",
+      "https://metabot.gg/en/aion-2/skills/griffon-arrow",
+      "https://metabot.gg/en/aion-2/skills/mother-natures-breath",
+      "YouTube Aion 2 Ranger Stigma Guide: Which 5 and How Far to Level (2026-11-27)",
+      "YouTube Ranger Update [11.25] 5th Stigma (2026-11-24)",
+      "Expcarry Ranger build (2026-12-09)",
+      "NGA (2026-11-30)"
+    ],
+    "stigmas": {
+      "Vaizel's Authority": {
+        "steps": {
+          "5": {
+            "effect": "+10% Perfect Chance during buff",
+            "worth": 2
+          },
+          "10": {
+            "effect": "Focused Eye effect x1.5",
+            "worth": 3
+          },
+          "15": {
+            "effect": "Hunter's Soul effect x1.5",
+            "worth": 3
+          },
+          "20": {
+            "effect": "On crit, 50% chance -1s all cooldowns",
+            "worth": 3
+          }
+        },
+        "avoid": [],
+        "note": "guidemmo: #1, mandatory, useful at every step. Vortex (KR): lv20 cdr line drives rotation."
+      },
+      "Supporting Fire": {
+        "steps": {
+          "5": {
+            "effect": "+25% activation chance",
+            "worth": 2
+          },
+          "10": {
+            "effect": "+15s duration",
+            "worth": 3
+          },
+          "15": {
+            "effect": "-30s cooldown",
+            "worth": 3
+          },
+          "20": {
+            "effect": "Guaranteed critical hit",
+            "worth": 2
+          }
+        },
+        "avoid": [],
+        "note": "guidemmo: raise it as high and fast as possible."
+      },
+      "Bow of Blessing": {
+        "steps": {
+          "5": {
+            "effect": "+50% Multi-Hit Chance during buff",
+            "worth": 2
+          },
+          "10": {
+            "effect": "Attack increase based on Critical Hit",
+            "worth": 2
+          },
+          "15": {
+            "effect": "+20% Critical Damage Boost during buff",
+            "worth": 3
+          },
+          "20": {
+            "effect": "+7% Double Chance during buff",
+            "worth": 3
+          }
+        },
+        "avoid": [],
+        "note": "guidemmo: mandatory. Vortex (KR): Double line needs lv20, stacks with Chanter."
+      },
+      "Griffon Arrow": {
+        "steps": {
+          "5": {
+            "effect": "Usable while moving",
+            "worth": 2
+          },
+          "10": {
+            "effect": "+5s Damage over Time duration",
+            "worth": 2
+          },
+          "15": {
+            "effect": "Enhanced Crimson Flames (extra damage on hit)",
+            "worth": 2
+          },
+          "20": {
+            "effect": "DoT ticks twice as fast",
+            "worth": 3
+          }
+        },
+        "avoid": [
+          "6-9",
+          "11-14",
+          "16-19"
+        ],
+        "note": "No guide text; worth is my inference. App data: 98% of top players, at lv20."
+      },
+      "Mother Nature's Breath": {
+        "steps": {
+          "5": {
+            "effect": "Removes and immunizes Damage over Time",
+            "worth": 2
+          },
+          "10": {
+            "effect": "Vigilant Eye effect x1.5",
+            "worth": 1
+          },
+          "15": {
+            "effect": "Unyielding Resolve effect x1.5",
+            "worth": 1
+          },
+          "20": {
+            "effect": "+20% PvE Damage Tolerance",
+            "worth": 2
+          }
+        },
+        "avoid": [
+          "2-4",
+          "6-19"
+        ],
+        "note": "Defensive; cooldown shrinks per level. Inference only (metabot effects)."
+      }
+    },
+    "priority": [
+      "Vaizel's Authority",
+      "Supporting Fire",
+      "Bow of Blessing",
+      "Griffon Arrow"
+    ],
+    "priorityNote": "guidemmo: three mandatory, Supporting Fire as fast as possible; no explicit order between them.",
+    "roles": {
+      "solo": {
+        "boost": [
+          "Vaizel's Authority",
+          "Bow of Blessing",
+          "Explosive Arrow"
+        ],
+        "drop": []
+      },
+      "group": {
+        "boost": [
+          "Vaizel's Authority",
+          "Bow of Blessing",
+          "Supporting Fire",
+          "Griffon Arrow"
+        ],
+        "drop": []
+      },
+      "pvp": {
+        "boost": [],
+        "drop": []
+      }
+    },
+    "sequences": {
+      "group": [
+        "Vaizel's Authority 20",
+        "Bow of Blessing 15",
+        "Supporting Fire 15",
+        "Griffon Arrow 15",
+        "Explosive Arrow 15",
+        "Bow of Blessing 20",
+        "Supporting Fire 20",
+        "Griffon Arrow 20"
+      ],
+      "solo": [
+        "Vaizel's Authority 20",
+        "Bow of Blessing 15",
+        "Explosive Arrow 15",
+        "Supporting Fire 15",
+        "Griffon Arrow 15"
+      ]
+    },
+    "sequenceNote": "Group: 27 Nov guide (all to 15 then 20); the 24 Nov one takes each straight to 20 (Vaizel, Bow, Supporting, Griffon, then Explosive 15). Solo: NGA 30 Nov (Vaizel 20, Bow 15, Explosive 15). PvP: unsourced post-patch. MetaBot's top 5,000 (2026-12-15) confirm Explosive Arrow as the fifth (91%, avg Lv 14.7; Shugo's pre-patch top 50 had 32%); Mother Nature's Breath 48% at Lv 3.6."
+  },
+  "Spiritmaster": {
+    "sources": [
+      "https://guidemmo.com/guide-spirit-master-aion-2-en/",
+      "https://www.inven.co.kr/board/aion2/6454/8152",
+      "https://metabot.gg/en/aion-2/skills/jointstrike-corrode",
+      "https://metabot.gg/en/aion-2/skills/enhance-spirits-benediction",
+      "https://metabot.gg/en/aion-2/skills/flame-blessing",
+      "https://metabot.gg/en/aion-2/skills/command-proxy",
+      "YouTube Aion 2 Spiritmaster Stigma Guide: Which 5 and How Far to Level (2026-11-27)",
+      "Timesaver Spiritmaster Build (2026-12-03)",
+      "Inven 2026-04-27 (KR)"
+    ],
+    "stigmas": {
+      "Summon: Ancient Spirit": {
+        "steps": {
+          "5": {
+            "effect": "+10% Ancient Spirit Attack",
+            "worth": 2
+          },
+          "10": {
+            "effect": "Spirit's Descent x1.5 (chance and damage)",
+            "worth": 3
+          },
+          "15": {
+            "effect": "Recasts its skill every 5 basic attacks",
+            "worth": 3
+          },
+          "20": {
+            "effect": "+20% Ancient Spirit stats",
+            "worth": 3
+          }
+        },
+        "avoid": [],
+        "note": "guidemmo: top priority, at least 15, 20 ASAP. Inven 8152: fixed pick, 2nd to 20."
+      },
+      "Jointstrike: Corrode": {
+        "steps": {
+          "5": {
+            "effect": "+15% extra damage taken from Spirit",
+            "worth": 3
+          },
+          "10": {
+            "effect": "-20% Combat Speed on hit for 10s",
+            "worth": 1
+          },
+          "15": {
+            "effect": "-70% Incoming Heal during Corrode",
+            "worth": 0
+          },
+          "20": {
+            "effect": "+10s Corrode duration",
+            "worth": 2
+          }
+        },
+        "avoid": [
+          "6-19"
+        ],
+        "note": "guidemmo: lv5 is enough. Inven 8152: start at 5, later reset into 20 (conflict)."
+      },
+      "Enhance: Spirit's Benediction": {
+        "steps": {
+          "5": {
+            "effect": "Restores 10% Max HP on cast",
+            "worth": 1
+          },
+          "10": {
+            "effect": "Spirit Strike effect x1.5",
+            "worth": 2
+          },
+          "15": {
+            "effect": "Spirit Communion chance/heal x1.5",
+            "worth": 1
+          },
+          "20": {
+            "effect": "+25% PvE Damage Boost and Tolerance",
+            "worth": 3
+          }
+        },
+        "avoid": [
+          "2-9",
+          "11-19"
+        ],
+        "note": "guidemmo: useless before 10, then push to 20. Inven 8152: first to 20."
+      },
+      "Flame Blessing": {
+        "scalesPerLevel": true,
+        "steps": {
+          "5": {
+            "effect": "+100 Accuracy",
+            "worth": 1
+          },
+          "10": {
+            "effect": "+100 Critical Hit",
+            "worth": 2
+          },
+          "15": {
+            "effect": "+10% Critical Damage Boost",
+            "worth": 2
+          },
+          "20": {
+            "effect": "Extra-damage proc cooldown halved",
+            "worth": 3
+          }
+        },
+        "avoid": [],
+        "note": "guidemmo: at least 15. Inven 8152: 4th to 20. Lv20 worth is my inference (doubles proc rate)."
+      },
+      "Command: Proxy": {
+        "steps": {
+          "5": {
+            "effect": "+2s duration",
+            "worth": 1
+          },
+          "10": {
+            "effect": "+10% PvP Damage Tolerance",
+            "worth": 0
+          },
+          "15": {
+            "effect": "Spirit Protection x1.5",
+            "worth": 1
+          },
+          "20": {
+            "effect": "Spirit restores 3% HP per second",
+            "worth": 1
+          }
+        },
+        "avoid": [
+          "2-4",
+          "6-20"
+        ],
+        "note": "Defensive utility; inference only."
+      }
+    },
+    "priority": [
+      "Summon: Ancient Spirit",
+      "Enhance: Spirit's Benediction",
+      "Jointstrike: Corrode",
+      "Flame Blessing"
+    ],
+    "priorityNote": "guidemmo: Ancient Spirit, Corrode(5), Benediction, Flame Blessing. Inven 8152 to-20 order: Benediction, Ancient Spirit, Corrode, Flame Blessing, Jointstrike: Destructive Attack.",
+    "roles": {
+      "group": {
+        "boost": [
+          "Enhance: Spirit's Benediction",
+          "Summon: Ancient Spirit",
+          "Flame Blessing",
+          "Jointstrike: Corrode"
+        ],
+        "drop": []
+      },
+      "solo": {
+        "boost": [
+          "Summon: Ancient Spirit",
+          "Enhance: Spirit's Benediction",
+          "Jointstrike: Corrode",
+          "Flame Blessing",
+          "Siphon"
+        ],
+        "drop": [
+          "Command: Proxy"
+        ]
+      },
+      "pvp": {
+        "boost": [],
+        "drop": []
+      }
+    },
+    "sequences": {
+      "group": [
+        "*5",
+        "Enhance: Spirit's Benediction 20",
+        "Summon: Ancient Spirit 15",
+        "Flame Blessing 15",
+        "Summon: Ancient Spirit 20",
+        "Jointstrike: Corrode 20",
+        "Flame Blessing 20",
+        "Siphon 15",
+        "Siphon 20",
+        "Command: Proxy 15",
+        "Jointstrike: Destructive Attack 15"
+      ]
+    },
+    "sequenceNote": "Group: 27 Nov order; fifth Siphon, or Command: Proxy (Timesaver; 20% of MetaBot's top 5,000 after the patch, avg Lv 4.5), or Jointstrike: Destructive Attack when a boss needs stagger. Solo and PvP: unsourced post-patch. Solo (2026-12-15): the four core (86-92% of MetaBot's top 5,000) + Siphon for sustain, not Command: Proxy (20%) nor dropping Flame Blessing (86%) as the first draft did."
+  },
+  "Chanter": {
+    "sources": [
+      "https://guidemmo.com/guide-aede-aion-2-en/",
+      "https://www.inven.co.kr/board/aion2/6451/17254",
+      "https://metabot.gg/en/aion-2/skills/undefeated-mantra",
+      "https://metabot.gg/en/aion-2/skills/power-of-the-storm",
+      "https://metabot.gg/en/aion-2/skills/sprint-mantra",
+      "https://metabot.gg/en/aion-2/skills/guardian-blessing",
+      "https://metabot.gg/en/aion-2/skills/marchutans-wrath",
+      "https://metabot.gg/en/aion-2/skills/focused-defense",
+      "ExpCarry Chanter build: five Stigmas (2026-12-09)",
+      "Atelier Gaming Guide de l'Aède (2026-11-25)",
+      "Atelier Gaming Build PvP Aède (2026-11-25)",
+      "shugo.gg Light of Protection"
+    ],
+    "stigmas": {
+      "Power of the Storm": {
+        "scalesPerLevel": true,
+        "steps": {
+          "5": {
+            "effect": "-30s cooldown",
+            "worth": 3
+          },
+          "10": {
+            "effect": "+200 Accuracy",
+            "worth": 2
+          },
+          "15": {
+            "effect": "+200 Critical Hit",
+            "worth": 2
+          },
+          "20": {
+            "effect": "+20% Attack self, +10% party",
+            "worth": 3
+          }
+        },
+        "avoid": [
+          "2-4"
+        ],
+        "note": "guidemmo: level it first; overrides Cleric Earth's Blessing. Duration grows per level."
+      },
+      "Undefeated Mantra": {
+        "scalesPerLevel": true,
+        "steps": {
+          "5": {
+            "effect": "+100 Critical Hit",
+            "worth": 2
+          },
+          "10": {
+            "effect": "+100 Accuracy",
+            "worth": 2
+          },
+          "15": {
+            "effect": "+5% Critical Damage Boost",
+            "worth": 2
+          },
+          "20": {
+            "effect": "+5% Double Chance",
+            "worth": 3
+          }
+        },
+        "avoid": [],
+        "note": "guidemmo: all lines useful, shines at 20. Party aura grows per level. Doesn't stack with Cleric Light of Protection."
+      },
+      "Sprint Mantra": {
+        "scalesPerLevel": true,
+        "steps": {
+          "5": {
+            "effect": "+10% Incoming Heal",
+            "worth": 2
+          },
+          "10": {
+            "effect": "+30% Natural Stamina Regen",
+            "worth": 0
+          },
+          "15": {
+            "effect": "+50% heal when HP 50% or less",
+            "worth": 2
+          },
+          "20": {
+            "effect": "+10% Restoration",
+            "worth": 1
+          }
+        },
+        "avoid": [
+          "6-14",
+          "16-19"
+        ],
+        "note": "guidemmo: first tier most interesting, then third. Mandatory slot."
+      },
+      "Guardian Blessing": {
+        "scalesPerLevel": true,
+        "steps": {
+          "5": {
+            "effect": "+10% Status Effect Resist",
+            "worth": 1
+          },
+          "10": {
+            "effect": "Crossguard effect x1.5",
+            "worth": 2
+          },
+          "15": {
+            "effect": "Wind's Promise effect x1.5",
+            "worth": 2
+          },
+          "20": {
+            "effect": "+10% Incoming Heal",
+            "worth": 1
+          }
+        },
+        "avoid": [
+          "2-4"
+        ],
+        "note": "Not in guidemmo. Max HP buff grows per level. App data: 96% of top players at lv20. Worth is inference."
+      },
+      "Marchutan's Wrath": {
+        "steps": {
+          "5": {
+            "effect": "Up to +20% damage with fewer targets",
+            "worth": 2
+          },
+          "10": {
+            "effect": "50% chance to Stun 3s",
+            "worth": 0
+          },
+          "15": {
+            "effect": "-70% Incoming Heal and Potion Recovery",
+            "worth": 0
+          },
+          "20": {
+            "effect": "+25% Stun Chance",
+            "worth": 0
+          }
+        },
+        "avoid": [
+          "6-20"
+        ],
+        "note": "guidemmo: level matters little, small damage. App data: top players run it at 20 (base damage scales) - conflict."
+      },
+      "Focused Defense": {
+        "steps": {
+          "5": {
+            "effect": "+1 consecutive use",
+            "worth": 2
+          },
+          "10": {
+            "effect": "Usable while moving",
+            "worth": 2
+          },
+          "15": {
+            "effect": "+20% Move Speed 3s on Block",
+            "worth": 1
+          },
+          "20": {
+            "effect": "Restores 5% HP once on Parry",
+            "worth": 1
+          }
+        },
+        "avoid": [
+          "2-4",
+          "6-9",
+          "11-20"
+        ],
+        "note": "guidemmo: worthwhile at 5 and 10."
+      }
+    },
+    "priority": [
+      "Power of the Storm",
+      "Undefeated Mantra",
+      "Sprint Mantra",
+      "Guardian Blessing",
+      "Marchutan's Wrath"
+    ],
+    "priorityNote": "guidemmo: Power of the Storm first, then the mandatory three. Inven PvE (search snippet): Undefeated/Sprint/Storm/Marchutan/(수축) fixed. Guardian Blessing placement from app usage data only.",
+    "roles": {
+      "solo": {
+        "boost": [
+          "Undefeated Mantra",
+          "Sprint Mantra",
+          "Marchutan's Wrath",
+          "Power of the Storm"
+        ],
+        "drop": []
+      },
+      "group": {
+        "boost": [
+          "Undefeated Mantra",
+          "Sprint Mantra",
+          "Power of the Storm",
+          "Marchutan's Wrath",
+          "Focused Defense"
+        ],
+        "drop": [
+          "Healing Touch"
+        ]
+      },
+      "heal": {
+        "boost": [
+          "Undefeated Mantra",
+          "Sprint Mantra",
+          "Power of the Storm",
+          "Healing Touch",
+          "Impeding Authority"
+        ],
+        "drop": []
+      },
+      "pvp": {
+        "boost": [
+          "Undefeated Mantra",
+          "Marchutan's Wrath",
+          "Healing Touch",
+          "Guardian Blessing",
+          "Power of the Storm"
+        ],
+        "drop": []
+      }
+    },
+    "sequences": {
+      "solo": [
+        "*5",
+        "Undefeated Mantra 20",
+        "Sprint Mantra 10"
+      ],
+      "group": [
+        "Power of the Storm 5",
+        "Undefeated Mantra 20",
+        "Sprint Mantra 5",
+        "Power of the Storm 20"
+      ],
+      "heal": [
+        "Power of the Storm 5",
+        "Undefeated Mantra 20",
+        "Sprint Mantra 5",
+        "Healing Touch 15",
+        "Power of the Storm 20"
+      ],
+      "pvp": [
+        "Power of the Storm 5",
+        "Undefeated Mantra 10",
+        "Marchutan's Wrath 15",
+        "Healing Touch 15",
+        "Guardian Blessing 15",
+        "Undefeated Mantra 20"
+      ]
+    },
+    "sequenceNote": "Group = with a Cleric; heal = without one (Healing Touch 15 cleanses 5). Undefeated Mantra and a Cleric's Light of Protection do not stack: the higher level applies, a tie goes to the Mantra (shugo.gg). MetaBot's top 5,000 (2026-12-15): Healing Touch 16% at avg Lv 3.8; the PvP order raising it to 15 is Gemini's alone, unconfirmed."
+  },
+  "Sorcerer": {
+    "sources": [
+      "YouTube Sorcerer Stigma (2026-11-27)",
+      "YouTube 5th Stigma (2026-12-01)",
+      "Naver Blog Sorcerer (2026-05-08, KR)"
+    ],
+    "stigmas": {},
+    "roles": {
+      "group": {
+        "boost": [
+          "Element Enhancement",
+          "Fire Wall",
+          "Delayed Explosion",
+          "Cold Storm"
+        ],
+        "drop": []
+      },
+      "solo": {
+        "boost": [
+          "Element Enhancement",
+          "Fire Wall",
+          "Cold Storm",
+          "Steel Barrier"
+        ],
+        "drop": []
+      },
+      "pvp": {
+        "boost": [
+          "Element Enhancement",
+          "Steel Barrier",
+          "Soul Freeze",
+          "Hibernation"
+        ],
+        "drop": []
+      }
+    },
+    "sequences": {
+      "group": [
+        "Element Enhancement 20",
+        "Delayed Explosion 10",
+        "Fire Wall 20",
+        "Cold Storm 20",
+        "Delayed Explosion 20",
+        "Steel Barrier 15",
+        "Steel Barrier 20"
+      ]
+    },
+    "sequenceNote": "Group: 27 Nov order. A fifth damage stigma slows the main cycle (1 Dec video): Steel Barrier there. Solo and PvP picks pre-patch (4 slots), no order."
+  },
+  "Gladiator": {
+    "sources": [
+      "YouTube Gladiator PvE Guide BEST 5th Stigma (2026-11-27)",
+      "YouTube Gladiator Stigma Guide: Which 5 and How Far to Level (2026-11-27)",
+      "YouTube Gladiator PvE DPS Build 5th Stigma (2026-11-28)",
+      "YouTube UPDATED Gladiator Build (2026-12-05)",
+      "Inven 2026-07-01 (KR)"
+    ],
+    "stigmas": {},
+    "roles": {
+      "solo": {
+        "boost": [
+          "Lunge Stance",
+          "Zikel's Blessing",
+          "Rage Burst",
+          "Wave Armor",
+          "Lifestealing Blade",
+          "Assault Strike"
+        ],
+        "drop": [
+          "Focused Block"
+        ]
+      },
+      "group": {
+        "boost": [
+          "Lunge Stance",
+          "Rage Burst",
+          "Zikel's Blessing",
+          "Lifestealing Blade",
+          "Wave Armor"
+        ],
+        "drop": [
+          "Focused Block"
+        ]
+      },
+      "tank": {
+        "boost": [
+          "Lunge Stance",
+          "Rage Burst",
+          "Zikel's Blessing",
+          "Wave Armor",
+          "Focused Block"
+        ],
+        "drop": [
+          "Lifestealing Blade"
+        ]
+      },
+      "pvp": {
+        "boost": [
+          "Lunge Stance",
+          "Rage Burst",
+          "Zikel's Blessing",
+          "Tenaciousness"
+        ],
+        "drop": []
+      }
+    },
+    "sequences": {
+      "group": [
+        "*5",
+        "Lunge Stance 20",
+        "Rage Burst 20",
+        "Zikel's Blessing 15",
+        "Lifestealing Blade 15",
+        "Wave Armor 15",
+        "Focused Block 10"
+      ],
+      "tank": [
+        "Focused Block 5",
+        "Lunge Stance 20",
+        "Zikel's Blessing 15",
+        "Rage Burst 20",
+        "Wave Armor 20",
+        "Zikel's Blessing 20",
+        "Focused Block 20"
+      ],
+      "solo": [
+        "*5",
+        "Lunge Stance 20",
+        "Rage Burst 20",
+        "Zikel's Blessing 15",
+        "Wave Armor 15",
+        "Lifestealing Blade 15",
+        "Assault Strike 5"
+      ]
+    },
+    "sequenceNote": "Group (a Templar tanks): Lifestealing Blade in Focused Block's slot (27 Nov, Inven); one 28 Nov guide avoids Lifestealing Blade (animation) and keeps Focused Block. Tank (no Templar): 5 Dec order. PvP: Lunge, Rage Burst, Zikel, Tenaciousness + a flex slot; levels unsourced. In Chaotic Outer Reshanta stigma levels are standardised."
+  },
+  "Templar": {
+    "sources": [
+      "Timesaver Templar Build (2026-12-04)",
+      "YouTube AION 2 Templar Guide: Build, Macro & Daevanion (2026-11-26)",
+      "ExpCarry Templar Tank Build (2026-12-09)",
+      "Timesaver Stigma Guide (2026-11-27)"
+    ],
+    "stigmas": {},
+    "roles": {
+      "solo": {
+        "boost": [
+          "Noble Armor",
+          "Battlefield Banner",
+          "Doom Shield",
+          "Taunt"
+        ],
+        "drop": []
+      },
+      "tank": {
+        "boost": [
+          "Noble Armor",
+          "Taunt",
+          "Shield of Protection",
+          "Battlefield Banner"
+        ],
+        "drop": []
+      },
+      "pvp": {
+        "boost": [
+          "Doom Shield",
+          "Empyrean Lord's Punishment",
+          "Noble Armor",
+          "Grapple",
+          "Nezekan's Shield",
+          "Shield of Protection"
+        ],
+        "drop": []
+      }
+    },
+    "sequences": {
+      "solo": [
+        "Doom Shield 5",
+        "Noble Armor 15",
+        "Battlefield Banner 20",
+        "Taunt 5",
+        "Taunt 15",
+        "Shield of Protection 5"
+      ],
+      "tank": [
+        "Noble Armor 15",
+        "Taunt 5",
+        "Taunt 15",
+        "Shield of Protection 5",
+        "Shield of Protection 10",
+        "Battlefield Banner 20",
+        "Doom Shield 5",
+        "Nezekan's Shield 10"
+      ]
+    },
+    "sequenceNote": "Tank: Noble Armor 15 first (Fury x1.5 for the raid), Taunt 5 (-10% boss PvE Damage Tolerance), Shield of Protection 10 (a block every 20 s), Banner 20 (90 to 60 s). Nezekan's Shield for hard progression. PvP: picks only, levels unsourced."
+  }
+}

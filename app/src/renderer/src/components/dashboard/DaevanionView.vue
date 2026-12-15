@@ -11,6 +11,7 @@ import { t } from '@/lib/i18n.ts'
 import { amount, dateTime } from '@/lib/format.ts'
 import { bridge } from '@/lib/bridge.ts'
 import { useApp } from '@/stores/app.ts'
+import { placeSlots, WORN_ARCANA } from '@shared/inventory.ts'
 import { computed, ref, watch } from 'vue'
 import type { CharSheet } from '@shared/charSheet.ts'
 import { accuracyFactor, critFactor, profileSummary, type CombatProfile } from '@shared/combatProfile.ts'
@@ -94,7 +95,26 @@ const stale = computed(() => {
 
 // ---- the plan ----------------------------------------------------------------------------------
 
-const skills = computed(() => skillWorth(className.value))
+/**
+ * Each skill's level without the open nodes' and the worn Arcana's (the sheet's counts both): the
+ * boards are the stable base, the cards come and go on top (the owner, 2026-12-15), so a skill the
+ * cards alone take to its build's level keeps its nodes; one there without both is worth no more.
+ */
+const skills = computed(() => {
+  const list = sheet.value?.skills?.list
+  if (!list || !map.value) return skillWorth(className.value)
+  const fromBoards = boardEffect(map.value, open.value).skills
+  const byName = new Map([...fromBoards].map(([k, v]) => [k.toLowerCase(), v]))
+  const root = (id: number): number => Math.floor(id / 10_000)
+  const cards = WORN_ARCANA.flatMap((n) => placeSlots(store.inventories, picked.value?.[1] ?? null, 'worn')[n]?.skills ?? [])
+  const level = (skill: number): number | null => {
+    const s = list.filter((x) => root(x.skill) === root(skill))
+    if (!s.length) return null
+    const fromCards = cards.filter(([x]) => root(x) === root(skill)).reduce((n, [, add]) => n + add, 0)
+    return Math.max(...s.map((x) => x.level)) - (byName.get(skillName(skill).toLowerCase()) ?? 0) - fromCards
+  }
+  return skillWorth(className.value, level)
+})
 const weights = computed<Record<DaevMode, Record<string, number>>>(() => ({
   pve: { ...defaultWeights('pve'), ...view.value.weights.pve },
   pvp: { ...defaultWeights('pvp'), ...view.value.weights.pvp },
@@ -288,18 +308,21 @@ const when = (at: number): string => dateTime(at)
                 :style="{
                   gridRow: n.row - grid.r0 + 1,
                   gridColumn: n.col - grid.c0 + 1,
-                  border: `3px solid ${n.type === 'Start' ? '#fff' : GRADE_COLOR[n.grade] ?? '#888'}`,
-                  background: state(n) === 'open' || state(n) === 'remove' ? `${GRADE_COLOR[n.grade] ?? '#888'}40` : 'transparent',
+                  // To give back: dimmed as a node not taken, its red ring and badge left bright.
+                  border: `3px solid ${n.type === 'Start' ? '#fff' : GRADE_COLOR[n.grade] ?? '#888'}${state(n) === 'remove' ? '59' : ''}`,
+                  background: state(n) === 'open' ? `${GRADE_COLOR[n.grade] ?? '#888'}40` : 'transparent',
                   opacity: state(n) === 'closed' ? 0.35 : 1,
                   boxShadow: state(n) === 'add' ? '0 0 0 3px #22c55e' : state(n) === 'remove' ? '0 0 0 3px #ef4444' : 'none',
                 }"
               >
+                <span class="flex items-center justify-center" :style="{ opacity: state(n) === 'remove' ? 0.35 : 1 }">
                 <svg v-if="n.type === 'Start'" viewBox="0 0 16 16" class="size-8" fill="#fff"><path d="M8 1.5 9.8 6h4.7l-3.8 2.9 1.5 4.6L8 10.7l-4.2 2.8 1.5-4.6L1.5 6h4.7z" /></svg>
                 <SkillIcon v-else-if="nodeSkill(n)" :code="nodeSkill(n)!" :size="46" />
                 <span v-else-if="n.type === 'SkillLevel'" class="text-xs">SK</span>
                 <span v-else class="flex flex-col items-center leading-tight" :style="{ color: GRADE_COLOR[n.grade] }">
                   <span class="text-[11px]">{{ short(n) }}</span>
                   <span class="text-[13px] text-default">{{ amountOf(n) }}</span>
+                </span>
                 </span>
                 <span v-if="state(n) === 'add'" class="absolute -right-1.5 -top-1.5 flex size-5 items-center justify-center rounded-full bg-green text-sm font-bold text-black">+</span>
                 <span v-if="state(n) === 'remove'" class="absolute -right-1.5 -top-1.5 flex size-5 items-center justify-center rounded-full bg-red text-sm font-bold text-black">−</span>

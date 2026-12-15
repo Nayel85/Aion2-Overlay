@@ -42,6 +42,17 @@ pub const OP_DAEVANION_POINTS: [u8; 2] = [0x2E, 0xE2];
 /// (2502/2505 with 3 given back, 2504/2505 with 1, 2505/2505 with none). The same opcode carries other
 /// pairs at other times: read only right after `2E E2`.
 pub const OP_DAEVANION_LEFT: [u8; 2] = [0x1D, 0x56];
+/// The skill profile switched to (`90 E2 00 00 02 <profile u8> 00 00`, 1 to 3): sent as you switch,
+/// right before that profile's skills (`00 51`) and points (`05 51`); not at login. Nayel's
+/// 2026-12-15 log: 1, 3, then 2.
+pub const OP_SKILL_PROFILE: [u8; 2] = [0x90, 0xE2];
+/// The skill points spent in the profile (`05 51 <n u8> n × (<pool u8> <points u16>)`): pool 2 the
+/// stigmas' (Nayel's profiles 255, 249, 253: their stigma levels at 1/2/4/8 points a level, by 5).
+pub const OP_SKILL_POINTS: [u8; 2] = [0x05, 0x51];
+/// A skill's level as it changes (`13 38 01 <skill u32> <kind u8> <skill u32> <level u8> <base level
+/// u8> <6 bytes>`): a stigma raised or reset, a piece worn. Nayel's 2026-12-15 log: Summon
+/// Resurrection (17390000) reset, then raised 1 to 6, one each click.
+pub const OP_SKILL_LEVEL: [u8; 2] = [0x13, 0x38];
 
 /// Each board's open nodes: (board, nodes).
 pub fn daevanion_nodes(frame: &[u8]) -> Option<Vec<(u32, Vec<u32>)>> {
@@ -63,6 +74,27 @@ pub fn daevanion_nodes(frame: &[u8]) -> Option<Vec<(u32, Vec<u32>)>> {
 /// The points spent from each pool: (pool, points).
 pub fn daevanion_points(frame: &[u8]) -> Option<Vec<(u8, u16)>> {
     let b = body(frame, OP_DAEVANION_POINTS)?;
+    let n = *b.first()? as usize;
+    let out = (0..n).map(|i| Some((*b.get(1 + 3 * i)?, u16_at(b, 2 + 3 * i)?))).collect::<Option<Vec<_>>>()?;
+    (b.len() == 1 + 3 * n && n > 0).then_some(out)
+}
+
+/// A skill's level changed: (skill, level, base level).
+pub fn skill_level(frame: &[u8]) -> Option<(u32, u8, u8)> {
+    let b = body(frame, OP_SKILL_LEVEL)?;
+    let skill = u32_at(b, 1)?;
+    (b.len() == 18 && b[0] == 1 && u32_at(b, 6)? == skill).then(|| (skill, b[10], b[11]))
+}
+
+/// The skill profile switched to (1 to 3).
+pub fn skill_profile(frame: &[u8]) -> Option<u8> {
+    let b = body(frame, OP_SKILL_PROFILE)?;
+    (b.len() == 6 && b[2] == 2 && (1..=3).contains(&b[3])).then_some(b[3])
+}
+
+/// The skill points spent in the profile, by pool (2: the stigmas').
+pub fn skill_points(frame: &[u8]) -> Option<Vec<(u8, u16)>> {
+    let b = body(frame, OP_SKILL_POINTS)?;
     let n = *b.first()? as usize;
     let out = (0..n).map(|i| Some((*b.get(1 + 3 * i)?, u16_at(b, 2 + 3 * i)?))).collect::<Option<Vec<_>>>()?;
     (b.len() == 1 + 3 * n && n > 0).then_some(out)

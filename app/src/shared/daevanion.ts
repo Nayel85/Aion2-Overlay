@@ -14,7 +14,7 @@
  * worth nodes for better ones while it gains. A search, not a proof: a better layout may exist,
  * though none was found by it.
  */
-import { skillGuide } from './classBuilds.ts'
+import { skillCap, skillGuide } from './classBuilds.ts'
 import PICKS_DATA from './daevanionPicks.json' with { type: 'json' }
 
 interface Picks {
@@ -148,13 +148,17 @@ const SKILL_FLOOR = 0.05
  * What a level of each skill is worth to the class, by the skill's name (lower case): the share of
  * the best players running it (a passive is always on), by how far they raise it (their average
  * level against 20: Cleric's Empyrean Lord's Grace 25, past the game's 20 with the boards' levels;
- * Lightning Strike Scattershot 2, half of them running it).
+ * Lightning Strike Scattershot 2, half of them running it). A skill already at the level the build
+ * raises it to without the boards (`below`: its level, the boards' own levels taken off) is worth
+ * no more levels from them (the owner, 2026-12-15).
  */
-export function skillWorth(className: string | null): Map<string, number> {
+export function skillWorth(className: string | null, below?: (skill: number) => number | null): Map<string, number> {
   const out = new Map<string, number>()
   for (const g of skillGuide(className)) {
     const used = g.kind === 'passive' ? 1 : g.equipped
-    out.set(skillName(g.skill).toLowerCase(), Math.max(SKILL_FLOOR, used * Math.min(1.25, g.level / 20)) * SKILL_WORTH)
+    const now = below?.(g.skill) ?? null
+    const full = now !== null && now >= skillCap(g)
+    out.set(skillName(g.skill).toLowerCase(), full ? SKILL_FLOOR * SKILL_WORTH : Math.max(SKILL_FLOOR, used * Math.min(1.25, g.level / 20)) * SKILL_WORTH)
   }
   return out
 }

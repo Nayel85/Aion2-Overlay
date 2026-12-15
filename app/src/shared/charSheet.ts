@@ -39,6 +39,17 @@ export interface SheetGenus {
 }
 
 /** What the game sent of a character's sheet, each part when it last came. */
+/** A skill profile: its skills' levels, and the stigma points spent there (null until the game tells). */
+export interface SkillProfile {
+  at: number
+  skills: SheetSkill[]
+  spent: number | null
+  /** The skill points (actives and passives) spent there (null until the game tells). */
+  skillSpent?: number | null
+  /** Its specialities (a profile has its own: the game sends them all again as you switch). */
+  specialities?: { skill: number; slots: [slot: number, id: number][] }[]
+}
+
 export interface CharSheet {
   /** [stat, raw value]: a percent ×100. */
   stats?: { at: number; values: [number, number][]; buffs?: number[] }
@@ -52,6 +63,14 @@ export interface CharSheet {
   daevanionPoints?: { at: number; spent: [pool: number, points: number][] }
   /** The points left to spend, told right after the points spent. */
   daevanionLeft?: { at: number; left: number }
+  /**
+   * The skill profiles (1 to 3) as each was last seen: its skills and the stigma points spent there.
+   * The game sends a profile's skills only as you switch to it (`90 E2`, then `00 51`, `05 51`) and
+   * the one you are in at login: each is known once switched to. `active`: the one you are in.
+   */
+  profiles?: { active: number | null; list: Record<string, SkillProfile> }
+  /** The skill and stigma points last told (`05 51`), by pool: held with the rest, then the profile you are in's. */
+  skillPoints?: { at: number; spent: [pool: number, points: number][] }
 }
 
 /** Every character's sheet, by `characterId`. */

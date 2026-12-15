@@ -14,7 +14,7 @@ import { SOUL_SKILL_WEIGHT, STAT_CODES, soulRate, type ItemDetails } from './equ
 import type { SlotItem } from './inventory.ts'
 import { itemInfo } from './itemInfo.ts'
 import { SKILLS } from './skills.ts'
-import { WANTED_SHARE, WANTED_SKILL_SHARE, skillGuide, slotItems, slotLines, slotSkills, slotStones, slotTheostones, specPicks, specSlots, type SkillKind, type TargetLevel } from './classBuilds.ts'
+import { WANTED_SHARE, WANTED_SKILL_SHARE, skillCap, skillGuide, slotItems, slotLines, slotSkills, slotStones, slotTheostones, specPicks, specSlots, type SkillKind, type TargetLevel } from './classBuilds.ts'
 
 const root = (id: number): number => Math.floor(id / 10_000) * 10_000
 /** A skill's name, by any of its forms' ids (their root: a multiple of 10,000). */
@@ -289,9 +289,72 @@ export const arcanaSlot = (item: number): number => 40 + (Math.floor(item / 100_
  * What a card is worth: each level it gives a skill, by the share of the best players who carry that
  * skill on that slot (a +5 on a skill none of them want there is worth nothing).
  */
-export function cardScore(className: string | null, item: SlotItem): number {
+/**
+ * A card's skill levels by their worth, from the levels you have without it: the Daevanion boards'
+ * counted, the boards being the stable base the cards come on top of (the owner, 2026-12-15: the
+ * boards are not changed every day).
+ */
+export function cardScore(className: string | null, item: SlotItem, levels?: Map<number, number>, worn?: SlotItem): number {
   const wanted = raisedSkills(className, arcanaSlot(item.item))
-  return (item.skills ?? []).reduce((n, [skill, levels]) => n + levels * (wanted.find((s) => s.skill === root(skill))?.share ?? 0), 0)
+  return (item.skills ?? []).reduce((n, [skill, add]) => {
+    const share = wanted.find((s) => s.skill === root(skill))?.share ?? 0
+    const from = baseLevel(skill, levels, worn)
+    return n + share * (from === null ? add : levelsWorth(className, skill, from, from + add))
+  }, 0)
+}
+
+/**
+ * The skill levels where something opens, by kind: an active's specialities (a slot at 8, 12 and
+ * 20, options at 8, 12 and 16), a stigma's (5, 10, 15, 20: questlog's); a passive's levels are all
+ * alike. A card's levels are worth most where they reach one: 19 to 20 opens a speciality, 17 to 18
+ * nothing (the owner, 2026-12-15).
+ */
+const SKILL_STEPS: Record<SkillKind, number[]> = { active: [8, 12, 16, 20], stigma: [5, 10, 15, 20], passive: [] }
+/** The level each active option opens at: 1-3 at 8, 4 at 12, 5 at 16 (questlog: Condemnation, Deadshot, Quick Slice alike). */
+const OPEN_AT: Record<number, number> = { 1: 8, 2: 8, 3: 8, 4: 12, 5: 16 }
+/** A step's worth against a plain level (1), for a speciality every one of the best takes. */
+const STEP_WORTH = 4
+/** A step's share when what the best pick there is not known (a stigma, an active not read). */
+const UNKNOWN_STEP = 0.5
+/** At or above this share a step is shown as one reached. */
+const SHOWN_STEP = 0.25
+/**
+ * What reaching a level of a skill opens, as the share of the best's picks it adds: the options
+ * they take with the slots open there (20: a third slot, 16: option 5...). Each step is worth what
+ * its speciality is to them, not all alike (the owner, 2026-12-15); none past the level they raise
+ * it to (its guide's target).
+ */
+function stepGain(className: string | null, skill: number, level: number): number {
+  const g = skillGuide(className).find((x) => x.skill === root(skill))
+  if (!g || !SKILL_STEPS[g.kind].includes(level) || level > g.target) return 0
+  const picks = g.kind === 'active' ? specPicks(className, skill) : null
+  if (!picks) return UNKNOWN_STEP
+  const taken = (l: number): number =>
+    picks.options
+      .filter((o) => (OPEN_AT[o.option] ?? 99) <= l)
+      .slice(0, specSlots(l))
+      .reduce((n, o) => n + o.share, 0)
+  return Math.max(0, taken(level) - taken(level - 1))
+}
+/** A card's levels on a skill: 1 a level and its steps', none past the level the build raises it to. */
+function levelsWorth(className: string | null, skill: number, from: number, to: number): number {
+  const g = skillGuide(className).find((x) => x.skill === root(skill))
+  const cap = g ? skillCap(g) : 20
+  let n = 0
+  for (let l = from + 1; l <= Math.min(to, cap); l++) n += 1 + STEP_WORTH * stepGain(className, skill, l)
+  return n
+}
+/** A skill's level without the card on its slot (the sheet's counts every card, piece and node); null when not known. */
+function baseLevel(skill: number, levels: Map<number, number> | undefined, worn: SlotItem | undefined): number | null {
+  const now = levels?.get(root(skill))
+  if (now === undefined) return null
+  return now - (worn?.skills?.find(([s]) => root(s) === root(skill))?.[1] ?? 0)
+}
+/** The steps worth it a card's levels on a skill reach, from its level without the card worn there. */
+export function stepsReached(className: string | null, skill: number, add: number, levels: Map<number, number>, worn: SlotItem | undefined): number[] {
+  const from = baseLevel(skill, levels, worn)
+  if (from === null) return []
+  return Array.from({ length: add }, (_, i) => from + i + 1).filter((l) => stepGain(className, skill, l) >= SHOWN_STEP)
 }
 
 /** An Arcana's set, from its name ("Chalice of Vigor": Vigor); its set effect comes with more cards of it worn. */
@@ -310,20 +373,25 @@ export function bestArcanaSet(className: string | null, slot: number): { set: st
   const [best] = [...by].sort((a, b) => b[1] - a[1])
   return best && best[1] >= 0.5 ? { set: best[0], share: best[1] } : null
 }
-/** Why a card held beats the one worn: the best's set, a higher grade (it goes further), more wanted skill levels, a higher god stat. */
+/** Why a card held beats the one worn: the best's set, more wanted skill levels (the steps they reach the most), a higher grade (it goes further), a higher god stat. */
 export type CardVerdict = 'set' | 'grade' | 'skills' | 'stat'
-export function cardVerdict(className: string | null, candidate: SlotItem, worn: SlotItem): CardVerdict | null {
-  const best = bestArcanaSet(className, arcanaSlot(worn.item))?.set
+/** `against` beaten or not by `candidate`; `levels` (the sheet's) and `worn` (the card on the slot now) to judge the steps their levels reach. */
+/** `gradeFirst`: the grade before the skills, the other way to choose (a gold card for its grade and god stat, a blue one for its steps). */
+export function cardVerdict(className: string | null, candidate: SlotItem, against: SlotItem, levels?: Map<number, number>, worn: SlotItem = against, gradeFirst = false): CardVerdict | null {
+  const score = cardScore(className, candidate, levels, worn) - cardScore(className, against, levels, worn)
+  const best = bestArcanaSet(className, arcanaSlot(against.item))?.set
   if (best) {
     const inSet = (s: SlotItem): boolean => arcanaSet(s.item) === best
-    if (inSet(candidate) !== inSet(worn)) return inSet(candidate) ? 'set' : null
+    if (inSet(candidate) !== inSet(against)) return inSet(candidate) ? 'set' : null
   }
+  // What it gives now, the steps its levels reach first; a higher grade (more to come) only when even.
   const grade = (s: SlotItem): number => itemInfo(s.item)?.grade ?? 0
-  if (grade(candidate) !== grade(worn)) return grade(candidate) > grade(worn) ? 'grade' : null
-  const score = cardScore(className, candidate) - cardScore(className, worn)
+  const byGrade = grade(candidate) === grade(against) ? undefined : grade(candidate) > grade(against) ? 'grade' : null
+  if (gradeFirst && byGrade !== undefined) return byGrade
   if (Math.abs(score) > 1e-9) return score > 0 ? 'skills' : null
+  if (byGrade !== undefined) return byGrade
   const god = (s: SlotItem): number => (s.stats ?? []).reduce((n, [, v]) => n + v, 0)
-  return god(candidate) > god(worn) ? 'stat' : null
+  return god(candidate) > god(against) ? 'stat' : null
 }
 
 /**

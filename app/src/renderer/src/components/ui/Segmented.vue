@@ -1,8 +1,8 @@
 <script setup lang="ts" generic="T extends string | number | null">
 // shadcn's tabs as a segmented control: the options in a muted track, the chosen one raised. Its
-// labels are shown translated (lib/i18n.ts).
+// labels are shown translated (lib/i18n.ts). An option `marked` stands out in the accent colour.
 import { t } from '@/lib/i18n.ts'
-defineProps<{ modelValue: T; options: readonly { id: T; label: string; count?: number }[]; size?: 'sm' | 'md' }>()
+defineProps<{ modelValue: T; options: readonly { id: T; label: string; count?: number; marked?: boolean }[]; size?: 'sm' | 'md' }>()
 const emit = defineEmits<{ 'update:modelValue': [value: T] }>()
 </script>
 
@@ -15,7 +15,8 @@ const emit = defineEmits<{ 'update:modelValue': [value: T] }>()
       :class="[
         'rounded-md font-medium transition-colors',
         size === 'sm' ? 'px-2 py-0.5' : 'px-3 py-1',
-        modelValue === o.id ? 'bg-light text-default shadow-sm' : 'text-darker hover:text-default',
+        modelValue === o.id ? 'bg-light shadow-sm' : 'hover:text-default',
+        o.marked ? 'text-accent ring-1 ring-inset ring-accent/50' : modelValue === o.id ? 'text-default' : 'text-darker',
       ]"
       @click="emit('update:modelValue', o.id)"
     >

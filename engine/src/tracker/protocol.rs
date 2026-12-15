@@ -823,6 +823,13 @@ mod tests {
         let earth = skills.iter().find(|s| s.skill == 17_010_000).unwrap();
         assert_eq!((earth.level, earth.base_level), (14, 10));
 
+        // Nayel's 2026-12-15 Summon Resurrection raised to 6; 255 points spent then.
+        assert_eq!(skill_level(&sheet(OP_SKILL_LEVEL, "01b059090101b05909010606000000000003")), Some((17_390_000, 6, 6)));
+        assert_eq!(skill_points(&sheet(OP_SKILL_POINTS, "0102ff00")), Some(vec![(2, 255)]));
+        // Nayel's 2026-12-15 profile switch: to 3, 249 stigma points spent there.
+        assert_eq!(skill_profile(&sheet(OP_SKILL_PROFILE, "000002030000")), Some(3));
+        assert_eq!(skill_profile(&sheet(OP_SKILL_PROFILE, "000002090000")), None);
+        assert_eq!(skill_points(&sheet(OP_SKILL_POINTS, "03017f0102f900030000")), Some(vec![(1, 383), (2, 249), (3, 0)]));
         // Nayel's 2026-12-14 pick: Skill 13100000's slot 1 to 13100020.
         assert_eq!(speciality_set(&sheet(OP_SPECIALITY_SET, "e0e3c7000101f4e3c700")), Some((13_100_000, vec![(1, 13_100_020)])));
         assert_eq!(speciality_set(&sheet(OP_SPECIALITY_SET, "e0e3c7000101f4e3c7")), None);

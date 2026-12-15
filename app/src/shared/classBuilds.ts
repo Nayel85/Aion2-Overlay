@@ -46,6 +46,12 @@ export type TargetLevel = 20 | 16 | 12 | 8 | 0
 export function targetLevel(average: number): TargetLevel {
   return average >= 19 ? 20 : average >= 15 ? 16 : average >= 11 ? 12 : average >= 7 ? 8 : 0
 }
+/**
+ * The level past which a skill's levels are worth nothing (the owner, 2026-12-15: no point raising
+ * to 20 one the build keeps at 16): its target, 16 or under; one raised to 20 none, the best going
+ * past it with the boards' and the cards' levels (Cleric's Empyrean Lord's Grace 25).
+ */
+export const skillCap = (g: Pick<SkillGuide, 'target'>): number => (g.target >= 20 ? Infinity : g.target)
 /** The specialities a skill level can equip. */
 export const specSlots = (level: number): number => (level >= 20 ? 3 : level >= 12 ? 2 : level >= 8 ? 1 : 0)
 

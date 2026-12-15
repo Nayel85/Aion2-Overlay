@@ -11,6 +11,17 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.3.45',
+    items: [
+      "Skills: your three skill profiles are read live: the active one, its stigmas, specialities and points follow your switches in game.",
+      "Skills: pick a profile's use (Solo, Group, Tank, Heal, PvP) to see the stigmas to slot and their levels, from post-patch guides and MetaBot's top 5,000 players; Reset shows them as they are.",
+      "Skills: active and passive skill points are checked against the levels the best players run, counting what your boards, cards and gear already give.",
+      "Skills: hover a skill or stigma for its in-game tooltip at your level, and a stigma's step bonuses.",
+      "Arcana and Daevanion: skills the build raises to 20 are never capped, and the Daevanion plan no longer shifts with the cards you wear.",
+      "Fixed: at login, a character's skills could land in the previous character's profile.",
+    ],
+  },
+  {
     version: '0.3.44',
     items: [
       "Equipment guide: a held piece to transfer from or onto is shown only when both are gold or better, one per case (no more copies).",
