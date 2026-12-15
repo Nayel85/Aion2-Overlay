@@ -11,6 +11,17 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.3.46',
+    items: [
+      "Arcana: a held card is better only for a step it reaches, a higher grade or the set; one with more plain levels at the same grade is marked Alternative, and a lower grade is no longer offered for a level that opens nothing.",
+      "Equipment guide: BiS ranks stats and skills as one list, and the lines a piece can draw (skills included) stay in sight beside it.",
+      "Inventory: the worn grid keeps its width with the boss crit card under it; the Arcana, the chosen piece and its lines sit beside.",
+      "Daevanion: the points left are no longer shown (they could be wrong, 23 told where the game had 0), so the plan no longer asks for more points than you have.",
+      "Skills: a speciality is no longer marked to take before the skill reaches its first step.",
+      "Fixed: a missing space after an item's enchantment (+1Chalice).",
+    ],
+  },
+  {
     version: '0.3.45',
     items: [
       "Skills: your three skill profiles are read live: the active one, its stigmas, specialities and points follow your switches in game.",

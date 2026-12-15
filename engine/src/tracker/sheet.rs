@@ -66,12 +66,15 @@ impl Tracker {
             p::OP_DAEVANION_POINTS => {
                 if let Some(pools) = p::daevanion_points(f) {
                     self.daevanion_points_at = ts;
+                    tracing::info!("daevanion points {pools:?}");
                     let pools: Vec<Value> = pools.iter().map(|(pool, points)| json!([pool, points])).collect();
                     (self.emit)(json!({ "type": "sheet", "ts": ts, "part": "daevanionPoints", "spent": pools }));
                 }
             }
             // Only right after `2E E2`: the opcode carries other pairs too.
             p::OP_DAEVANION_LEFT if ts - self.daevanion_points_at <= 50 => {
+                // Its raw pair, to check the reading on another character (a friend's: 416 spent, 23 left told).
+                tracing::info!("daevanion left pair: {} ({} ms after the points)", f.iter().map(|b| format!("{b:02x}")).collect::<String>(), ts - self.daevanion_points_at);
                 if let Some(left) = p::daevanion_left(f) {
                     (self.emit)(json!({ "type": "sheet", "ts": ts, "part": "daevanionLeft", "left": left }));
                 }

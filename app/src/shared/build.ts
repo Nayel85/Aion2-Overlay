@@ -88,11 +88,15 @@ export type GearNote =
 const ORDER: GearNote['k'][] = ['arcanaSet', 'arcanaGrade', 'arcanaWeak', 'arcanaLevel', 'enchant', 'reroll', 'bind', 'fuse', 'amplify', 'theostone', 'stonesEmpty', 'stone']
 /** A stat the piece can draw: its value at the most, the share of the best who carry it there, its chance a Sync. */
 export interface PossibleStat {
+  /** The stat, or a skill's id as text for a skill line (`skill` set). */
   stat: string
+  skill?: number
   most: number | null
   share: number
   chance: number | null
   has: boolean
+  /** Its place among the lines the best want there, stats and skills alike (BiS #1: the most carried). */
+  rank: number | null
 }
 export interface PieceAdvice {
   lines: LineVerdict[]
@@ -131,14 +135,22 @@ export function pieceAdvice(className: string | null, slot: number, item: SlotIt
   const shareOf = (stat: string): number => carried.find((l) => l.stat === stat)?.share ?? 0
   const wantedSkills = raisedSkills(className, slot).filter((s) => s.share >= WANTED_SKILL_SHARE)
   const skillShare = (skill: number): number => raisedSkills(className, slot).find((s) => s.skill === root(skill))?.share ?? 0
-  const skillRank = (skill: number): number | null => {
-    const i = wantedSkills.findIndex((s) => s.skill === root(skill))
+  // BiS ranks: on an Arcana among its skills; on a piece among every wanted line, stats and skills
+  // as one list by their share, so a skill and a stat are ranked alike (the owner, 2026-12-15).
+  const arcanaPiece = isArcana(item.item)
+  const ranked = [
+    ...(arcanaPiece ? [] : carried.filter((l) => l.share >= WANTED_SHARE).map((l) => ({ key: l.stat, share: l.share }))),
+    ...wantedSkills.map((s) => ({ key: `skill:${s.skill}`, share: s.share })),
+  ].sort((a, b) => b.share - a.share)
+  const rankOf = (key: string): number | null => {
+    const i = ranked.findIndex((r) => r.key === key)
     return i < 0 ? null : i + 1
   }
+  const skillRank = (skill: number): number | null => rankOf(`skill:${root(skill)}`)
   const soul = item.soul ?? []
   const skills = item.skills ?? []
   const lines: LineVerdict[] = [
-    ...soul.map(([code, value]) => ({ stat: statOf(code), skill: null, code, value, share: shareOf(statOf(code)), wanted: shareOf(statOf(code)) >= WANTED_SHARE, rank: null })),
+    ...soul.map(([code, value]) => ({ stat: statOf(code), skill: null, code, value, share: shareOf(statOf(code)), wanted: shareOf(statOf(code)) >= WANTED_SHARE, rank: rankOf(statOf(code)) })),
     ...skills.map(([skill, levels]) => ({ stat: null, skill, code: skill, value: levels, share: skillShare(skill), wanted: skillShare(skill) >= WANTED_SKILL_SHARE, rank: skillRank(skill) })),
   ]
   const has = new Set(soul.map(([code]) => statOf(code)))
@@ -169,7 +181,7 @@ export function pieceAdvice(className: string | null, slot: number, item: SlotIt
   // On a full Arcana (its four skills), a skill it lacks only where it beats the weakest it has:
   // one as carried as one it has is no better card (Gust Rampage against Defiance, both 54%).
   const weakest = isArcana(item.item) && skills.length >= ARCANA_SKILLS ? Math.min(...skills.map(([skill]) => skillShare(skill))) : 0
-  const missingSkills = wantedSkills.map((s, i) => ({ ...s, rank: i + 1 })).filter((s) => !on.has(s.skill) && s.share > weakest)
+  const missingSkills = wantedSkills.map((s) => ({ ...s, rank: skillRank(s.skill) ?? 0 })).filter((s) => !on.has(s.skill) && s.share > weakest)
   // Each line not wanted, the least carried first, each towards the next most carried it can draw
   // (a stat; on an Arcana, a skill the best carry there).
   const drawable = targets.filter((x) => x.chance)
@@ -197,7 +209,9 @@ export function pieceAdvice(className: string | null, slot: number, item: SlotIt
   const actions = notes.sort((a, b) => ORDER.indexOf(a.k) - ORDER.indexOf(b.k))
   const possible: PossibleStat[] = d
     ? Object.keys(d.soulWeight ?? {})
-        .map((stat) => ({ stat, most: d.soulRange?.[stat]?.[1] ?? null, share: shareOf(stat), chance: has.has(stat) ? null : syncChance(d, has, [stat]), has: has.has(stat) }))
+        .map((stat): PossibleStat => ({ stat, most: d.soulRange?.[stat]?.[1] ?? null, share: shareOf(stat), chance: has.has(stat) ? null : syncChance(d, has, [stat]), has: has.has(stat), rank: rankOf(stat) }))
+        // The skills it can draw, the ones the best carry there: +1, their chance a Sync not known one by one.
+        .concat(d.soulSkills ? raisedSkills(className, slot).filter((x) => x.share > 0).map((x) => ({ stat: String(x.skill), skill: x.skill, most: 1, share: x.share, chance: null, has: on.has(x.skill), rank: skillRank(x.skill) })) : [])
         .sort((a, b) => b.share - a.share || (b.chance ?? 0) - (a.chance ?? 0))
     : []
   return { lines, targets, anyWanted: d ? syncChance(d, has, wanted) : null, missingSkills, actions, possible }
@@ -294,12 +308,17 @@ export const arcanaSlot = (item: number): number => 40 + (Math.floor(item / 100_
  * counted, the boards being the stable base the cards come on top of (the owner, 2026-12-15: the
  * boards are not changed every day).
  */
-export function cardScore(className: string | null, item: SlotItem, levels?: Map<number, number>, worn?: SlotItem): number {
+/** `stepsOnly`: the steps its levels reach alone, the plain levels left out. */
+export function cardScore(className: string | null, item: SlotItem, levels?: Map<number, number>, worn?: SlotItem, stepsOnly = false): number {
   const wanted = raisedSkills(className, arcanaSlot(item.item))
   return (item.skills ?? []).reduce((n, [skill, add]) => {
     const share = wanted.find((s) => s.skill === root(skill))?.share ?? 0
+    // A plain level counts on a skill the best want there (its line ✓); on another only its steps do
+    // (the owner, 2026-12-15: Marking Shot traded for Suppressing Arrow 2 to 3, a line marked ·).
+    const plain = !stepsOnly && share >= WANTED_SKILL_SHARE
     const from = baseLevel(skill, levels, worn)
-    return n + share * (from === null ? add : levelsWorth(className, skill, from, from + add))
+    if (from === null) return n + (plain ? share * add : 0)
+    return n + share * levelsWorth(className, skill, from, from + add, !plain)
   }, 0)
 }
 
@@ -337,11 +356,11 @@ function stepGain(className: string | null, skill: number, level: number): numbe
   return Math.max(0, taken(level) - taken(level - 1))
 }
 /** A card's levels on a skill: 1 a level and its steps', none past the level the build raises it to. */
-function levelsWorth(className: string | null, skill: number, from: number, to: number): number {
+function levelsWorth(className: string | null, skill: number, from: number, to: number, stepsOnly = false): number {
   const g = skillGuide(className).find((x) => x.skill === root(skill))
   const cap = g ? skillCap(g) : 20
   let n = 0
-  for (let l = from + 1; l <= Math.min(to, cap); l++) n += 1 + STEP_WORTH * stepGain(className, skill, l)
+  for (let l = from + 1; l <= Math.min(to, cap); l++) n += (stepsOnly ? 0 : 1) + STEP_WORTH * stepGain(className, skill, l)
   return n
 }
 /** A skill's level without the card on its slot (the sheet's counts every card, piece and node); null when not known. */
@@ -374,22 +393,27 @@ export function bestArcanaSet(className: string | null, slot: number): { set: st
   return best && best[1] >= 0.5 ? { set: best[0], share: best[1] } : null
 }
 /** Why a card held beats the one worn: the best's set, more wanted skill levels (the steps they reach the most), a higher grade (it goes further), a higher god stat. */
-export type CardVerdict = 'set' | 'grade' | 'skills' | 'stat'
+/** `levels`: more levels that open no step, at the same grade: an alternative, not better (the owner, 2026-12-15). */
+export type CardVerdict = 'set' | 'grade' | 'skills' | 'levels' | 'stat'
 /** `against` beaten or not by `candidate`; `levels` (the sheet's) and `worn` (the card on the slot now) to judge the steps their levels reach. */
 /** `gradeFirst`: the grade before the skills, the other way to choose (a gold card for its grade and god stat, a blue one for its steps). */
 export function cardVerdict(className: string | null, candidate: SlotItem, against: SlotItem, levels?: Map<number, number>, worn: SlotItem = against, gradeFirst = false): CardVerdict | null {
   const score = cardScore(className, candidate, levels, worn) - cardScore(className, against, levels, worn)
+  const steps = cardScore(className, candidate, levels, worn, true) - cardScore(className, against, levels, worn, true)
   const best = bestArcanaSet(className, arcanaSlot(against.item))?.set
   if (best) {
     const inSet = (s: SlotItem): boolean => arcanaSet(s.item) === best
     if (inSet(candidate) !== inSet(against)) return inSet(candidate) ? 'set' : null
   }
-  // What it gives now, the steps its levels reach first; a higher grade (more to come) only when even.
+  // The steps its levels reach first, then the grade (more to come, a higher god stat, a higher item
+  // level), then plain levels: a level that opens nothing does not beat a card two grades above
+  // (the owner, 2026-12-15: an Uncommon offered for a Unique for Snipe 14 to 15).
   const grade = (s: SlotItem): number => itemInfo(s.item)?.grade ?? 0
   const byGrade = grade(candidate) === grade(against) ? undefined : grade(candidate) > grade(against) ? 'grade' : null
   if (gradeFirst && byGrade !== undefined) return byGrade
-  if (Math.abs(score) > 1e-9) return score > 0 ? 'skills' : null
+  if (Math.abs(steps) > 1e-9) return steps > 0 ? 'skills' : null
   if (byGrade !== undefined) return byGrade
+  if (Math.abs(score) > 1e-9) return score > 0 ? 'levels' : null
   const god = (s: SlotItem): number => (s.stats ?? []).reduce((n, [, v]) => n + v, 0)
   return god(candidate) > god(against) ? 'stat' : null
 }

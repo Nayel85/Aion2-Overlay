@@ -80,9 +80,9 @@ const open = computed(() => source.value?.open ?? new Set<number>())
 const points = computed<Record<PoolId, { spent: number; left: number }>>(() => {
   const counted = map.value ? spentBy(map.value, open.value) : { 1: 0, 2: 0, 3: 0 }
   const told = sheet.value?.daevanionPoints
-  const left = sheet.value?.daevanionLeft
-  // The left told right after the spent only: the same moment's.
-  const leftNow = told && left && Math.abs(left.at - told.at) < 2_000 ? left.left : 0
+  // The points left are not shown: the pair read for them (`1D 56`) held on Nayel but told a friend's
+  // character 23 left where the game said 0 (2026-12-15). Its raw pair is logged until it is understood.
+  const leftNow = 0
   const spent = (pool: PoolId): number => told?.spent.find(([p]) => p === pool)?.[1] ?? counted[pool]
   return { 1: { spent: spent(1), left: leftNow }, 2: { spent: spent(2), left: 0 }, 3: { spent: spent(3), left: 0 } }
 })
@@ -254,7 +254,7 @@ const when = (at: number): string => dateTime(at)
               <span class="text-darker">{{ t(poolMode(pool, view.mode) === 'pve' ? 'PvE' : 'PvP') }}</span>
             </div>
             <div class="mt-1 text-xs text-darker">
-              {{ t('{spent} spent, {left} left', { spent: points[pool].spent, left: points[pool].left }) }}
+              {{ t('{spent} spent', { spent: points[pool].spent }) }}
             </div>
             <div class="mt-1 text-xs">
               <span v-if="gain(pool) !== null && gain(pool)! > 0.0005" class="text-green">{{ t('+{p} worth', { p: `${(gain(pool)! * 100).toFixed(1)}%` }) }}</span>

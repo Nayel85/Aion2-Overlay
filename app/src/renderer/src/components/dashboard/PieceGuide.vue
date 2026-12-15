@@ -15,7 +15,7 @@ import { arcanaStatLine, baseLines, soulLine, soulRate, statLabel, statValue, st
 import { STAT_CODES } from '@shared/equipment.ts'
 import { PLACES, type SlotItem } from '@shared/inventory.ts'
 import { arcanaSet, arcanaSlot, cardVerdict, isArcana, stepsReached, pieceAdvice, skillName, stockVerdict, type CardVerdict, type GearNote } from '@shared/build.ts'
-import { BUILDS_SOURCE, classBuild, skillCap, skillGuide, slotItems, slotStones, WANTED_SHARE } from '@shared/classBuilds.ts'
+import { BUILDS_SOURCE, classBuild, skillCap, skillGuide, slotItems, slotStones, WANTED_SHARE, WANTED_SKILL_SHARE } from '@shared/classBuilds.ts'
 import { uselessStats, type CombatProfile } from '@shared/combatProfile.ts'
 
 const props = defineProps<{
@@ -160,10 +160,9 @@ function actionDetail(n: GearNote): string {
   return ''
 }
 
-const showPossible = ref(false)
 
 /** Why a held card beats the worn one, as a tag. */
-const CARD_TAG: Record<CardVerdict, string> = { set: 'Set', grade: 'Grade', skills: 'Skills', stat: 'God stat' }
+const CARD_TAG: Record<CardVerdict, string> = { set: 'Set', grade: 'Grade', skills: 'Skills', levels: 'Alternative', stat: 'God stat' }
 /** A row of a card against the worn one: yours, then this one's, up or down. */
 interface CardRow {
   label: string
@@ -272,6 +271,8 @@ const wornGood = computed(() => advice.value?.lines.filter((l) => l.wanted).leng
 </script>
 
 <template>
+  <!-- Its two cards laid out by the page itself: the piece stays beside the worn grid, the lines it can draw go next to it, or under when the page is narrow. -->
+  <div class="contents">
   <div class="w-[27rem] overflow-hidden rounded-xl border border-light bg-default text-xs shadow-lg">
     <p v-if="!item" class="px-4 py-10 text-center text-darker">{{ t('Nothing worn there.') }}</p>
     <template v-else>
@@ -279,7 +280,7 @@ const wornGood = computed(() => advice.value?.lines.filter((l) => l.wanted).leng
       <div class="flex items-start gap-3 border-b border-card bg-card/60 p-3">
         <ItemTile :slot-item="{ ...item, enchant: 0 }" :size="48" />
         <div class="min-w-0 flex-1">
-          <div :class="['text-sm font-semibold leading-tight', gradeClass(info?.grade ?? 11)]"><template v-if="shownEnchant">+{{ shownEnchant }} </template>{{ name(item) }}</div>
+          <div :class="['text-sm font-semibold leading-tight', gradeClass(info?.grade ?? 11)]">{{ shownEnchant ? `+${shownEnchant} ` : '' }}{{ name(item) }}</div>
           <div class="mt-0.5 text-darker">{{ t(gradeName(info?.grade ?? 11)) }}<template v-if="d?.kind"> · {{ d.kind }}</template><template v-if="d?.itemLevel"> · {{ t('Item Level') }} {{ d.itemLevel }}</template></div>
           <div v-if="maxAmplify" class="mt-1 flex items-center gap-1.5">
             <span class="flex gap-0.5" :title="t('Amplification {at}/{max}', { at: amplify, max: maxAmplify })">
@@ -325,7 +326,7 @@ const wornGood = computed(() => advice.value?.lines.filter((l) => l.wanted).leng
             <SkillIcon v-if="l.skill !== null" :code="l.skill" :size="18" />
             <span :class="['min-w-0 flex-1 truncate', l.wanted ? 'text-green' : arcana ? 'text-darker' : 'text-yellow']">{{ l.label }}</span>
             <span v-if="l.skill !== null" class="text-[10px] text-darker">{{ levelOf(l.skill) }}</span>
-            <span v-if="l.skill !== null && l.rank" class="rounded bg-accent/15 px-1 text-[10px] text-accent">{{ t('BiS #{n}', { n: l.rank }) }}</span>
+            <span v-if="l.rank" class="rounded bg-accent/15 px-1 text-[10px] text-accent">{{ t('BiS #{n}', { n: l.rank }) }}</span>
             <span v-for="n in l.steps" :key="n" class="rounded bg-green px-1 text-[10px] font-bold uppercase text-black" :title="t('Without it, this skill would stay under Lv. {n}', { n })">{{ t('Step {n}', { n }) }}</span>
             <span class="w-14 text-right font-semibold">{{ l.shown }}</span>
             <span v-if="known" class="w-9 text-right text-darker">{{ pct(l.share) }}</span>
@@ -429,46 +430,22 @@ const wornGood = computed(() => advice.value?.lines.filter((l) => l.wanted).leng
         </div>
         <p v-else-if="known && d" class="rounded-lg bg-green/10 px-2 py-1.5 text-green">{{ t('Nothing to do: it is as the best have it.') }}</p>
 
-        <!-- Every stat it can draw. -->
-        <div v-if="known && advice?.possible.length">
-          <button type="button" class="flex w-full items-center gap-1 font-medium text-darker hover:text-default" @click="showPossible = !showPossible">
-            <span class="w-3">{{ showPossible ? '▾' : '▸' }}</span>{{ t('Stats it can draw ({n})', { n: advice.possible.length }) }}
-          </button>
-          <table v-if="showPossible" class="mt-1 w-full tabular-nums">
-            <thead class="text-[10px] text-darker">
-              <tr><th class="text-left font-normal">{{ t('Stat') }}</th><th class="text-right font-normal">{{ t('At most') }}</th><th class="w-24 text-right font-normal">{{ t('The best') }}</th><th class="text-right font-normal">{{ t('A Sync') }}</th></tr>
-            </thead>
-            <tbody>
-              <tr v-for="p in advice.possible" :key="p.stat" :class="p.has ? 'text-darker' : ''">
-                <td :class="p.share >= WANTED_SHARE ? 'text-green' : ''">{{ t(statLabel(p.stat)) }}<template v-if="p.has"> · {{ t('has it') }}</template></td>
-                <td class="text-right">{{ p.most !== null ? statValue(p.stat, p.most) : '' }}</td>
-                <td class="text-right">
-                  <span class="inline-flex items-center justify-end gap-1">
-                    <span class="h-1 w-12 overflow-hidden rounded-full bg-dark"><span class="block h-full bg-green" :style="{ width: `${p.share * 100}%` }" /></span>
-                    <span class="w-8">{{ pct(p.share) }}</span>
-                  </span>
-                </td>
-                <td class="text-right">{{ p.chance ? pct(p.chance) : '' }}</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
 
         <!-- What they hold that would do better. -->
         <div v-if="stock.length" class="border-t border-card pt-2">
-          <div class="mb-1 font-medium tracking-wide text-darker uppercase">{{ t('Held, better than this one') }}</div>
+          <div class="mb-1 font-medium tracking-wide text-darker uppercase">{{ stock.every((x) => x.verdict === 'levels') ? t('Held, an alternative to this one') : t('Held, better than this one') }}</div>
           <div v-for="(x, k) in stock" :key="k" class="mb-2 rounded-lg border border-accent/30 bg-accent/5 p-2 last:mb-0">
             <div class="flex items-start gap-2">
               <ItemTile :slot-item="{ ...x.s, enchant: 0, amount: 1 }" :size="32" />
               <div class="min-w-0 flex-1">
                 <div class="flex items-center gap-2">
-                  <span :class="['truncate font-medium', gradeClass(itemInfo(x.s.item)?.grade ?? 11)]"><template v-if="x.s.enchant">+{{ x.s.enchant }} </template>{{ name(x.s) }}</span>
+                  <span :class="['truncate font-medium', gradeClass(itemInfo(x.s.item)?.grade ?? 11)]">{{ x.s.enchant ? `+${x.s.enchant} ` : '' }}{{ name(x.s) }}</span>
                   <span class="ml-auto shrink-0 rounded bg-dark px-1.5 text-[10px] text-darker">{{ t(x.place) }}</span>
                 </div>
                 <div v-if="!x.card" class="text-accent">{{ x.verdict === 'base' ? t('A better base: transfer your piece onto it') : t('Better lines: transfer them to your piece') }}</div>
                 <!-- A card: its reason as a tag, then yours against it, row by row (▲ green up, ▼ red down). -->
                 <template v-else>
-                  <span class="rounded bg-accent/15 px-1.5 text-[10px] font-medium text-accent">{{ t(x.card.tag) }}</span>
+                  <span :class="['rounded px-1.5 text-[10px] font-medium', x.verdict === 'levels' ? 'bg-dark text-darker' : 'bg-accent/15 text-accent']" :title="x.verdict === 'levels' ? t('More levels, but no step reached: as good, not better') : undefined">{{ t(x.card.tag) }}</span>
                   <!-- Fixed columns: name | yours | arrow | this one | step, every row aligned. -->
                   <div v-if="x.card.rows.length" class="mt-1.5 grid grid-cols-[minmax(0,1fr)_auto_auto_auto_auto] items-stretch gap-y-0.5 text-[11px] tabular-nums">
                     <span />
@@ -501,10 +478,10 @@ const wornGood = computed(() => advice.value?.lines.filter((l) => l.wanted).leng
             <div v-if="x.lines.length" :class="['space-y-0.5 pl-10', x.card ? 'mt-2 border-t border-card pt-1.5' : 'mt-1.5']">
               <div v-if="x.card" class="mb-0.5 text-[10px] font-medium tracking-wide text-darker uppercase">{{ t('Its skills') }}</div>
               <div v-for="(l, i) in x.lines" :key="i" class="flex items-center gap-1.5 tabular-nums">
-                <span :class="['w-3 text-center font-bold', l.wanted ? 'text-green' : 'text-yellow']">{{ l.wanted ? '✓' : '✗' }}</span>
+                <span :class="['w-3 text-center font-bold', l.wanted ? 'text-green' : x.card ? 'text-darker' : 'text-yellow']">{{ l.wanted ? '✓' : x.card ? '·' : '✗' }}</span>
                 <SkillIcon v-if="l.skill !== null" :code="l.skill" :size="14" />
                 <span :class="['min-w-0 flex-1 truncate', l.wanted ? 'text-green' : 'text-darker']">{{ l.label }}</span>
-                <span v-if="l.skill !== null && l.rank" class="rounded bg-accent/15 px-1 text-[10px] text-accent">{{ t('BiS #{n}', { n: l.rank }) }}</span>
+                <span v-if="l.rank" class="rounded bg-accent/15 px-1 text-[10px] text-accent">{{ t('BiS #{n}', { n: l.rank }) }}</span>
                 <span class="w-12 text-right">{{ l.shown }}</span>
                 <span class="w-8 text-right text-[10px] text-darker">{{ pct(l.share) }}</span>
               </div>
@@ -515,5 +492,36 @@ const wornGood = computed(() => advice.value?.lines.filter((l) => l.wanted).leng
 
       <div class="border-t border-card px-3 py-1.5 text-[10px] text-darkest">{{ t('Top {n} players of the class, {source}, {date}', { n: BUILDS_SOURCE.top, source: BUILDS_SOURCE.source, date: BUILDS_SOURCE.updatedAt }) }}</div>
     </template>
+  </div>
+  <!-- Every line it can draw, always in sight beside it (the owner, 2026-12-15: the information that matters). -->
+  <div v-if="item && known && advice?.possible.length" class="w-[24rem] overflow-hidden rounded-xl border border-light bg-default text-xs shadow-lg">
+    <div class="border-b border-card bg-card/60 px-3 py-2 font-medium tracking-wide text-darker uppercase">{{ t('Stats it can draw ({n})', { n: advice.possible.length }) }}</div>
+    <div class="p-3">
+          <table class="w-full tabular-nums">
+            <thead class="text-[10px] text-darker">
+              <tr><th class="text-left font-normal">{{ t('Stat') }}</th><th class="text-right font-normal">{{ t('At most') }}</th><th class="w-24 text-right font-normal">{{ t('The best') }}</th><th class="text-right font-normal">{{ t('A Sync') }}</th></tr>
+            </thead>
+            <tbody>
+              <tr v-for="p in advice.possible" :key="p.stat" :class="p.has ? 'text-darker' : ''">
+                <td :class="p.share >= (p.skill ? WANTED_SKILL_SHARE : WANTED_SHARE) ? 'text-green' : ''">
+                  <span class="inline-flex items-center gap-1">
+                    <SkillIcon v-if="p.skill" :code="p.skill" :size="14" />
+                    {{ p.skill ? skillName(p.skill) : t(statLabel(p.stat)) }}<template v-if="p.has"> · {{ t('has it') }}</template>
+                    <span v-if="p.rank" class="rounded bg-accent/15 px-1 text-[10px] text-accent">{{ t('BiS #{n}', { n: p.rank }) }}</span>
+                  </span>
+                </td>
+                <td class="text-right">{{ p.skill ? '+1' : p.most !== null ? statValue(p.stat, p.most) : '' }}</td>
+                <td class="text-right">
+                  <span class="inline-flex items-center justify-end gap-1">
+                    <span class="h-1 w-12 overflow-hidden rounded-full bg-dark"><span class="block h-full bg-green" :style="{ width: `${p.share * 100}%` }" /></span>
+                    <span class="w-8">{{ pct(p.share) }}</span>
+                  </span>
+                </td>
+                <td class="text-right">{{ p.chance ? pct(p.chance) : '' }}</td>
+              </tr>
+            </tbody>
+          </table>
+    </div>
+  </div>
   </div>
 </template>

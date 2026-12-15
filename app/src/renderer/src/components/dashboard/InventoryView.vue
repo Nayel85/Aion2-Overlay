@@ -306,8 +306,10 @@ function cameText(a: Arrival): string {
 
         <!-- Equipped: the game's window, two columns. -->
         <template v-if="view.place === 'worn'">
-          <div class="flex flex-wrap items-start gap-4">
-            <div class="flex flex-col gap-4">
+          <!-- The worn grid at its own width and the fight profile under it; beside them the Arcana, the chosen piece
+               and the lines it can draw under them (the owner, 2026-12-15). -->
+          <div class="flex items-start gap-4">
+            <div class="flex flex-col items-start gap-4">
               <div class="inline-flex flex-col gap-1.5 rounded-xl border border-card bg-card/40 p-3">
                 <div v-for="(row, i) in WORN_LAYOUT" :key="i" class="flex gap-1.5">
                   <button v-for="n in row" :key="n" type="button" :class="['relative rounded-md', chosen === n ? 'ring-2 ring-accent ring-offset-1 ring-offset-default' : '']" @click="chosen = n">
@@ -317,21 +319,27 @@ function cameText(a: Arrival): string {
                   </button>
                 </div>
               </div>
-              <!-- The Arcana worn. -->
-              <div class="rounded-xl border border-card bg-card/40 p-3">
-                <div class="mb-2 text-xs font-medium text-darker">{{ t('Arcana') }}</div>
-                <div class="flex gap-1.5">
-                  <button v-for="n in WORN_ARCANA" :key="n" type="button" :class="['relative rounded-md', chosen === n ? 'ring-2 ring-accent ring-offset-1 ring-offset-default' : '']" @click="chosen = n">
-                    <ItemTile :slot-item="slots[n] ?? null" @hover="hover" />
-                    <span v-if="todo.get(n) === 0" class="absolute -right-1 -top-1 flex size-4 items-center justify-center rounded-full bg-green text-[10px] font-bold text-black">✓</span>
-                    <span v-else-if="todo.get(n)" class="absolute -right-1 -top-1 flex size-4 items-center justify-center rounded-full bg-yellow text-[10px] font-bold text-black">{{ todo.get(n) }}</span>
-                  </button>
+              <!-- The crit rate on bosses, under the gear it judges. -->
+              <CombatProfileCard :profile="profile" :loading="profileLoading" />
+            </div>
+            <div class="flex min-w-0 flex-1 flex-col gap-4">
+              <div class="flex flex-wrap items-start gap-4">
+                <!-- The Arcana worn. -->
+                <div class="rounded-xl border border-card bg-card/40 p-3">
+                  <div class="mb-2 text-xs font-medium text-darker">{{ t('Arcana') }}</div>
+                  <div class="flex gap-1.5">
+                    <button v-for="n in WORN_ARCANA" :key="n" type="button" :class="['relative rounded-md', chosen === n ? 'ring-2 ring-accent ring-offset-1 ring-offset-default' : '']" @click="chosen = n">
+                      <ItemTile :slot-item="slots[n] ?? null" @hover="hover" />
+                      <span v-if="todo.get(n) === 0" class="absolute -right-1 -top-1 flex size-4 items-center justify-center rounded-full bg-green text-[10px] font-bold text-black">✓</span>
+                      <span v-else-if="todo.get(n)" class="absolute -right-1 -top-1 flex size-4 items-center justify-center rounded-full bg-yellow text-[10px] font-bold text-black">{{ todo.get(n) }}</span>
+                    </button>
+                  </div>
                 </div>
               </div>
-              <CombatProfileCard :profile="profile" :loading="profileLoading" />
-              <p class="max-w-56 text-xs text-darker">{{ t('Click a piece: what to do on it shows beside. The badge counts what is left to do.') }}</p>
+              <div class="flex flex-wrap items-start gap-4">
+                <PieceGuide :class-name="className" :slot="chosen" :item="slots[chosen] ?? null" :held="held" :levels="skillLevels" :feed="feed" :profile="profile" />
+              </div>
             </div>
-            <PieceGuide :class-name="className" :slot="chosen" :item="slots[chosen] ?? null" :held="held" :levels="skillLevels" :feed="feed" :profile="profile" />
           </div>
         </template>
 
@@ -365,7 +373,7 @@ function cameText(a: Arrival): string {
         <ItemTile :slot-item="{ ...hovered!.item, enchant: 0, amount: 1 }" :size="40" />
         <div class="min-w-0">
           <div :class="['text-sm font-semibold', gradeClass(details.grade)]">
-            <template v-if="details.enchant">+{{ details.enchant }} </template>{{ details.name }}
+            {{ details.enchant ? `+${details.enchant} ` : '' }}{{ details.name }}
           </div>
           <div class="text-darker">{{ t(details.gradeName) }}<template v-if="details.bound"> · {{ t('Bound') }}</template></div>
           <div v-if="details.level" class="text-darker">{{ t('Item Level') }} <span class="font-semibold text-default">{{ details.level }}</span></div>

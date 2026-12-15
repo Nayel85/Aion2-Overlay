@@ -224,8 +224,10 @@ function specPanel(r: SkillAdvice) {
     .sort((a, b) => a.option - b.option)
     .map((s) => {
       const yours = has(r, s.option)
-      const state = now.has(s.option) ? (yours ? 'ok' : 'take') : yours && !view.ahead ? 'drop' : laterAt(s.option) ? 'later' : 'none'
-      return { ...s, yours, locked: mine < s.level, state, at: laterAt(s.option), share: shares.get(s.option) ?? 0 }
+      // Below the first step no slot is open: its options are for later (Lv. 2 of 8, nothing to take yet).
+      const soon = view.ahead && now.has(s.option) ? (view.now?.level ?? null) : null
+      const state = soon !== null ? 'later' : now.has(s.option) ? (yours ? 'ok' : 'take') : yours && !view.ahead ? 'drop' : laterAt(s.option) ? 'later' : 'none'
+      return { ...s, yours, locked: mine < s.level, state, at: soon ?? laterAt(s.option), share: shares.get(s.option) ?? 0 }
     })
   const slots = SLOT_LEVELS.map((level, i) => {
     const id = r.picked[i]
