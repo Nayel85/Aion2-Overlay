@@ -18,6 +18,7 @@ import { useApp } from '@/stores/app.ts'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import type { CharSheet } from '@shared/charSheet.ts'
 import { skillAdvice, skillName, type SkillAdvice, type SkillDetails, type SpecStep } from '@shared/build.ts'
+import { isSkillRoot, levelsByRoot, skillRoot } from '@shared/skillId.ts'
 import { BUILDS_SOURCE, classBuild, skillGuide, specPicks, specSlots } from '@shared/classBuilds.ts'
 import { SKILL_POINTS, skillPointPlan } from '@shared/skillPoints.ts'
 import { stigmaChoice, stigmaCost, stigmaPlan, stigmaRoles, stigmaSources, type StigmaRole } from '@shared/stigmaSteps.ts'
@@ -61,7 +62,6 @@ watch(
   { immediate: true },
 )
 
-const root = (id: number): number => Math.floor(id / 10_000) * 10_000
 /**
  * The profile shown: one picked, else the one you are in. A profile is its own actives, passives,
  * stigmas and specialities; none known yet, the sheet's (the last read).
@@ -78,20 +78,20 @@ watch(
     if (now !== was) view.value.profile = null
   },
 )
+/** The shown profile's skills; none known yet, the sheet's (the last read). */
+const shownSkills = computed(() => profileShown.value?.skills ?? sheet.value?.skills?.list ?? [])
 /** The shown profile's actives' and passives' base levels against their build's targets: what to move. */
 const skillPoints = computed(() => {
-  const list = profileShown.value?.skills ?? sheet.value?.skills?.list ?? []
-  const plan = skillPointPlan(className.value, list.filter((s) => s.skill % 10_000 === 0), SKILL_POINTS)
+  const plan = skillPointPlan(className.value, shownSkills.value.filter((s) => isSkillRoot(s.skill)), SKILL_POINTS)
   return plan ? { ...plan, moves: plan.picks.filter((p) => p.to !== p.base).sort((a, b) => b.delta - a.delta) } : null
 })
 /** The shown profile's skill and stigma points, against the most any profile spends (each has the same to spend). */
 const profilePoints = computed(() => {
-  const all = Object.values(sheet.value?.profiles?.list ?? {})
   const p = profileShown.value
   if (!p) return []
   const out: { label: string; spent: number; total: number }[] = []
   if (p.skillSpent != null) out.push({ label: 'Skill points', spent: p.skillSpent, total: SKILL_POINTS })
-  if (p.spent != null) out.push({ label: 'Stigma points', spent: p.spent, total: Math.max(...all.map((x) => x.spent ?? 0)) })
+  if (p.spent != null) out.push({ label: 'Stigma points', spent: p.spent, total: profiles.value.total })
   return out
 })
 const profileOptions = computed(() =>
@@ -100,12 +100,8 @@ const profileOptions = computed(() =>
     .sort((a, b) => a - b)
     .map((n) => ({ id: n, label: t('Profile {n}', { n }), marked: sheet.value?.profiles?.active === n })),
 )
-const levels = computed(() => {
-  const by = new Map<number, number>()
-  for (const s of profileShown.value?.skills ?? sheet.value?.skills?.list ?? []) by.set(root(s.skill), Math.max(by.get(root(s.skill)) ?? 0, s.level))
-  return by
-})
-const specsPicked = computed(() => new Map((profileShown.value?.specialities ?? sheet.value?.specialities?.list ?? []).map((s) => [root(s.skill), s.slots.map(([, id]) => id)])))
+const levels = computed(() => levelsByRoot(shownSkills.value))
+const specsPicked = computed(() => new Map((profileShown.value?.specialities ?? sheet.value?.specialities?.list ?? []).map((s) => [skillRoot(s.skill), s.slots.map(([, id]) => id)])))
 const rows = computed(() => skillAdvice(className.value, levels.value, (s) => info.value.get(s) ?? null, specsPicked.value))
 const actives = computed(() => rows.value.filter((r) => r.kind === 'active' && r.equipped >= 0.5))
 const stigmas = computed(() => rows.value.filter((r) => r.kind === 'stigma' && r.equipped >= 0.05))
@@ -121,7 +117,7 @@ const profiles = computed(() => {
   const kept = sheet.value?.profiles
   const list = Object.entries(kept?.list ?? {})
     .map(([n, p]) => {
-      const stigmas = p.skills.filter((s) => s.skill % 10_000 === 0 && stigmaIds.value.has(s.skill) && s.baseLevel > 0).sort((a, b) => b.baseLevel - a.baseLevel)
+      const stigmas = p.skills.filter((s) => isSkillRoot(s.skill) && stigmaIds.value.has(s.skill) && s.baseLevel > 0).sort((a, b) => b.baseLevel - a.baseLevel)
       return { n: Number(n), active: kept?.active === Number(n), stigmas, spent: p.spent ?? stigmas.reduce((x, s) => x + stigmaCost(s.baseLevel), 0) }
     })
     .sort((a, b) => a.n - b.n)
@@ -137,9 +133,11 @@ const profiles = computed(() => {
     const rows = advised ? choice.map((skill) => ({ skill, baseLevel: levelOf.get(skill) ?? 0 })) : p.stigmas.map((s) => ({ skill: s.skill, baseLevel: s.baseLevel }))
     // Reset: as it is, nothing advised.
     const plan = showCurrent.value.has(p.n) || !role ? null : stigmaPlan(className.value, rows.map((s) => ({ skill: s.skill, level: s.baseLevel })), total, role)
-    const to = new Map(plan?.picks.map((x) => [x.skill, x]) ?? [])
+    // Each row with the level the plan puts it at, when it moves it.
+    const to = new Map(plan?.picks.map((x) => [x.skill, x.to]) ?? [])
+    const shown = rows.map((s) => ({ ...s, to: to.get(s.skill) !== s.baseLevel ? (to.get(s.skill) ?? null) : null }))
     const out = advised ? p.stigmas.filter((s) => !choice.includes(s.skill)) : []
-    return { ...p, rows, advised, out, plan, to }
+    return { ...p, rows: shown, advised, out, plan }
   })
   return { list: planned, total }
 })
@@ -377,16 +375,13 @@ function specPanel(r: SkillAdvice) {
                 </button>
               </div>
               <div v-if="!p.stigmas.length && roleChoices.length && !p.rows.length" class="mb-1 text-[10px] text-darker">{{ t('No stigma slotted: pick a use for the ones to slot.') }}</div>
-              <SkillTip v-for="s in p.rows" :key="s.skill" :skill="s.skill" :level="s.baseLevel || p.to.get(s.skill)?.to || 1" kind="stigma"><div class="flex items-center gap-1.5 py-0.5">
+              <SkillTip v-for="s in p.rows" :key="s.skill" :skill="s.skill" :level="s.baseLevel || s.to || 1" kind="stigma"><div class="flex items-center gap-1.5 py-0.5">
                 <SkillIcon :code="s.skill" :size="18" />
                 <span class="min-w-0 flex-1 truncate">{{ skillName(s.skill) }}</span>
                 <span v-if="s.baseLevel === 0" class="rounded bg-accent/15 px-1 text-[10px] text-accent">{{ t('To slot') }}</span>
                 <span v-else class="tabular-nums" :class="s.baseLevel >= 20 ? 'text-green' : 'text-default'">{{ t('Lv. {n}', { n: s.baseLevel }) }}</span>
                 <!-- The level the guide's steps want it at. -->
-                <template v-if="p.to.get(s.skill) && p.to.get(s.skill)!.to !== s.baseLevel">
-                  <span :class="p.to.get(s.skill)!.to > s.baseLevel ? 'text-green' : 'text-red'">{{ p.to.get(s.skill)!.to > s.baseLevel ? '▲' : '▼' }}</span>
-                  <span class="tabular-nums font-semibold" :class="p.to.get(s.skill)!.to > s.baseLevel ? 'text-green' : 'text-red'">{{ p.to.get(s.skill)!.to }}</span>
-                </template>
+                <span v-if="s.to !== null" :class="['tabular-nums font-semibold', s.to > s.baseLevel ? 'text-green' : 'text-red']">{{ s.to > s.baseLevel ? '▲' : '▼' }} {{ s.to }}</span>
               </div></SkillTip>
               <!-- Slotted, not for its use: to take out (its points go to the others). -->
               <SkillTip v-for="s in p.out" :key="'out' + s.skill" :skill="s.skill" :level="s.baseLevel" kind="stigma"><div class="flex items-center gap-1.5 py-0.5 text-darker">

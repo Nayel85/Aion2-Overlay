@@ -1,6 +1,7 @@
 // A skill's in-game tooltip at a level, and its specializations (a stigma's step bonuses), from
 // skillTips.json (scripts/skillTips.ts: MetaBot's skill pages, read from the global client).
 import table from './skillTips.json' with { type: 'json' }
+import { skillRoot } from './skillId.ts'
 
 interface Tip {
   text: string
@@ -27,7 +28,7 @@ const fmt = (n: number): string => (Number.isInteger(n) ? String(n) : String(Mat
 
 /** Its tooltip at a level (1 at least, its highest at most); null when not known. */
 export function skillTip(skill: number, level: number): SkillTip | null {
-  const t = DATA[String(Math.floor(skill / 10_000) * 10_000)]
+  const t = DATA[String(skillRoot(skill))]
   if (!t) return null
   const max = Math.max(1, ...t.values.map((v) => v.length), ...Object.keys(t.texts ?? {}).map(Number))
   const l = Math.min(max, Math.max(1, level))
@@ -49,6 +50,6 @@ export function skillTip(skill: number, level: number): SkillTip | null {
  * in any of their profiles (they count 6-7 a player, 5 slots a profile). Null when not known.
  */
 export function skillUsage(skill: number): { share: number; level: number | null } | null {
-  const u = DATA[String(Math.floor(skill / 10_000) * 10_000)]?.usage
+  const u = DATA[String(skillRoot(skill))]?.usage
   return u && u.of > 0 ? { share: u.players / u.of, level: u.level } : null
 }

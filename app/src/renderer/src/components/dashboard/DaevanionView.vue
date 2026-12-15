@@ -16,6 +16,7 @@ import { computed, ref, watch } from 'vue'
 import type { CharSheet } from '@shared/charSheet.ts'
 import { accuracyFactor, critFactor, profileSummary, type CombatProfile } from '@shared/combatProfile.ts'
 import { skillName } from '@shared/build.ts'
+import { levelsByRoot, skillRoot } from '@shared/skillId.ts'
 import { skillGuide } from '@shared/classBuilds.ts'
 import {
   boardEffect, boardPool, defaultWeights, nodePick, nodeWorth, parseEffect, pickPlayers, PICKS_SOURCE, plan, poolMode, POOLS, skillWorth, spentBy,
@@ -105,13 +106,13 @@ const skills = computed(() => {
   if (!list || !map.value) return skillWorth(className.value)
   const fromBoards = boardEffect(map.value, open.value).skills
   const byName = new Map([...fromBoards].map(([k, v]) => [k.toLowerCase(), v]))
-  const root = (id: number): number => Math.floor(id / 10_000)
   const cards = WORN_ARCANA.flatMap((n) => placeSlots(store.inventories, picked.value?.[1] ?? null, 'worn')[n]?.skills ?? [])
+  const levels = levelsByRoot(list)
   const level = (skill: number): number | null => {
-    const s = list.filter((x) => root(x.skill) === root(skill))
-    if (!s.length) return null
-    const fromCards = cards.filter(([x]) => root(x) === root(skill)).reduce((n, [, add]) => n + add, 0)
-    return Math.max(...s.map((x) => x.level)) - (byName.get(skillName(skill).toLowerCase()) ?? 0) - fromCards
+    const now = levels.get(skillRoot(skill))
+    if (now === undefined) return null
+    const fromCards = cards.filter(([x]) => skillRoot(x) === skillRoot(skill)).reduce((n, [, add]) => n + add, 0)
+    return now - (byName.get(skillName(skill).toLowerCase()) ?? 0) - fromCards
   }
   return skillWorth(className.value, level)
 })

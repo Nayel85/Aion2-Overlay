@@ -14,11 +14,11 @@ import { SOUL_SKILL_WEIGHT, STAT_CODES, soulRate, type ItemDetails } from './equ
 import type { SlotItem } from './inventory.ts'
 import { itemInfo } from './itemInfo.ts'
 import { SKILLS } from './skills.ts'
-import { WANTED_SHARE, WANTED_SKILL_SHARE, skillCap, skillGuide, slotItems, slotLines, slotSkills, slotStones, slotTheostones, specPicks, specSlots, type SkillKind, type TargetLevel } from './classBuilds.ts'
+import { WANTED_SHARE, WANTED_SKILL_SHARE, guideOf, skillCap, skillGuide, slotItems, slotLines, slotSkills, slotStones, slotTheostones, specPicks, specSlots, type SkillKind, type TargetLevel } from './classBuilds.ts'
+import { skillRoot } from './skillId.ts'
 
-const root = (id: number): number => Math.floor(id / 10_000) * 10_000
 /** A skill's name, by any of its forms' ids (their root: a multiple of 10,000). */
-export const skillName = (id: number): string => SKILLS[String(root(id))] ?? `#${id}`
+export const skillName = (id: number): string => SKILLS[String(skillRoot(id))] ?? `#${id}`
 /** Whether an id is a skill's root the game names. */
 export const isSkill = (id: number): boolean => SKILLS[String(id)] !== undefined
 
@@ -86,7 +86,7 @@ export type GearNote =
   | { k: 'fuse'; kina: number; stones: number; stone: string; to: string | null }
 /** The order they are listed in: what moves the piece most first. */
 const ORDER: GearNote['k'][] = ['arcanaSet', 'arcanaGrade', 'arcanaWeak', 'arcanaLevel', 'enchant', 'reroll', 'bind', 'fuse', 'amplify', 'theostone', 'stonesEmpty', 'stone']
-/** A stat the piece can draw: its value at the most, the share of the best who carry it there, its chance a Sync. */
+/** A line the piece can draw (a stat, or a skill where it can): its value at the most, the share of the best who carry it there, its chance a Sync. */
 export interface PossibleStat {
   /** The stat, or a skill's id as text for a skill line (`skill` set). */
   stat: string
@@ -134,7 +134,7 @@ export function pieceAdvice(className: string | null, slot: number, item: SlotIt
   const carried = slotLines(className, slot).filter((l) => !useless.has(l.stat))
   const shareOf = (stat: string): number => carried.find((l) => l.stat === stat)?.share ?? 0
   const wantedSkills = raisedSkills(className, slot).filter((s) => s.share >= WANTED_SKILL_SHARE)
-  const skillShare = (skill: number): number => raisedSkills(className, slot).find((s) => s.skill === root(skill))?.share ?? 0
+  const skillShare = (skill: number): number => raisedSkills(className, slot).find((s) => s.skill === skillRoot(skill))?.share ?? 0
   // BiS ranks: on an Arcana among its skills; on a piece among every wanted line, stats and skills
   // as one list by their share, so a skill and a stat are ranked alike (the owner, 2026-12-15).
   const arcanaPiece = isArcana(item.item)
@@ -146,7 +146,7 @@ export function pieceAdvice(className: string | null, slot: number, item: SlotIt
     const i = ranked.findIndex((r) => r.key === key)
     return i < 0 ? null : i + 1
   }
-  const skillRank = (skill: number): number | null => rankOf(`skill:${root(skill)}`)
+  const skillRank = (skill: number): number | null => rankOf(`skill:${skillRoot(skill)}`)
   const soul = item.soul ?? []
   const skills = item.skills ?? []
   const lines: LineVerdict[] = [
@@ -177,17 +177,17 @@ export function pieceAdvice(className: string | null, slot: number, item: SlotIt
     // Soul Fuse: at 100%, once (a fused piece has a line more than it is made with).
     if (d.fuse && rate === 100 && d.lines && soul.length + skills.length <= d.lines) notes.push({ k: 'fuse', ...d.fuse, to: targets[0]?.stat ?? null })
   }
-  const on = new Set(skills.map(([skill]) => root(skill)))
+  const on = new Set(skills.map(([skill]) => skillRoot(skill)))
   // On a full Arcana (its four skills), a skill it lacks only where it beats the weakest it has:
   // one as carried as one it has is no better card (Gust Rampage against Defiance, both 54%).
-  const weakest = isArcana(item.item) && skills.length >= ARCANA_SKILLS ? Math.min(...skills.map(([skill]) => skillShare(skill))) : 0
+  const weakest = arcanaPiece && skills.length >= ARCANA_SKILLS ? Math.min(...skills.map(([skill]) => skillShare(skill))) : 0
   const missingSkills = wantedSkills.map((s) => ({ ...s, rank: skillRank(s.skill) ?? 0 })).filter((s) => !on.has(s.skill) && s.share > weakest)
   // Each line not wanted, the least carried first, each towards the next most carried it can draw
   // (a stat; on an Arcana, a skill the best carry there).
   const drawable = targets.filter((x) => x.chance)
   let nextStat = 0
   let nextSkill = 0
-  if (isArcana(item.item)) {
+  if (arcanaPiece) {
     // A card is as the best have it only in their set, at Unique, +5, every skill one they carry there.
     const best = bestArcanaSet(className, arcanaSlot(item.item))
     if (best && arcanaSet(item.item) !== best.set) notes.push({ k: 'arcanaSet', set: arcanaSet(item.item), best: best.set, share: best.share })
@@ -198,7 +198,7 @@ export function pieceAdvice(className: string | null, slot: number, item: SlotIt
     if (level && level.at < level.max) notes.push({ k: 'arcanaLevel', ...level })
   }
   // An Arcana drops as it is: nothing rerolls it, only a better card replaces it.
-  for (const line of isArcana(item.item) ? [] : [...lines].filter((l) => !l.wanted).sort((a, b) => a.share - b.share)) {
+  for (const line of arcanaPiece ? [] : [...lines].filter((l) => !l.wanted).sort((a, b) => a.share - b.share)) {
     if (line.skill !== null && !drawable.length) {
       notes.push({ k: 'reroll', line, to: null, chance: null, toSkill: missingSkills[nextSkill++]?.skill ?? null })
       continue
@@ -212,7 +212,8 @@ export function pieceAdvice(className: string | null, slot: number, item: SlotIt
         .map((stat): PossibleStat => ({ stat, most: d.soulRange?.[stat]?.[1] ?? null, share: shareOf(stat), chance: has.has(stat) ? null : syncChance(d, has, [stat]), has: has.has(stat), rank: rankOf(stat) }))
         // The skills it can draw, the ones the best carry there: +1, their chance a Sync not known one by one.
         .concat(d.soulSkills ? raisedSkills(className, slot).filter((x) => x.share > 0).map((x) => ({ stat: String(x.skill), skill: x.skill, most: 1, share: x.share, chance: null, has: on.has(x.skill), rank: skillRank(x.skill) })) : [])
-        .sort((a, b) => b.share - a.share || (b.chance ?? 0) - (a.chance ?? 0))
+        // The BiS first in their order (a tie at 100% kept as ranked), then the rest by share.
+        .sort((a, b) => (a.rank ?? Infinity) - (b.rank ?? Infinity) || b.share - a.share || (b.chance ?? 0) - (a.chance ?? 0))
     : []
   return { lines, targets, anyWanted: d ? syncChance(d, has, wanted) : null, missingSkills, actions, possible }
 }
@@ -301,18 +302,14 @@ export const ARCANA_SLOTS: { slot: number; label: string }[] = [
 export const arcanaSlot = (item: number): number => 40 + (Math.floor(item / 100_000) % 10)
 /**
  * What a card is worth: each level it gives a skill, by the share of the best players who carry that
- * skill on that slot (a +5 on a skill none of them want there is worth nothing).
+ * skill on that slot, from the level you have without it (the Daevanion boards counted: the stable
+ * base the cards come on top of). A plain level counts only on a skill they want there; the steps a
+ * level reaches count on any. `stepsOnly`: the steps alone, the plain levels left out.
  */
-/**
- * A card's skill levels by their worth, from the levels you have without it: the Daevanion boards'
- * counted, the boards being the stable base the cards come on top of (the owner, 2026-12-15: the
- * boards are not changed every day).
- */
-/** `stepsOnly`: the steps its levels reach alone, the plain levels left out. */
 export function cardScore(className: string | null, item: SlotItem, levels?: Map<number, number>, worn?: SlotItem, stepsOnly = false): number {
   const wanted = raisedSkills(className, arcanaSlot(item.item))
   return (item.skills ?? []).reduce((n, [skill, add]) => {
-    const share = wanted.find((s) => s.skill === root(skill))?.share ?? 0
+    const share = wanted.find((s) => s.skill === skillRoot(skill))?.share ?? 0
     // A plain level counts on a skill the best want there (its line ✓); on another only its steps do
     // (the owner, 2026-12-15: Marking Shot traded for Suppressing Arrow 2 to 3, a line marked ·).
     const plain = !stepsOnly && share >= WANTED_SKILL_SHARE
@@ -344,7 +341,7 @@ const SHOWN_STEP = 0.25
  * it to (its guide's target).
  */
 function stepGain(className: string | null, skill: number, level: number): number {
-  const g = skillGuide(className).find((x) => x.skill === root(skill))
+  const g = guideOf(className, skill)
   if (!g || !SKILL_STEPS[g.kind].includes(level) || level > g.target) return 0
   const picks = g.kind === 'active' ? specPicks(className, skill) : null
   if (!picks) return UNKNOWN_STEP
@@ -357,7 +354,7 @@ function stepGain(className: string | null, skill: number, level: number): numbe
 }
 /** A card's levels on a skill: 1 a level and its steps', none past the level the build raises it to. */
 function levelsWorth(className: string | null, skill: number, from: number, to: number, stepsOnly = false): number {
-  const g = skillGuide(className).find((x) => x.skill === root(skill))
+  const g = guideOf(className, skill)
   const cap = g ? skillCap(g) : 20
   let n = 0
   for (let l = from + 1; l <= Math.min(to, cap); l++) n += (stepsOnly ? 0 : 1) + STEP_WORTH * stepGain(className, skill, l)
@@ -365,9 +362,9 @@ function levelsWorth(className: string | null, skill: number, from: number, to: 
 }
 /** A skill's level without the card on its slot (the sheet's counts every card, piece and node); null when not known. */
 function baseLevel(skill: number, levels: Map<number, number> | undefined, worn: SlotItem | undefined): number | null {
-  const now = levels?.get(root(skill))
+  const now = levels?.get(skillRoot(skill))
   if (now === undefined) return null
-  return now - (worn?.skills?.find(([s]) => root(s) === root(skill))?.[1] ?? 0)
+  return now - (worn?.skills?.find(([s]) => skillRoot(s) === skillRoot(skill))?.[1] ?? 0)
 }
 /** The steps worth it a card's levels on a skill reach, from its level without the card worn there. */
 export function stepsReached(className: string | null, skill: number, add: number, levels: Map<number, number>, worn: SlotItem | undefined): number[] {
@@ -392,11 +389,17 @@ export function bestArcanaSet(className: string | null, slot: number): { set: st
   const [best] = [...by].sort((a, b) => b[1] - a[1])
   return best && best[1] >= 0.5 ? { set: best[0], share: best[1] } : null
 }
-/** Why a card held beats the one worn: the best's set, more wanted skill levels (the steps they reach the most), a higher grade (it goes further), a higher god stat. */
-/** `levels`: more levels that open no step, at the same grade: an alternative, not better (the owner, 2026-12-15). */
+/**
+ * Why a card held beats the one worn: the best's set, a step its levels reach (`skills`), a higher
+ * grade (more to come, a higher god stat and item level), plain levels at the same grade (`levels`:
+ * an alternative, not better), a higher god stat.
+ */
 export type CardVerdict = 'set' | 'grade' | 'skills' | 'levels' | 'stat'
-/** `against` beaten or not by `candidate`; `levels` (the sheet's) and `worn` (the card on the slot now) to judge the steps their levels reach. */
-/** `gradeFirst`: the grade before the skills, the other way to choose (a gold card for its grade and god stat, a blue one for its steps). */
+/**
+ * `against` beaten or not by `candidate`, null when not. `levels` (the sheet's) and `worn` (the card
+ * on the slot now) to judge the steps their levels reach; `gradeFirst`: the grade before the steps,
+ * the other way to choose (a gold card for its grade and god stat, a blue one for its steps).
+ */
 export function cardVerdict(className: string | null, candidate: SlotItem, against: SlotItem, levels?: Map<number, number>, worn: SlotItem = against, gradeFirst = false): CardVerdict | null {
   const score = cardScore(className, candidate, levels, worn) - cardScore(className, against, levels, worn)
   const steps = cardScore(className, candidate, levels, worn, true) - cardScore(className, against, levels, worn, true)

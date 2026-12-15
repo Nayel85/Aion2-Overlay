@@ -11,6 +11,13 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '0.3.47',
+    items: [
+      "Corridors: when your faction has none of the three, the special corridor (reduced gains) shows as a purple dot on the Characters page and the HUD, and counts as one to do.",
+      "Equipment guide: the lines a piece can draw list the BiS first in their order, a check for the ones it has, and stay beside the piece on narrower windows.",
+    ],
+  },
+  {
     version: '0.3.46',
     items: [
       "Arcana: a held card is better only for a step it reaches, a higher grade or the set; one with more plain levels at the same grade is marked Alternative, and a lower grade is no longer offered for a level that opens nothing.",

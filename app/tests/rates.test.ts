@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { kinaBalance, kinaRebase, NO_KINA } from '../src/shared/kina.ts'
-import { CORRIDORS, corridorReset, corridorStates } from '../src/shared/characters.ts'
+import { CORRIDORS, corridorReset, corridorStates, SPECIAL_CORRIDORS } from '../src/shared/characters.ts'
 import { pveInstance } from '../src/shared/sessions.ts'
 import { setPlayerRegion } from '../src/shared/timers.ts'
 import { allCrafts, craftSummaries, recipeStats } from '../src/shared/craftStats.ts'
@@ -38,13 +38,18 @@ test("a character's corridors since the last return: open (time given), done (no
   assert.equal(new Date(since).toISOString(), '2026-11-28T20:00:00.000Z')
   const [a, b, c] = CORRIDORS.map((x) => x.id)
   // Never seen: likely to do.
-  assert.deepEqual(corridorStates(undefined, now), ['unknown', 'unknown', 'unknown'])
+  assert.deepEqual(corridorStates(undefined, now), ['unknown', 'unknown', 'unknown', 'closed'])
   // In the Abyss since: one with its time is open, the others done.
   const seen = { abyssAt: since + 60_000, left: { [a!]: { ms: 130_000, at: since + 60_000 }, [b!]: { ms: 0, at: since + 60_000 }, [c!]: { ms: 0, at: since + 60_000 } } }
-  assert.deepEqual(corridorStates(seen, now), ['open', 'done', 'done'])
+  assert.deepEqual(corridorStates(seen, now), ['open', 'done', 'done', 'closed'])
   // What was said before the return does not count.
   const old = { abyssAt: since - 60_000, left: { [a!]: { ms: 0, at: since - 60_000 } } }
-  assert.deepEqual(corridorStates(old, now), ['unknown', 'unknown', 'unknown'])
+  assert.deepEqual(corridorStates(old, now), ['unknown', 'unknown', 'unknown', 'closed'])
+  // None of the three for the faction: a special corridor given, the three closed for the server.
+  const special = { abyssAt: since + 60_000, left: { [SPECIAL_CORRIDORS[0]!]: { ms: 130_000, at: since + 60_000 } }, offer: { at: since + 60_000, ids: [SPECIAL_CORRIDORS[0]!] } }
+  assert.deepEqual(corridorStates(special, now, new Set([SPECIAL_CORRIDORS[0]!])), ['closed', 'closed', 'closed', 'open'])
+  const specialDone = { ...special, left: { [SPECIAL_CORRIDORS[0]!]: { ms: 0, at: since + 120_000 } } }
+  assert.deepEqual(corridorStates(specialDone, now, new Set([SPECIAL_CORRIDORS[0]!])), ['closed', 'closed', 'closed', 'done'])
   setPlayerRegion('na-east')
 })
 

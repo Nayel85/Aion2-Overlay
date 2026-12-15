@@ -100,6 +100,16 @@ export const CORRIDORS = [
   { id: '10000002', name: 'Sulfur Tree Island' },
   { id: '10000003', name: "Archipelago of Siel's Wings" },
 ] as const
+/**
+ * The game's other corridor counters, 10000004 to 10000012: sent with the three at every login,
+ * always empty so far. When a faction holds none of the three, a special corridor stays open with
+ * reduced gains (the owner, 2026-12-15; not seen yet, no source found): taken to be one of these,
+ * given a passage time the same way. Any of them given one shows as the special corridor, and is
+ * logged with its id.
+ */
+export const SPECIAL_CORRIDORS = Array.from({ length: 9 }, (_, i) => String(10000004 + i))
+/** Every corridor counter, the three and the others. */
+export const CORRIDOR_IDS: readonly string[] = [...CORRIDORS.map((k) => k.id), ...SPECIAL_CORRIDORS]
 /** Your time in the Abyss: it ticks only while you are there. */
 export const ABYSS_TIME = '3'
 /**
@@ -150,19 +160,35 @@ export function nextCorridorReset(now: number): number {
  */
 export type CorridorState = 'open' | 'done' | 'unknown' | 'closed'
 
-/** `offer`: the corridors open this time on the server (corridorOffer); the others are closed, for everyone. */
+/**
+ * `offer`: the corridors open this time on the server (corridorOffer); the others are closed, for
+ * everyone. The three's states, then the special corridor's (closed while it is not given).
+ */
 export function corridorStates(log: CorridorLog | undefined, now: number, offer: Set<string> | null = null): CorridorState[] {
   const since = corridorReset(now)
   // The passage times are all given at once: one seen since the reset means they were, and one
   // without its time since then has been done.
-  const given = (log?.abyssAt ?? 0) >= since || CORRIDORS.some(({ id }) => (log?.left[id]?.at ?? 0) >= since && log!.left[id]!.ms > 0)
-  return CORRIDORS.map(({ id }) => {
+  const given = (log?.abyssAt ?? 0) >= since || CORRIDOR_IDS.some((id) => (log?.left[id]?.at ?? 0) >= since && log!.left[id]!.ms > 0)
+  const three = CORRIDORS.map(({ id }): CorridorState => {
     if (offer && !offer.has(id)) return 'closed'
     const seen = log?.left[id]
     if (!seen || seen.at < since) return 'unknown'
     if (seen.ms > 0) return 'open'
     return given ? 'done' : 'unknown'
   })
+  // The special one last (its index CORRIDORS.length): closed unless given this time.
+  return [...three, specialCorridor(log, now) ?? 'closed']
+}
+
+/**
+ * The special corridor (SPECIAL_CORRIDORS) this time: open (its passage time is there), done (given
+ * since the reset, none left), or null (not given: the three are open, or not seen).
+ */
+export function specialCorridor(log: CorridorLog | undefined, now: number): 'open' | 'done' | null {
+  const since = corridorReset(now)
+  const seen = SPECIAL_CORRIDORS.map((id) => log?.left[id]).filter((v) => v && v.at >= since)
+  if (seen.some((v) => v!.ms > 0)) return 'open'
+  return log?.offer && log.offer.at >= since && log.offer.ids.some((id) => SPECIAL_CORRIDORS.includes(id)) ? 'done' : null
 }
 
 /** The corridors still to do: neither done nor closed this time. */

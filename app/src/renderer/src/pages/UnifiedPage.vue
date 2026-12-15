@@ -659,8 +659,8 @@ onBeforeUnmount(() => {
                 <template v-for="(st, i) in r.states" :key="i">
                 <span
                   v-if="st !== 'closed'"
-                  :class="['size-2.5 rounded-full', st === 'done' ? 'bg-light' : st === 'open' ? 'bg-orange' : 'border border-orange']"
-                  :title="`${CORRIDORS[i]!.name}: ${st === 'done' ? t('done') : st === 'open' ? t('still to do') : t('not seen since the reset (likely still to do: enter the Abyss to check)')}`"
+                  :class="['size-2.5 rounded-full', st === 'done' ? 'bg-light' : st === 'open' ? (i === CORRIDORS.length ? 'bg-violet-400' : 'bg-orange') : 'border border-orange']"
+                  :title="`${CORRIDORS[i]?.name ?? t('Special corridor (reduced gains)')}: ${st === 'done' ? t('done') : st === 'open' ? t('still to do') : t('not seen since the reset (likely still to do: enter the Abyss to check)')}`"
                 />
                 </template>
               </div>

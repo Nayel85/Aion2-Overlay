@@ -10,6 +10,7 @@
  * picked.
  */
 import table from './classBuilds.json' with { type: 'json' }
+import { skillRoot } from './skillId.ts'
 
 type Pair<K> = [K, number]
 interface GearSlot {
@@ -80,13 +81,15 @@ export function skillGuide(className: string | null): SkillGuide[] {
     target: targetLevel(level),
   }))
 }
+/** A skill's entry in its class's guide, by any of its variants' ids. */
+export const guideOf = (className: string | null, skill: number): SkillGuide | undefined => skillGuide(className).find((g) => g.skill === skillRoot(skill))
 
 /**
  * A skill's specialities as the best players take them: each option's share of the players seen
  * with the skill (read from their fights: fewer than the 50), the most taken first.
  */
 export function specPicks(className: string | null, skill: number): { players: number; options: { option: number; share: number }[] } | null {
-  const s = classBuild(className)?.specs.skills[String(Math.floor(skill / 10_000) * 10_000)]
+  const s = classBuild(className)?.specs.skills[String(skillRoot(skill))]
   return s ? { players: s[0], options: s[1].map(([option, share]) => ({ option, share })).sort((a, b) => b.share - a.share) } : null
 }
 /** The options to equip with `slots` slots, among those open: the most taken. */

@@ -17,6 +17,7 @@ import CombatProfileCard from '@/components/dashboard/CombatProfileCard.vue'
 import { uselessStats, type CombatProfile } from '@shared/combatProfile.ts'
 import type { CharSheet } from '@shared/charSheet.ts'
 import { feedXp, isArcana, isGear, pieceAdvice, TRAINING_ARCANA } from '@shared/build.ts'
+import { levelsByRoot } from '@shared/skillId.ts'
 import { classBuild } from '@shared/classBuilds.ts'
 import { ICON } from '@/components/panel/sessionIcons.ts'
 import { gradeClass } from '@/lib/grades.ts'
@@ -114,14 +115,7 @@ const todo = computed(() => {
   return by
 })
 /** Their skills' levels by root id (the highest any of its forms is at), and their specialities equipped. */
-const skillLevels = computed(() => {
-  const by = new Map<number, number>()
-  for (const s of sheet.value?.skills?.list ?? []) {
-    const root = Math.floor(s.skill / 10_000) * 10_000
-    by.set(root, Math.max(by.get(root) ?? 0, s.level))
-  }
-  return by
-})
+const skillLevels = computed(() => levelsByRoot(sheet.value?.skills?.list ?? []))
 /** What they hold that could replace the piece clicked: bag, own warehouse, the account's; Arcana besides for a card. */
 const held = computed(() => {
   const c = picked.value?.[1] ?? null
@@ -336,7 +330,8 @@ function cameText(a: Arrival): string {
                   </div>
                 </div>
               </div>
-              <div class="flex flex-wrap items-start gap-4">
+              <!-- Side by side always: the lines card gives way (narrower) rather than drop under the piece. -->
+              <div class="flex items-start gap-4">
                 <PieceGuide :class-name="className" :slot="chosen" :item="slots[chosen] ?? null" :held="held" :levels="skillLevels" :feed="feed" :profile="profile" />
               </div>
             </div>

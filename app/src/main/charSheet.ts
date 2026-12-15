@@ -92,13 +92,15 @@ function store(owner: string, part: CharSheet): void {
  */
 function syncProfile(id: string, part: CharSheet): void {
   const kept = sheets[id]?.profiles
-  let active = profileOwner === id ? profileNow : null
+  // Switched to in the world: that profile, kept or not yet; else one kept, found as said.
+  const switched = profileOwner === id ? profileNow : null
+  let active = switched
   if (!active && part.skills) {
     const match = Object.entries(kept?.list ?? {}).filter(([, p]) => sameLevels(p.skills, part.skills!.list))
     if (match.length === 1) active = Number(match[0]![0])
   }
   if (!active && !part.skills) active = kept?.active ?? null
-  if (!active || (!(profileOwner === id && profileNow) && !kept?.list[active])) return
+  if (!active || (!switched && !kept?.list[active])) return
   const stigmas = part.skillPoints?.spent.find(([pool]) => pool === STIGMA_POOL)?.[1]
   const skills = part.skillPoints?.spent.find(([pool]) => pool === SKILL_POOL)?.[1]
   setProfile(id, active, (p) => ({

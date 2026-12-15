@@ -6,7 +6,7 @@
 // from guidemmo.com's class guides and Inven's class boards, each class's sources listed there).
 import table from './stigmaSteps.json' with { type: 'json' }
 import { skillName } from './build.ts'
-import { skillGuide } from './classBuilds.ts'
+import { guideOf, skillGuide } from './classBuilds.ts'
 import { skillUsage } from './skillTips.ts'
 
 /** A step's worth: 0 nothing, 1 minor, 2 good, 3 key. */
@@ -36,10 +36,15 @@ interface ClassEntry {
 }
 /** Its share of the best players: MetaBot's 5,000 (after the patch), else Shugo.GG's top 50 (16 Nov 2026, before it). */
 const shareOf = (className: string | null, skill: number): number =>
-  skillUsage(skill)?.share ?? skillGuide(className).find((g) => g.skill === Math.floor(skill / 10_000) * 10_000)?.equipped ?? 0
+  skillUsage(skill)?.share ?? guideOf(className, skill)?.equipped ?? 0
 /** A stigma its profile's role wants: its steps worth this much more. */
 const BOOST = 1.5
 const DATA = table as unknown as Record<string, ClassEntry>
+/** Whether a guide's list names a skill (the guides name stigmas in English, any case). */
+const names = (list: readonly string[] | undefined, skill: number): boolean => {
+  const name = skillName(skill).toLowerCase()
+  return !!list?.some((n) => n.toLowerCase() === name)
+}
 
 export const STIGMA_STEPS = [5, 10, 15, 20] as const
 export const STIGMA_MAX = 20
@@ -61,8 +66,7 @@ export const stigmaRoles = (className: string | null): StigmaRole[] => STIGMA_RO
 function entryOf(className: string | null, skill: number): StigmaEntry | null {
   const c = className ? DATA[className] : undefined
   if (!c) return null
-  const name = skillName(skill).toLowerCase()
-  return Object.entries(c.stigmas).find(([k]) => k.toLowerCase() === name)?.[1] ?? null
+  return Object.entries(c.stigmas).find(([k]) => names([k], skill))?.[1] ?? null
 }
 
 /** A stigma's step: its effect and worth (null when its class's guide does not say). */
@@ -81,7 +85,7 @@ function avoided(className: string | null, skill: number, level: number): boolea
 /** Its place in its class's order to raise them (lower first; the guide's last + 1 when not listed). */
 function rankOf(className: string | null, skill: number): number {
   const order = (className ? DATA[className]?.priority : undefined) ?? []
-  const i = order.findIndex((n) => n.toLowerCase() === skillName(skill).toLowerCase())
+  const i = order.findIndex((n) => names([n], skill))
   return i < 0 ? order.length : i
 }
 
@@ -98,16 +102,15 @@ export function stigmaChoice(className: string | null, role: StigmaRole | null, 
   const pool = skillGuide(className).filter((g) => g.kind === 'stigma')
   if (!c || !pool.length) return []
   const r = role ? c.roles?.[role] : undefined
-  const has = (list: string[] | undefined, skill: number): boolean => !!list?.some((n) => n.toLowerCase() === skillName(skill).toLowerCase())
-  const byName = (name: string): number | undefined => pool.find((g) => skillName(g.skill).toLowerCase() === name.toLowerCase())?.skill
+  const byName = (name: string): number | undefined => pool.find((g) => names([name], g.skill))?.skill
   const out: number[] = []
   for (const item of (role ? c.sequences?.[role] : undefined) ?? []) {
     const id = byName(item.replace(/ \d+$/, ''))
     if (id !== undefined && !out.includes(id)) out.push(id)
   }
   const rest = pool
-    .filter((g) => !out.includes(g.skill) && !has(r?.drop, g.skill))
-    .sort((a, b) => (has(r?.boost, b.skill) ? 1 : 0) - (has(r?.boost, a.skill) ? 1 : 0) || shareOf(className, b.skill) - shareOf(className, a.skill))
+    .filter((g) => !out.includes(g.skill) && !names(r?.drop, g.skill))
+    .sort((a, b) => Number(names(r?.boost, b.skill)) - Number(names(r?.boost, a.skill)) || shareOf(className, b.skill) - shareOf(className, a.skill))
   return [...out, ...rest.map((g) => g.skill)].slice(0, slots)
 }
 
@@ -128,6 +131,27 @@ export interface StigmaPlan {
 }
 
 /**
+ * Raises `levels` a step at a time (5, 10, 15, 20), the first of `order` that a step fits first, as
+ * long as `left` points pay for one; returns the points spent in all, `spent` the ones already.
+ */
+function raiseByStep(levels: number[], order: number[], left: number, spent: number): number {
+  for (let raised = true; raised; ) {
+    raised = false
+    for (const i of order) {
+      const next = STIGMA_STEPS.find((l) => l > levels[i]!)
+      const cost = next ? stigmaCost(next) - stigmaCost(levels[i]!) : Infinity
+      if (cost > left) continue
+      levels[i] = next!
+      left -= cost
+      spent += cost
+      raised = true
+      break
+    }
+  }
+  return spent
+}
+
+/**
  * The levels to put a profile's stigmas at, its points spent the way their steps are worth most:
  * each stigma at a step (1, 5, 10, 15 or 20: between them, points buy nothing), the steps' worth
  * summed, the order the guide raises them in breaking ties. A stigma slotted stays at 1 at least.
@@ -140,10 +164,9 @@ export function stigmaPlan(className: string | null, stigmas: { skill: number; l
   // Its worth for the profile's role, and as much as the best players of the class run it (the
   // owner, 2026-12-15: they are the ones who know; players around your Combat Power stand for nothing).
   const c = DATA[className]!
-  const named = (list: string[] | undefined, skill: number): boolean => !!list?.some((n) => n.toLowerCase() === skillName(skill).toLowerCase())
   const factor = (skill: number): number => {
     const r = role ? c.roles?.[role] : undefined
-    const byRole = named(r?.drop, skill) ? 0 : named(r?.boost, skill) ? BOOST : 1
+    const byRole = names(r?.drop, skill) ? 0 : names(r?.boost, skill) ? BOOST : 1
     const share = shareOf(className, skill)
     return byRole * (0.5 + share)
   }
@@ -154,7 +177,7 @@ export function stigmaPlan(className: string | null, stigmas: { skill: number; l
     (level > 1 ? 0.001 * (stigmas.length - rankOf(className, skill)) : 0)
   // The levels it has kept, the points they took buying nothing else (the owner, 2026-12-15: points
   // that free nothing worth having are better left where they are): a hair under the order's.
-  const kept = (s: { level: number }, level: number): number => 0.0001 * Math.min(level, s.level)
+  const keptBonus = (s: { level: number }, level: number): number => 0.0001 * Math.min(level, s.level)
   // The guides' order for the role first, as far as the points go: a step it cannot pay for, the
   // highest one below it it can (Wave Armor 20 short of points: 15); the knapsack spends what is
   // left on the steps' worth.
@@ -165,7 +188,7 @@ export function stigmaPlan(className: string | null, stigmas: { skill: number; l
     const m = all ? null : item.match(/^(.+) (\d+)$/)
     const target = all ? 5 : Number(m?.[2])
     for (const want of [target, ...STIGMA_STEPS.filter((l) => l < target).reverse()]) {
-      const which = stigmas.map((s, i) => (all || named([m?.[1] ?? ''], s.skill)) && floor[i]! < want ? i : -1).filter((i) => i >= 0)
+      const which = stigmas.map((s, i) => (all || names([m?.[1] ?? ''], s.skill)) && floor[i]! < want ? i : -1).filter((i) => i >= 0)
       const delta = which.reduce((n, i) => n + stigmaCost(want) - stigmaCost(floor[i]!), 0)
       if (!which.length || used + delta > budget) continue
       for (const i of which) floor[i] = want
@@ -175,21 +198,10 @@ export function stigmaPlan(className: string | null, stigmas: { skill: number; l
   }
   // No step worths for the class (Gladiator, Templar, Sorcerer): what is left goes a step at a
   // time, the stigma the most of the best players run first.
-  if (!Object.keys(c.stigmas).length) {
-    const share = (skill: number): number => shareOf(className, skill)
-    const order = stigmas.map((s, i) => i).sort((x, y) => factor(stigmas[y]!.skill) - factor(stigmas[x]!.skill) || share(stigmas[y]!.skill) - share(stigmas[x]!.skill))
-    for (let raised = true; raised; ) {
-      raised = false
-      for (const i of order) {
-        const next = STIGMA_STEPS.find((l) => l > floor[i]!)
-        if (!next || factor(stigmas[i]!.skill) === 0 || used + stigmaCost(next) - stigmaCost(floor[i]!) > budget) continue
-        used += stigmaCost(next) - stigmaCost(floor[i]!)
-        floor[i] = next
-        raised = true
-        break
-      }
-    }
-  }
+  // The ones the role keeps, the most wanted then the most run first.
+  const share = (i: number): number => shareOf(className, stigmas[i]!.skill)
+  const kept = stigmas.map((_, i) => i).filter((i) => factor(stigmas[i]!.skill) > 0)
+  if (!Object.keys(c.stigmas).length) used = raiseByStep(floor, [...kept].sort((x, y) => factor(stigmas[y]!.skill) - factor(stigmas[x]!.skill) || share(y) - share(x)), budget - used, used)
   // A knapsack over the stigmas: best[points] the most worth, with the levels taken.
   let best = new Map<number, { value: number; picks: number[] }>([[0, { value: 0, picks: [] }]])
   for (const [i, s] of stigmas.entries()) {
@@ -201,7 +213,7 @@ export function stigmaPlan(className: string | null, stigmas: { skill: number; l
       for (const l of open) {
         const cost = spent + stigmaCost(l)
         if (cost > budget) continue
-        const value = b.value + worth(s.skill, l) + kept(s, l)
+        const value = b.value + worth(s.skill, l) + keptBonus(s, l)
         const had = next.get(cost)
         if (!had || value > had.value) next.set(cost, { value, picks: [...b.picks, l] })
       }
@@ -212,20 +224,7 @@ export function stigmaPlan(className: string | null, stigmas: { skill: number; l
   // Points no step's worth buys (a stigma the guides say nothing of): a step at a time to the ones
   // the role keeps, the most run first, rather than left unspent.
   const chosen = stigmas.map((_, i) => top.picks[i] ?? 1)
-  let left = budget - spent
-  const byShare = stigmas.map((_, i) => i).filter((i) => factor(stigmas[i]!.skill) > 0).sort((x, y) => shareOf(className, stigmas[y]!.skill) - shareOf(className, stigmas[x]!.skill))
-  for (let raised = true; raised; ) {
-    raised = false
-    for (const i of byShare) {
-      const next = STIGMA_STEPS.find((l) => l > chosen[i]!)
-      const cost = next ? stigmaCost(next) - stigmaCost(chosen[i]!) : Infinity
-      if (cost > left) continue
-      chosen[i] = next!
-      left -= cost
-      raised = true
-      break
-    }
-  }
+  const left = budget - raiseByStep(chosen, [...kept].sort((x, y) => share(y) - share(x)), budget - spent, spent)
   const picks = stigmas.map((s, i) => {
     const to = chosen[i]!
     const steps = STIGMA_STEPS.filter((l) => l <= to).flatMap((l) => {

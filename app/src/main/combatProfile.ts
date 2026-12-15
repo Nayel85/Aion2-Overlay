@@ -12,6 +12,7 @@ import { charSheets } from './charSheet.ts'
 import { dataDir } from './storage.ts'
 import { log } from './tracker.ts'
 import { CRIT_SPEC, PROFILE_DAYS, PROFILE_MIN_HITS, type CombatProfile } from '../shared/combatProfile.ts'
+import { skillRoot } from '../shared/skillId.ts'
 
 interface FightSkill {
   actorId: number
@@ -45,7 +46,6 @@ const STAGGER_MS = 5_000
 const KEEP_MS = 60_000
 const kept = new Map<string, { at: number; profile: CombatProfile }>()
 
-const root = (code: number): number => Math.floor(code / 10_000) * 10_000
 /** "Debilitating Mark - DOT" → "Debilitating Mark". */
 const base = (name: string): string => name.replace(/ - .*$/, '')
 
@@ -89,7 +89,7 @@ function compute(id: string): CombatProfile {
     for (const s of fight.details?.skills ?? []) {
       if (s.actorId !== me.actorId) continue
       const dot = /DOT/i.test(s.name)
-      const r = per.get(s.name) ?? { root: root(s.code), hits: 0, crits: 0, dmg: 0, sure: 0, dot }
+      const r = per.get(s.name) ?? { root: skillRoot(s.code), hits: 0, crits: 0, dmg: 0, sure: 0, dot }
       // The hits on a staggered boss: all crits, whatever the crit rate.
       const sure = s.time * staggered
       r.hits += s.time - sure

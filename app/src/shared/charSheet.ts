@@ -9,10 +9,11 @@
 import table from './abnormals.json' with { type: 'json' }
 import { SHEET_TABLES } from './sheetTables.ts'
 import { SKILLS } from './skills.ts'
+import { skillRoot } from './skillId.ts'
 
 const ABNORMALS = (table as unknown as { abnormals: Record<string, [name: string | null]> }).abnormals
 /** A buff's name: the buffs' table, else its skill's (Salvation's 17270248 is in the first under no name). */
-const buffName = (id: number): string => ABNORMALS[String(id)]?.[0] ?? SKILLS[String(Math.floor(id / 10_000) * 10_000)] ?? ''
+const buffName = (id: number): string => ABNORMALS[String(id)]?.[0] ?? SKILLS[String(skillRoot(id))] ?? ''
 
 export interface SheetSkill {
   skill: number
@@ -127,7 +128,7 @@ export function sheetExport(sheet: CharSheet, who: SheetOwner, meter: string, no
   // come only as a variant of it (Salvation as 17270147, Blessing of Regeneration as 17320010).
   const roots = new Map<number, SheetSkill>()
   for (const s of sheet.skills?.list ?? []) {
-    const root = Math.floor(s.skill / 10_000) * 10_000
+    const root = skillRoot(s.skill)
     if (SKILLS[String(root)] && (s.skill === root || !roots.has(root))) roots.set(root, s)
   }
   const skills = [...roots]

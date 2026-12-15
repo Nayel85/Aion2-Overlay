@@ -179,7 +179,7 @@ const CORRIDOR: Record<CorridorState, string> = {
   closed: 'not open this time (seen by a character of the server)',
 }
 function corridorTitle(list: CorridorState[]): string {
-  const lines = CORRIDORS.map((k, i) => `${k.name}: ${t(CORRIDOR[list[i]!])}`)
+  const lines = list.map((st, i) => (st === 'closed' && i === CORRIDORS.length ? '' : `${CORRIDORS[i]?.name ?? t('Special corridor (reduced gains)')}: ${t(CORRIDOR[st])}`)).filter(Boolean)
   lines.push(t('Back {when}', { when: stamp(nextCorridorReset(now.value)) }))
   return lines.join('\n')
 }
@@ -452,7 +452,7 @@ function corridorTitle(list: CorridorState[]): string {
                         :key="i"
                         :class="[
                           'size-3 rounded-full',
-                          st === 'open' ? 'bg-sky-400' : st === 'done' ? 'bg-dark' : 'border border-dashed border-sky-400/70',
+                          st === 'open' ? (i === CORRIDORS.length ? 'bg-violet-400' : 'bg-sky-400') : st === 'done' ? 'bg-dark' : 'border border-dashed border-sky-400/70',
                         ]"
                       />
                     </div>

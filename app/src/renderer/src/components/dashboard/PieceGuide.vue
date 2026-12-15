@@ -15,7 +15,8 @@ import { arcanaStatLine, baseLines, soulLine, soulRate, statLabel, statValue, st
 import { STAT_CODES } from '@shared/equipment.ts'
 import { PLACES, type SlotItem } from '@shared/inventory.ts'
 import { arcanaSet, arcanaSlot, cardVerdict, isArcana, stepsReached, pieceAdvice, skillName, stockVerdict, type CardVerdict, type GearNote } from '@shared/build.ts'
-import { BUILDS_SOURCE, classBuild, skillCap, skillGuide, slotItems, slotStones, WANTED_SHARE, WANTED_SKILL_SHARE } from '@shared/classBuilds.ts'
+import { skillRoot } from '@shared/skillId.ts'
+import { BUILDS_SOURCE, classBuild, guideOf, skillCap, skillGuide, slotItems, slotStones, WANTED_SHARE, WANTED_SKILL_SHARE } from '@shared/classBuilds.ts'
 import { uselessStats, type CombatProfile } from '@shared/combatProfile.ts'
 
 const props = defineProps<{
@@ -120,7 +121,7 @@ const arcanaStats = computed(() => (props.item?.stats ?? []).map(([code, value])
 /** A skill's level, yours against the one worth reaching (an Arcana's levels count towards it). */
 const targets = computed(() => new Map(skillGuide(props.className).map((g) => [g.skill, g.target])))
 const levelOf = (skill: number): string => {
-  const root = Math.floor(skill / 10_000) * 10_000
+  const root = skillRoot(skill)
   const mine = props.levels.get(root)
   const target = targets.value.get(root)
   return mine !== undefined && target ? t('Lv. {n} / {target}', { n: mine, target }) : mine !== undefined ? t('Lv. {n}', { n: mine }) : ''
@@ -190,11 +191,10 @@ const stock = computed(() => {
         .filter(({ s }) => cardVerdict(props.className, s, worn, props.levels, worn, gradeFirst))
         .reduce<(typeof fits)[number] | null>((b, c) => (!b || cardVerdict(props.className, c.s, b.s, props.levels, worn, gradeFirst) ? c : b), null)
     const picks = [best(false), best(true)].filter((x, i, all): x is (typeof fits)[number] => !!x && all.indexOf(x) === i)
-    const rootOf = (skill: number): number => Math.floor(skill / 10_000) * 10_000
     const steps = (card: SlotItem): Map<number, number[]> =>
-      new Map((card.skills ?? []).map(([skill, add]) => [rootOf(skill), stepsReached(props.className, skill, add, props.levels, worn)]))
+      new Map((card.skills ?? []).map(([skill, add]) => [skillRoot(skill), stepsReached(props.className, skill, add, props.levels, worn)]))
     // A skill's level with a card on the slot: the sheet's, less the worn card's, plus this one's.
-    const addOn = (card: SlotItem, skill: number): number => card.skills?.find(([x]) => rootOf(x) === skill)?.[1] ?? 0
+    const addOn = (card: SlotItem, skill: number): number => card.skills?.find(([x]) => skillRoot(x) === skill)?.[1] ?? 0
     const levelWith = (card: SlotItem, skill: number): number => (props.levels.get(skill) ?? 0) - addOn(worn, skill) + addOn(card, skill)
     const mine = steps(worn)
     const god = (s: SlotItem): number => (s.stats ?? []).reduce((n, [, v]) => n + v, 0)
@@ -211,12 +211,12 @@ const stock = computed(() => {
       const rows: CardRow[] = [
         ...(arcanaSet(s.item) !== arcanaSet(worn.item) ? [{ label: t('Set'), from: arcanaSet(worn.item) ?? '?', to: arcanaSet(s.item) ?? '?', up: verdict === 'set' }] : []),
         // Each skill whose level differs: its level with yours and with this one, the step crossed or lost.
-        ...[...new Set([...(worn.skills ?? []), ...(s.skills ?? [])].map(([x]) => rootOf(x)))]
+        ...[...new Set([...(worn.skills ?? []), ...(s.skills ?? [])].map(([x]) => skillRoot(x)))]
           .filter((skill) => levelWith(worn, skill) !== levelWith(s, skill))
           .map((skill) => {
             const up = levelWith(s, skill) > levelWith(worn, skill)
             const step = (up ? gains : losses).filter((g) => g.skill === skill).map((g) => g.n).at(-1)
-            const g = skillGuide(props.className).find((x) => x.skill === skill)
+            const g = guideOf(props.className, skill)
             const cap = g ? skillCap(g) : Infinity
             const capped = Math.min(levelWith(worn, skill), levelWith(s, skill)) >= cap ? cap : undefined
             return { label: skillName(skill), skill, step, capped, from: t('Lv. {n}', { n: levelWith(worn, skill) }), to: t('Lv. {n}', { n: levelWith(s, skill) }), up }
@@ -273,7 +273,7 @@ const wornGood = computed(() => advice.value?.lines.filter((l) => l.wanted).leng
 <template>
   <!-- Its two cards laid out by the page itself: the piece stays beside the worn grid, the lines it can draw go next to it, or under when the page is narrow. -->
   <div class="contents">
-  <div class="w-[27rem] overflow-hidden rounded-xl border border-light bg-default text-xs shadow-lg">
+  <div class="w-[27rem] shrink-0 overflow-hidden rounded-xl border border-light bg-default text-xs shadow-lg">
     <p v-if="!item" class="px-4 py-10 text-center text-darker">{{ t('Nothing worn there.') }}</p>
     <template v-else>
       <!-- Its name, grade, and amplification as the game's diamonds. -->
@@ -494,26 +494,27 @@ const wornGood = computed(() => advice.value?.lines.filter((l) => l.wanted).leng
     </template>
   </div>
   <!-- Every line it can draw, always in sight beside it (the owner, 2026-12-15: the information that matters). -->
-  <div v-if="item && known && advice?.possible.length" class="w-[24rem] overflow-hidden rounded-xl border border-light bg-default text-xs shadow-lg">
+  <div v-if="item && known && advice?.possible.length" class="min-w-[17rem] max-w-[24rem] flex-1 overflow-hidden rounded-xl border border-light bg-default text-xs shadow-lg">
     <div class="border-b border-card bg-card/60 px-3 py-2 font-medium tracking-wide text-darker uppercase">{{ t('Stats it can draw ({n})', { n: advice.possible.length }) }}</div>
     <div class="p-3">
           <table class="w-full tabular-nums">
             <thead class="text-[10px] text-darker">
-              <tr><th class="text-left font-normal">{{ t('Stat') }}</th><th class="text-right font-normal">{{ t('At most') }}</th><th class="w-24 text-right font-normal">{{ t('The best') }}</th><th class="text-right font-normal">{{ t('A Sync') }}</th></tr>
+              <tr><th class="text-left font-normal">{{ t('Stat') }}</th><th class="text-right font-normal">{{ t('At most') }}</th><th class="w-20 text-right font-normal">{{ t('The best') }}</th><th class="text-right font-normal">{{ t('A Sync') }}</th></tr>
             </thead>
             <tbody>
               <tr v-for="p in advice.possible" :key="p.stat" :class="p.has ? 'text-darker' : ''">
                 <td :class="p.share >= (p.skill ? WANTED_SKILL_SHARE : WANTED_SHARE) ? 'text-green' : ''">
                   <span class="inline-flex items-center gap-1">
+                    <span class="w-3 shrink-0 text-center font-bold text-green" :title="p.has ? t('has it') : undefined">{{ p.has ? '✓' : '' }}</span>
                     <SkillIcon v-if="p.skill" :code="p.skill" :size="14" />
-                    {{ p.skill ? skillName(p.skill) : t(statLabel(p.stat)) }}<template v-if="p.has"> · {{ t('has it') }}</template>
-                    <span v-if="p.rank" class="rounded bg-accent/15 px-1 text-[10px] text-accent">{{ t('BiS #{n}', { n: p.rank }) }}</span>
+                    {{ p.skill ? skillName(p.skill) : t(statLabel(p.stat)) }}
+                    <span v-if="p.rank" class="shrink-0 whitespace-nowrap rounded bg-accent/15 px-1 text-[10px] text-accent">{{ t('BiS #{n}', { n: p.rank }) }}</span>
                   </span>
                 </td>
                 <td class="text-right">{{ p.skill ? '+1' : p.most !== null ? statValue(p.stat, p.most) : '' }}</td>
                 <td class="text-right">
                   <span class="inline-flex items-center justify-end gap-1">
-                    <span class="h-1 w-12 overflow-hidden rounded-full bg-dark"><span class="block h-full bg-green" :style="{ width: `${p.share * 100}%` }" /></span>
+                    <span class="h-1 w-8 overflow-hidden rounded-full bg-dark"><span class="block h-full bg-green" :style="{ width: `${p.share * 100}%` }" /></span>
                     <span class="w-8">{{ pct(p.share) }}</span>
                   </span>
                 </td>

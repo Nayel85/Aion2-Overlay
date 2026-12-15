@@ -14,7 +14,7 @@ import { ABYSS_POINTS, SEASON_POINTS } from '../shared/sessions.ts'
 import { dataFile } from './dataFile.ts'
 import { broadcast } from './broadcast.ts'
 import { log, tracker } from './tracker.ts'
-import { ABYSS_TIME, ASCENSION, characterId, corridorReset, CORRIDORS, ENERGY, ncsoftRegion, NIGHTMARE, portraitUrl, type Characters, type TrackedCharacter, WALLET_MORE } from '../shared/characters.ts'
+import { ABYSS_TIME, ASCENSION, characterId, corridorReset, CORRIDOR_IDS, ENERGY, SPECIAL_CORRIDORS, ncsoftRegion, NIGHTMARE, portraitUrl, type Characters, type TrackedCharacter, WALLET_MORE } from '../shared/characters.ts'
 
 /** How long NCSoft's combat power and portrait are kept before asking again. */
 const FETCH_EVERY_MS = 24 * 3_600_000
@@ -168,7 +168,7 @@ function setCounter(c: TrackedCharacter, id: string, values: number[], at: numbe
 
 /** A corridor's passage time, as the game said at `at` (only newer news counts: the login's counters can be told after changes). */
 function corridorSeen(c: TrackedCharacter, id: string, ms: number, at: number): boolean {
-  if (!CORRIDORS.some((k) => k.id === id)) return false
+  if (!CORRIDOR_IDS.includes(id)) return false
   c.corridors ??= { left: {}, abyssAt: null }
   const old = c.corridors.left[id]
   if (old && old.at > at) return false
@@ -178,7 +178,7 @@ function corridorSeen(c: TrackedCharacter, id: string, ms: number, at: number): 
     const offer = c.corridors.offer && c.corridors.offer.at >= corridorReset(at) ? c.corridors.offer : { at, ids: [] }
     if (!offer.ids.includes(id)) c.corridors.offer = { at, ids: [...offer.ids, id] }
   }
-  if (old?.ms !== ms) log(`characters: ${c.name}'s corridor ${id}: ${ms ? `${ms} ms of passage` : 'none'}`)
+  if (old?.ms !== ms) log(`characters: ${c.name}'s corridor ${id}${SPECIAL_CORRIDORS.includes(id) ? ' (special)' : ''}: ${ms ? `${ms} ms of passage` : 'none'}`)
   return old?.ms !== ms || !old || old.at < corridorReset(at)
 }
 
@@ -246,7 +246,7 @@ export function startCharacters(): void {
     if (server === null) return
     const c = entry(server, ev.name)
     c.counters = { at: ev.ts ?? Date.now(), values: ev.values}
-    for (const { id } of CORRIDORS) corridorSeen(c, id, c.counters.values[id]?.[0] ?? 0, c.counters.at)
+    for (const id of CORRIDOR_IDS) corridorSeen(c, id, c.counters.values[id]?.[0] ?? 0, c.counters.at)
     log(`characters: ${c.name}'s counters, energy ${JSON.stringify(c.counters.values['60000001'] ?? null)}`)
     changed()
   })
@@ -270,7 +270,7 @@ export function startCharacters(): void {
       if (setCounter(c, id, ev.values, at)) log(`characters: ${c.name}'s ${id === NIGHTMARE.id ? 'Nightmare' : id === ENERGY.id ? 'Odyle energy' : 'Ascension Trial'} now ${JSON.stringify(ev.values)}`)
       return
     }
-    if (!CORRIDORS.some((k) => k.id === id)) {
+    if (!CORRIDOR_IDS.includes(id)) {
       // Any other counter: kept up to date as it changes (a Daily Dungeon entered, keys used), and logged.
       log(`characters: ${c.name}'s counter ${id} now ${JSON.stringify(ev.values)} (was ${JSON.stringify(c.counters?.values[id] ?? null)})`)
       setCounter(c, id, ev.values, at)
